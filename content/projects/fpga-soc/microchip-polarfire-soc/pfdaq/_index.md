@@ -8,6 +8,7 @@ aliases = ["/work/pfdaq-polarfire-soc/"]
 
 [params]
   project = true
+  status = "Closed 6 December 2026"
   platform = "Microchip PolarFire SoC"
   problem = "A data path that crosses an FPGA, a DMA, an operating system that is not real-time and a second processor is easy to make work once and hard to trust. Every layer can hide a fault the others cannot see."
   role = "Designed and built the complete system: the FPGA logic and its testbenches, the Linux image, the real-time firmware, the capture and measurement tools, and the board test suites."
