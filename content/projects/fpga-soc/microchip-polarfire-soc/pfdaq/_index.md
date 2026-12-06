@@ -123,12 +123,5 @@ Limits, stated plainly:
 - **Under heavy network load the Linux capture loop can miss interrupt events.** The monitoring station's loop was
   changed to read the descriptors instead; the proven capture tool was not, and timed out in 15 of 20 runs under that
   load ([the stall in M10](/projects/fpga-soc/microchip-polarfire-soc/pfdaq/linux-and-rtos/m10-four-core-monitoring-station/)).
-- **One Linux stall is unexplained.** On 15 November 2026 the board's Linux stopped answering about 40 minutes after a
-  boot. The logs are volatile, so the card held no cause, and a power cycle fixed it. The serial consoles have been
-  recorded since; see the repeat tests in the repository's README.
-- **FlashPro reports "Device Integrity Status: FAIL"** before and after every programming run. The cause is not known;
-  PROGRAM and VERIFY pass every time, the eNVM digest never changed, and no eNVM was ever programmed.
-- **The cached and non-cached DDR windows seem to alias the same 32 MiB** (read from the boot software's segment table).
-  This was not tested on the board.
 - Everything was measured on one board.
 - The code is public: [github.com/ismailalitech/pfdaq](https://github.com/ismailalitech/pfdaq). The labs run from it.

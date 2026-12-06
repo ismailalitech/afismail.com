@@ -64,6 +64,14 @@ results:
     date: 2026-12-06
     command: tests/host/amp_reboot_test.sh 20
     conditions: Warm reboots over SSH, board running the Aegis fabric build that contains v0.5.1. Time is from the reboot command to SSH reachable. 20 of 20 had remoteproc attached, the supervisor channel present and a supervised capture passing.
+  - id: idle-watch-90min
+    title: Ninety minutes idle after a boot, sampled every 30 seconds, no stall and no loss of the supervisor core
+    file: board/idle-watch-90min.txt
+    class: board
+    fabric: "0.5.1"
+    date: 2026-12-06
+    command: tests/host/idle_watch.sh <log> <board address>
+    conditions: Board idle (no capture running), reached over SSH and ping every 30 s from 131 s to 92 minutes of uptime; each line is uptime, load average and the remoteproc state. The kernel log of the run (not published) shows no oops, lockup or RCU stall.
   - id: supervisor-console
     title: Supervisor console during the fresh-card suite, with the alarm and recovery messages
     file: board/supervisor-console.txt
