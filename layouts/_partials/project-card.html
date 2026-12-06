@@ -5,6 +5,7 @@
 <li class="project-card" data-rb="SpotlightCard">
   <p class="kind">{{ partial "icon.html" "article" }}<span>Project{{ with .Params.platform }} · {{ . }}{{ end }}</span></p>
   <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+  {{ with .Params.status }}<p><span class="pill">{{ . }}</span></p>{{ end }}
   {{ with .Description }}<p class="work-lead">{{ . }}</p>{{ end }}
   {{ partial "case-summary.html" . }}
   {{ if .IsSection }}
