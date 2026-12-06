@@ -92,7 +92,8 @@ From the release notes; the full list is section 5 of the
   development keys and no secure boot. Anyone with the debugger can replace a secure image, and the transcript does not
   defend against an image built by an attacker.
 - **Soak: 3 hours only.** Memory, descriptor and disk trends are not judged under 4 hours; counter wraps and drift
-  over several days are untested. The 24-hour soak has not run yet.
+  over several days are untested. The 24-hour soak had not run at these releases; it passed on 23 and 24 November
+  2026 ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k17-a-24-hour-soak-that-passed/)).
 - **No VLAN enforcement on the bench network.** The ruleset and the one-port VLAN design are tested in network
   namespaces only, not on a switch.
 - **Side channels and fault injection are not evaluated.**

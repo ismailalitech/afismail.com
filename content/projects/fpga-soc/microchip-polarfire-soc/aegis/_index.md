@@ -7,10 +7,11 @@ weight = 20
 
 [params]
   project = true
+  status = "Closed 6 December 2026"
   platform = "Microchip PolarFire SoC, STMicroelectronics STM32H5, NXP RW612 and AMD Zynq UltraScale+"
   problem = "A network usually trusts a device because it is plugged in. A device should earn access by proving what it is and what firmware it runs, and keep proving it, with signatures that a future quantum computer cannot forge."
   role = "Designed and built the complete system: the gateway services, the fabric accelerator and its tests, the secure partition on the endpoint, the attestation and provisioning protocol, the red-team harness and the regression."
-  result = "A signed endpoint is admitted and holds an ML-KEM session; a validly signed but modified firmware image is quarantined within one cycle and its credential revoked; an Arduino that cannot attest is quarantined every cycle; NIST test vectors pass on three platforms; one Prover SDK runs on three secure worlds; evidence, results, the audit log and the policy are signed objects a third party checks without Aegis code; 14 of 14 regression stages pass, three times during a 3-hour soak; releases 1.0 and 1.1, and Aegis 1.2 on the gateway."
+  result = "A signed endpoint is admitted and holds an ML-KEM session; a validly signed but modified firmware image is quarantined within one cycle and its credential revoked; an Arduino that cannot attest is quarantined every cycle; NIST test vectors pass on three platforms; one Prover SDK runs on three secure worlds; evidence, results, the audit log and the policy are signed objects a third party checks without Aegis code; 14 of 14 regression stages pass; a 24-hour soak on three live boards passed; final releases 1.0, 1.1 and 1.2. The project was closed on 6 December 2026 and the bench is retired."
   hardware = "Microchip PolarFire SoC Discovery Kit (MPFS095T) as the gateway, two STM32H573I-DK, an NXP FRDM-RW612 and a Trenz TE0807 (Zynq UltraScale+ XCZU4EG) on a TEBF0808 carrier as attested endpoints, Arduino Uno R3 as a device that cannot attest"
   tools = "Libero SoC 2026.1, TF-M v2.3.0, Zephyr v4.5.0, Vivado and Vitis 2025.2, TF-A, OP-TEE 4.7, liboqs 0.16.0, mldsa-native, mlkem-native, pycose, OpenSSL 3.5, Icarus Verilog, Python"
   action = "/resources/aegis-explorer/"
@@ -18,6 +19,26 @@ weight = 20
   guide = "/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/a01-reproduce-the-bench/"
   toc = true
 +++
+
+## Status
+
+The project was closed on 6 December 2026. The final releases are
+[v1.0.0](https://github.com/ismailalitech/aegis/releases/tag/v1.0.0),
+[v1.1.0](https://github.com/ismailalitech/aegis/releases/tag/v1.1.0) and
+[v1.2.0](https://github.com/ismailalitech/aegis/releases/tag/v1.2.0). The bench is retired, the Zynq UltraScale+
+endpoint with it: the boards will not be connected again for this project, so nothing on this page will be tested
+further.
+
+- The 24-hour soak passed on 23 and 24 November 2026
+  ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k17-a-24-hour-soak-that-passed/); records in
+  [`evidence/soak-20261123/`](https://github.com/ismailalitech/aegis/tree/main/evidence/soak-20261123),
+  [pull request 58](https://github.com/ismailalitech/aegis/pull/58)). It ran before the last boot-image and policy
+  changes on the Zynq UltraScale+ endpoint; no soak was run on the final images.
+- The last full regression on the boards, 14 of 14, ran on 26 November 2026.
+- The request deadlines on the gateway and on the Zynq UltraScale+ bridge, and the fuzz harnesses for the protocol
+  parsers, are merged ([pull request 61](https://github.com/ismailalitech/aegis/pull/61)).
+- What was and was not done is recorded in the repository's
+  [closure page](https://github.com/ismailalitech/aegis/blob/main/docs/project-closure.md) ([pull request 60](https://github.com/ismailalitech/aegis/pull/60)).
 
 ## Problem
 
@@ -133,6 +154,8 @@ Three kinds of evidence, kept apart:
   optional stage that lets each endpoint's session run out. The 14 stages passed three times during a 3-hour soak on
   three live boards, with the Zynq UltraScale+ connected; the soak's one failure was its runner's own clock estimate
   ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k16-a-soak-that-failed-its-own-clock-estimate/)).
+  A 24-hour soak on the same three boards then passed, with 292 of 292 samples answered
+  ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k17-a-24-hour-soak-that-passed/)).
   The host suite, about 450 tests, and the enforcement test also run on every push on a clean machine in GitHub
   Actions, with the SDK core fuzzed against a model of the protocol and the standalone checkers run without Aegis code.
 
@@ -140,10 +163,12 @@ Every number is traced to a record with its method: [results and evidence](/reso
 
 ## State of the bench
 
-What each board runs on 21 November 2026, at the releases
+The bench is retired since the project closed on 6 December 2026; later changes to the Zynq UltraScale+ endpoint and
+the policy are in the case studies of [the bench part](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/).
+What each board ran on 21 November 2026, at the releases
 [1.0 and 1.1](/projects/fpga-soc/microchip-polarfire-soc/aegis/standards-and-releases/x09-releases-1-0-and-1-1/)
 with [Aegis 1.2](/projects/fpga-soc/microchip-polarfire-soc/aegis/standards-and-releases/x10-aegis-1-2/) on the gateway,
-and what is still open on it.
+and what stayed open on it.
 
 | Board | Runs | Gateway's verdict | Still open |
 |---|---|---|---|
@@ -164,12 +189,12 @@ and what is still open on it.
 | Do the algorithms match the standard? | 265 of 265 NIST vectors on each platform tested |
 | Does the fabric accelerator speed anything up? | The first one does not: it is correct, but moving data over the bus costs more than the 0.48 microseconds the permutation takes, and ML-DSA-65 sign goes from 14.3 to 15.5 ms ([lab 49](/projects/fpga-soc/microchip-polarfire-soc/aegis/post-quantum-in-fabric/a03-fabric-accelerator/)). The second does: ML-KEM-768 1.26 to 1.29 times and ML-DSA-65 1.19 to 1.54 times faster than software, with all 265 NIST vectors passing ([lab 54](/projects/fpga-soc/microchip-polarfire-soc/aegis/post-quantum-in-fabric/a08-sponge-accelerator/)) |
 | Cost of the accelerator | First version: the whole design uses 36,373 logic elements (38.9 %), 2.06 ns worst slack. Second: 44,191 (47.3 %), 1.33 ns worst slack; timing met in every corner for both |
-| Can a Linux board hold a key bound to its chip without writing a fuse? | Yes, on the Zynq UltraScale+: the PUF in boot-header mode, the key derived in the FSBL and used only by OP-TEE; the same key after a power cycle, the eFUSE cache unchanged. Phase C, which keeps Linux away from the device key, is not done ([lab 63](/projects/fpga-soc/microchip-polarfire-soc/aegis/zynq-ultrascale-endpoint/a16-a-key-from-the-puf/)) |
+| Can a Linux board hold a key bound to its chip without writing a fuse? | Yes, on the Zynq UltraScale+: the PUF in boot-header mode, the key derived in the FSBL and used only by OP-TEE; the same key after a power cycle, the eFUSE cache unchanged. Phase C, which keeps Linux away from the device key, was not done ([lab 63](/projects/fpga-soc/microchip-polarfire-soc/aegis/zynq-ultrascale-endpoint/a16-a-key-from-the-puf/)) |
 | Does a session end if the gateway stops renewing it? | Yes, on both STM32s and the RW612: the secure side ends it on its own clock after the credential's lifetime plus a sixteenth; a 32-second credential was refused after its end on each, while attestation kept working. The STM32's clock runs 6 % slow, which lengthens an hour's session to about 68 minutes. On the Zynq UltraScale+ it is part of trusted application 0.2.0 and tested on the PC ([lab 65](/projects/fpga-soc/microchip-polarfire-soc/aegis/attesting-an-endpoint/a18-the-endpoint-ends-its-session/)) |
 | Can a third party check a verdict without Aegis code? | Yes: an evidence pack (an EAT in a COSE_Sign1 with ML-DSA-65, the verifier's signed result, the keys) verifies with pycose and OpenSSL alone, on STM32 board 2 since 21 November 2026. The result formats are IETF drafts ([standard evidence](/projects/fpga-soc/microchip-polarfire-soc/aegis/standards-and-releases/x07-standard-evidence/)) |
 | Is the history of decisions tamper-evident? | Against anyone without the gateway's key: a changed batch fails its signature, a removed one breaks the chain, and a log cut short is found by an anchor kept on the PC. Against root on the gateway, only a log written again is found ([audit log](/projects/fpga-soc/microchip-polarfire-soc/aegis/standards-and-releases/x08-a-signed-audit-log-and-a-signed-policy/)) |
 | What does the audit log cost on the gateway? | Nothing in a cycle where nothing changed; about 0.3 MB a day for the bench. Over ten minutes on the bench the log did not grow and the fleet service stayed at 25,132 KB resident. Signed results cost about 9 KB of rewrites per endpoint and cycle |
-| Does the bench run for hours without help? | 3 hours on three boards with 600 s credentials: 40 of 40 samples, 37 renewals per endpoint, no quarantine, reset or reboot, three regressions passed ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k16-a-soak-that-failed-its-own-clock-estimate/)). A day has not been run |
+| Does the bench run for hours without help? | 3 hours on three boards with 600 s credentials: 40 of 40 samples, 37 renewals per endpoint, no quarantine, reset or reboot, three regressions passed ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k16-a-soak-that-failed-its-own-clock-estimate/)). Then 24 hours on the same boards: 292 of 292 samples, seven expiry checks passed, no quarantine, reset or reboot ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k17-a-24-hour-soak-that-passed/)). No soak was run on the final images |
 | Full re-attestation time over Ethernet | 0.30 s for the quote itself; 7.7 KB signed quote |
 | Linux user-space interrupt response | 54 microseconds mean, 0.36 to 0.47 ms worst with a real-time priority on a pinned core; up to 5 ms without it. See [the lab](/projects/fpga-soc/microchip-polarfire-soc/aegis/linux-timing/a06-linux-latency-scheduling/) |
 
@@ -184,12 +209,13 @@ Limits, stated plainly:
   shows what that endorser saw on that cable; with development keys on the devices it does not show that an image
   built by someone else cannot use the key, and neither does the transcript.
 - **The attestation-result formats are IETF drafts** (EAR, AR4SI), and standard evidence runs on one board.
-- **The soak ran 3 hours,** not a day; drift and counter wraps over days are untested.
+- **The longest soak ran 24 hours,** before the last boot-image and policy changes on the Zynq UltraScale+ endpoint; no
+  soak ran on the final images, the 14-day run was never done, and drift and counter wraps over days are untested.
 - **Development keys on the endpoint,** in the open product state. Only the ML-DSA signature from the device key is
   security-relevant; the TF-M attestation key is a published one.
 - **The Zynq UltraScale+ key is partly tested.** The red key that the PUF protects is on the build PC; without fuses
-  the boot ROM does not check who signed the image; Linux is not yet kept away from the device key (phase C, prepared
-  in the repository but not yet on the board); the kernel is not measured; OP-TEE's random numbers come from a timer-seeded software generator
+  the boot ROM does not check who signed the image; Linux is not kept away from the device key (phase C, prepared
+  in the repository, never put on the board); the kernel is not measured; OP-TEE's random numbers come from a timer-seeded software generator
   ([lab 63](/projects/fpga-soc/microchip-polarfire-soc/aegis/zynq-ultrascale-endpoint/a16-a-key-from-the-puf/)).
 - **Per-chip uniqueness of the device key is shown on two chips, not on a population** ([lab 56](/projects/fpga-soc/microchip-polarfire-soc/aegis/attesting-an-endpoint/a10-two-chips-two-keys/)).
 - **Not evaluated:** side channels, fault injection, power loss during provisioning. ML-DSA signing is hedged since [lab 55](/projects/fpga-soc/microchip-polarfire-soc/aegis/attesting-an-endpoint/a09-harden-a-running-endpoint/).
