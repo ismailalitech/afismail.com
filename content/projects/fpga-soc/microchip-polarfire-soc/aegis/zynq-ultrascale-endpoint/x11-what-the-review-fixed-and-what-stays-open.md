@@ -24,7 +24,7 @@ demonstration block was a way for the normal world to write into memory that onl
 
 The fix removes the block instead of filtering it: the boot image no longer carries a bitstream, and Linux can no longer
 load one. With an empty PL there is no PL master left. The RTL now has a fixed DMA window and non-secure write
-tagging; that version is simulated, not yet built into a bitstream. The quote now carries six measurements instead
+tagging; that version is simulated and was not built into a bitstream before the bench was retired. The quote now carries six measurements instead
 of seven, and the board was admitted again under a new endorsement.
 
 ## Fixed and deployed: slow connections held the services
@@ -41,7 +41,8 @@ receive, not to the whole request.
 | The verifier's reads from endpoints | one slow endpoint, or a host answering in its place, held the whole cycle until the other endpoints' admissions ran out | the timeout covers the whole reply |
 
 The verifier case fails closed: the endpoints go to quarantine, they are not admitted wrongly. Each fix has a test
-that fails without it. They are tested on the PC and on a branch, not yet deployed on the gateway or the board.
+that fails without it. They were tested on the PC and on a branch first, then deployed on the gateway and the board on 24 and 26 November
+2026 ([case study](/projects/fpga-soc/microchip-polarfire-soc/aegis/bench-and-reproduce/k18-the-review-fixes-on-the-bench/)).
 Separately, the board's network exposure was reduced; the details are not published.
 
 ## Known limit: measured, not authenticated
