@@ -56,6 +56,14 @@ results:
     date: 2026-11-15
     command: tests/host/amp_reboot_test.sh 30
     conditions: Warm reboots over SSH. Time is from the reboot command to SSH reachable.
+  - id: reboot-20-repeat
+    title: Twenty more warm reboots on the final image, a repeat on 6 December with the same per-cycle checks
+    file: board/reboot-20-repeat.csv
+    class: board
+    fabric: "0.5.1"
+    date: 2026-12-06
+    command: tests/host/amp_reboot_test.sh 20
+    conditions: Warm reboots over SSH, board running the Aegis fabric build that contains v0.5.1. Time is from the reboot command to SSH reachable. 20 of 20 had remoteproc attached, the supervisor channel present and a supervised capture passing.
   - id: supervisor-console
     title: Supervisor console during the fresh-card suite, with the alarm and recovery messages
     file: board/supervisor-console.txt
