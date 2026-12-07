@@ -289,7 +289,7 @@ nodes:
     parent: rw612
     summary: Runs the Prover SDK's core on every line since secure image 0.3.x. Before the non-secure image runs it hashes the whole secure (SPE) and non-secure (NSPE) flash partitions; at the first request it derives the ML-DSA-65 key from ELS.
     facts: {image: "0.3.2, SPE c8d0f012", measures: "SHA-256 of SPE 0x18001000-0x1809FFFF and NSPE 0x180A0000-0x1839FFFF", profile: aegis-rw612-tfm-v1, stack: "19176 of 32768 bytes during the soak", secure_ram: "176,924 to 161,828 bytes with the SDK"}
-    sources: [endpoints/rw612/tfm/aegis_pq/aegis_pq.c, endpoints/rw612/prover/src/aegis_proto.c, evidence/rw612-tfm/upgrade-0.2.1.txt, evidence/rw612-tfm/fuzzing.txt]
+    sources: [endpoints/rw612/tfm/aegis_pq/aegis_pq.c, sdk/src/aegis_proto.c, evidence/rw612-tfm/upgrade-0.2.1.txt, evidence/rw612-tfm/fuzzing.txt]
     learn: [attesting-an-endpoint/a12-trustzone-on-the-rw612, attesting-an-endpoint/k07-els-before-tf-m-set-it-up, attesting-an-endpoint/k08-a-range-erase-that-left-an-old-image, attesting-an-endpoint/k09-a-refused-key-exchange-left-half-of-one, standards-and-releases/x06-one-prover-sdk]
   - id: rw612-els
     title: ELS and the die key

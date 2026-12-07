@@ -47,7 +47,8 @@
           </div>
           {{ with $published }}{{ partial "folder-rows.html" . }}{{ end }}
           {{ with $planned }}
-          <p class="planned"><span class="planned-label">Planned</span>{{ range . }} <a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}</p>
+          {{/* Planned sub-topics are named, not linked: their pages are empty until the first piece is published. */}}
+          <p class="planned"><span class="planned-label">Planned</span>{{ range . }} <span>{{ .Title }}</span>{{ end }}</p>
           {{ end }}
         </section>
         {{ end }}
