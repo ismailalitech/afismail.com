@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" role="img" aria-labelledby="t d">
+<title id="t">The platform in the FPGA fabric. A fabric AXI4 master goes through the memory firewall before it reaches FIC0 and DDR memory. Software on the processor cores reaches the firewall registers at 0x4000_0A00, the security monitor at 0x4000_0B00 and the secure mailbox at 0x4000_0C00 over the APB bus FIC3. The crypto block with the key store has no bus address and is reached only through the mailbox. The mailbox sends an authenticated policy to the firewall. Firewall, mailbox and crypto block report events to the monitor, which drives one security interrupt.</title><desc id="d">The platform in the FPGA fabric. A fabric AXI4 master goes through the memory firewall before it reaches FIC0 and DDR memory. Software on the processor cores reaches the firewall registers at 0x4000_0A00, the security monitor at 0x4000_0B00 and the secure mailbox at 0x4000_0C00 over the APB bus FIC3. The crypto block with the key store has no bus address and is reached only through the mailbox. The mailbox sends an authenticated policy to the firewall. Firewall, mailbox and crypto block report events to the monitor, which drives one security interrupt.</desc>
+<style>text{font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif}</style>
+<rect width="900" height="520" rx="12" fill="#12171d"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9aa8b5"/></marker></defs>
+<text x="24" y="34" fill="#e6ecf1" font-size="16" font-weight="600">The platform in the fabric</text>
+<rect x="30" y="70" width="250" height="84" rx="9" fill="#16303f" stroke="#5aa7d6" stroke-width="1.5"/>
+<text x="155.0" y="94" fill="#e6ecf1" font-size="14" font-weight="600" text-anchor="middle">Processor cores (MSS)</text>
+<text x="155.0" y="114" fill="#9aa8b5" font-size="12" text-anchor="middle">Linux on three U54 cores</text>
+<text x="155.0" y="130" fill="#9aa8b5" font-size="12" text-anchor="middle">supervisor on the fourth</text>
+<rect x="620" y="70" width="250" height="84" rx="9" fill="#16303f" stroke="#5aa7d6" stroke-width="1.5"/>
+<text x="745.0" y="94" fill="#e6ecf1" font-size="14" font-weight="600" text-anchor="middle">DDR memory</text>
+<text x="745.0" y="114" fill="#9aa8b5" font-size="12" text-anchor="middle">reached through FIC0</text>
+<text x="745.0" y="130" fill="#9aa8b5" font-size="12" text-anchor="middle">AXI4, 125 MHz</text>
+<rect x="20" y="200" width="860" height="300" rx="12" fill="none" stroke="#2a323c" stroke-width="1.5" stroke-dasharray="6 5"/>
+<text x="36" y="222" fill="#9aa8b5" font-size="12">FPGA fabric</text>
+<rect x="40" y="250" width="200" height="84" rx="9" fill="#1a3626" stroke="#5fbf84" stroke-width="1.5"/>
+<text x="140.0" y="274" fill="#e6ecf1" font-size="14" font-weight="600" text-anchor="middle">Secure mailbox</text>
+<text x="140.0" y="294" fill="#9aa8b5" font-size="12" text-anchor="middle">0x4000_0C00</text>
+<text x="140.0" y="310" fill="#9aa8b5" font-size="12" text-anchor="middle">tag, sequence, lockout</text>
+<rect x="40" y="390" width="200" height="84" rx="9" fill="#2f2447" stroke="#a58be0" stroke-width="1.5"/>
+<text x="140.0" y="414" fill="#e6ecf1" font-size="14" font-weight="600" text-anchor="middle">Crypto block</text>
+<text x="140.0" y="434" fill="#9aa8b5" font-size="12" text-anchor="middle">no bus address</text>
+<text x="140.0" y="450" fill="#9aa8b5" font-size="12" text-anchor="middle">AES, SHA-256, HMAC, keys</text>
+<rect x="350" y="390" width="200" height="84" rx="9" fill="#1a3626" stroke="#5fbf84" stroke-width="1.5"/>
+<text x="450.0" y="414" fill="#e6ecf1" font-size="14" font-weight="600" text-anchor="middle">Security monitor</text>
+<text x="450.0" y="434" fill="#9aa8b5" font-size="12" text-anchor="middle">0x4000_0B00</text>
+<text x="450.0" y="450" fill="#9aa8b5" font-size="12" text-anchor="middle">event counters, FIFO, IRQ</text>
+<rect x="350" y="250" width="200" height="84" rx="9" fill="#1a3626" stroke="#5fbf84" stroke-width="1.5"/>
+<text x="450.0" y="274" fill="#e6ecf1" font-size="14" font-weight="600" text-anchor="middle">Memory firewall</text>
+<text x="450.0" y="294" fill="#9aa8b5" font-size="12" text-anchor="middle">0x4000_0A00</text>
+<text x="450.0" y="310" fill="#9aa8b5" font-size="12" text-anchor="middle">8 rules, default deny, log</text>
+<rect x="660" y="250" width="200" height="84" rx="9" fill="#16303f" stroke="#5aa7d6" stroke-width="1.5"/>
+<text x="760.0" y="274" fill="#e6ecf1" font-size="14" font-weight="600" text-anchor="middle">Fabric AXI4 master</text>
+<text x="760.0" y="294" fill="#9aa8b5" font-size="12" text-anchor="middle">test master in this build</text>
+<text x="760.0" y="310" fill="#9aa8b5" font-size="12" text-anchor="middle">0x4000_0D00</text>
+<line x1="110" y1="154" x2="110" y2="248" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="122" y="190" fill="#9aa8b5" font-size="12" text-anchor="start">FIC3 (APB, 50 MHz), register pages</text>
+<line x1="120" y1="334" x2="120" y2="388" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="132" y="366" fill="#9aa8b5" font-size="12" text-anchor="start">requests</text>
+<line x1="160" y1="390" x2="160" y2="336" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="240" y1="292" x2="348" y2="292" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="294" y="284" fill="#9aa8b5" font-size="12" text-anchor="middle">policy</text>
+<line x1="660" y1="292" x2="552" y2="292" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="606" y="284" fill="#9aa8b5" font-size="12" text-anchor="middle">AXI4</text>
+<line x1="470" y1="250" x2="700" y2="156" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="600" y="178" fill="#9aa8b5" font-size="12" text-anchor="start">allowed bursts</text>
+<line x1="450" y1="334" x2="450" y2="388" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="462" y="366" fill="#9aa8b5" font-size="12" text-anchor="start">events</text>
+<line x1="240" y1="432" x2="348" y2="432" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="294" y="424" fill="#9aa8b5" font-size="12" text-anchor="middle">events</text>
+<line x1="550" y1="432" x2="640" y2="432" stroke="#9aa8b5" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="652" y="436" fill="#9aa8b5" font-size="12" text-anchor="start">security interrupt</text>
+</svg>
