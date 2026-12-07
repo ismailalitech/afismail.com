@@ -1,15 +1,13 @@
 +++
 title = "About"
 # The sentence under the title.
-description = "Embedded systems and security engineer based in Paris, working where hardware meets software: firmware, FPGA and SoC design, and platform security."
+description = "AFI — independent embedded security and FPGA engineering, working where hardware meets software: firmware, FPGA and SoC design, and platform security."
 
 [params]
   # Shows the contact block with the text.
   contact = true
   # Shows the key facts from hugo.toml (params.highlights) beside the text.
   view = "about"
-  # To add your photo: put the file in static/images/ and remove the "# " below.
-  # photo = "images/ali-ismail.jpg"
 +++
 
 Teams usually get in touch when firmware, hardware and security have to work

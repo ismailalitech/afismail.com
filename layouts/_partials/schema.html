@@ -1,9 +1,8 @@
 {{/* Structured data: tells search engines who the site belongs to, where a page sits,
      and what an article is. Nothing here is visible on the page. */}}
-{{ $personID := printf "%s#person" site.Home.Permalink }}
-{{ $same := slice site.Params.linkedin site.Params.github }}
-{{ with site.Params.youtube }}{{ $same = $same | append . }}{{ end }}
-{{ $person := dict "@type" "Person" "@id" $personID "name" site.Title "url" site.Home.Permalink "jobTitle" site.Params.role "sameAs" $same }}
+{{ $personID := printf "%s#publisher" site.Home.Permalink }}
+{{ $person := dict "@type" "Organization" "@id" $personID "name" site.Title "url" site.Home.Permalink "description" site.Params.role }}
+{{ with site.Params.youtube }}{{ $person = merge $person (dict "sameAs" (slice .)) }}{{ end }}
 
 {{ if .IsHome }}
   {{ $website := dict "@type" "WebSite" "@id" (printf "%s#website" site.Home.Permalink) "name" site.Title "url" site.Home.Permalink "description" site.Params.description "inLanguage" "en" "publisher" (dict "@id" $personID) }}
@@ -12,7 +11,7 @@
 
 {{ with site.GetPage "/about" }}
   {{ if eq . $ }}
-  <script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "ProfilePage" "url" .Permalink "name" (printf "%s · %s" .Title site.Title) "mainEntity" $person | jsonify | safeJS }}</script>
+  <script type="application/ld+json">{{ dict "@context" "https://schema.org" "@type" "AboutPage" "url" .Permalink "name" (printf "%s · %s" .Title site.Title) "mainEntity" $person | jsonify | safeJS }}</script>
   {{ end }}
 {{ end }}
 
@@ -32,9 +31,9 @@
 
 {{/* Articles, labs and videos. The date is included only when the page has one. */}}
 {{ if and .IsPage (or (eq .Section "topics") (eq .Section "projects")) }}
-  {{ $article := dict "@context" "https://schema.org" "@type" "TechArticle" "headline" .Title "description" .Description "url" .Permalink "inLanguage" "en" "author" (dict "@id" $personID "@type" "Person" "name" site.Title "url" site.Home.Permalink) }}
+  {{ $article := dict "@context" "https://schema.org" "@type" "TechArticle" "headline" .Title "description" .Description "url" .Permalink "inLanguage" "en" "author" (dict "@id" $personID "@type" "Organization" "name" site.Title "url" site.Home.Permalink) }}
   {{ if not .Date.IsZero }}
-    {{ $article = dict "@context" "https://schema.org" "@type" "TechArticle" "headline" .Title "description" .Description "url" .Permalink "inLanguage" "en" "datePublished" (.Date.Format "2006-01-02") "author" (dict "@id" $personID "@type" "Person" "name" site.Title "url" site.Home.Permalink) }}
+    {{ $article = dict "@context" "https://schema.org" "@type" "TechArticle" "headline" .Title "description" .Description "url" .Permalink "inLanguage" "en" "datePublished" (.Date.Format "2006-01-02") "author" (dict "@id" $personID "@type" "Organization" "name" site.Title "url" site.Home.Permalink) }}
   {{ end }}
   <script type="application/ld+json">{{ $article | jsonify | safeJS }}</script>
 {{ end }}

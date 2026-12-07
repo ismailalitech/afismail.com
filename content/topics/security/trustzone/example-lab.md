@@ -13,7 +13,7 @@ description = "A placeholder that shows how a lab page is laid out. None of the 
   level = "Beginner"
   duration = "1 h"
   topics = ["Topic one", "Topic two"]
-  repo = "https://github.com/ismailalitech"
+  repo = ""
   # youtube = "VIDEO_ID"   # the part after v= in the video address
 +++
 

@@ -20,7 +20,7 @@
     {{ partial "breadcrumbs.html" . }}
     {{ partial "kind.html" . }}
     {{/* Optional portrait: set photo = "images/your-file.jpg" in the page's front matter. */}}
-    {{ if not $hasSide }}{{ with .Params.photo }}<img class="portrait" src="{{ . | relURL }}" alt="Portrait of {{ site.Title }}" width="144" height="144">{{ end }}{{ end }}
+    {{ if not $hasSide }}{{ with .Params.photo }}<img class="portrait" src="{{ . | relURL }}" alt="" width="144" height="144">{{ end }}{{ end }}
     <h1>{{ with .Params.headline }}{{ . }}{{ else }}{{ .Title }}{{ end }}</h1>
     {{ with .Params.status }}<p><span class="pill">{{ . }}</span></p>{{ end }}
     {{ with .Description }}<p class="lead">{{ . }}</p>{{ end }}
@@ -85,7 +85,7 @@
     <div class="side">
       {{ if or .Params.photo (eq $view "about") }}
       <aside class="glance" aria-label="At a glance">
-        {{ with .Params.photo }}<img class="portrait" src="{{ . | relURL }}" alt="Portrait of {{ site.Title }}" width="144" height="144">{{ end }}
+        {{ with .Params.photo }}<img class="portrait" src="{{ . | relURL }}" alt="" width="144" height="144">{{ end }}
         {{ if eq $view "about" }}{{ partial "background.html" . }}{{ end }}
       </aside>
       {{ end }}

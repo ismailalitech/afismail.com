@@ -1,10 +1,10 @@
 +++
-# The role shown under your name on the home page.
-title = "Embedded systems & security engineer"
+# The line shown under the name on the home page.
+title = "Independent embedded security and FPGA engineering"
 
 [params]
   # The sentence under the role.
-  intro = "I develop and debug firmware, integrate FPGA/SoC systems, and help teams verify embedded security."
+  intro = "We develop and debug firmware, integrate FPGA/SoC systems, and help teams verify embedded security."
 
   # Behind the top of the home page runs a moving drawing of an FPGA fabric, with its hard
   # block on the right. To show a photo or a capture on the right instead: put the file in

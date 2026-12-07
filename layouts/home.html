@@ -20,7 +20,7 @@
 {{ with .Params.expertise }}
 <section class="block" aria-labelledby="expertise-heading">
   <div class="block-head">
-    <h2 id="expertise-heading">What I work on</h2>
+    <h2 id="expertise-heading">What we work on</h2>
     {{ with site.GetPage "/topics" }}<a href="{{ .RelPermalink }}">Labs</a>{{ end }}
   </div>
   <ul class="columns">
@@ -79,10 +79,10 @@
   {{ end }}
 {{ end }}
 
-{{/* 5. Work with me. The text comes from content/freelance.md (home_text). */}}
+{{/* 5. Work with us. The text comes from content/freelance.md (home_text). */}}
 {{ with site.GetPage "/freelance" }}
 <section class="invite" id="contact" aria-labelledby="invite-heading">
-  <h2 id="invite-heading">Work with me</h2>
+  <h2 id="invite-heading">Work with us</h2>
   <p>{{ with .Params.home_text }}{{ . }}{{ else }}{{ .Description }}{{ end }}</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{ .RelPermalink }}">How an engagement works</a>
