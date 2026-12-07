@@ -1,7 +1,7 @@
 +++
 title = "About"
 # The sentence under the title.
-description = "AFI — independent embedded security and FPGA engineering, working where hardware meets software: firmware, FPGA and SoC design, and platform security."
+description = "AFI — embedded security and FPGA engineering, working where hardware meets software: firmware, FPGA and SoC design, and platform security."
 
 [params]
   # Shows the contact block with the text.
