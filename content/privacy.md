@@ -15,21 +15,23 @@ This site is built to collect as little as possible.
 
 - **Hosting.** The site is served by GitHub Pages. GitHub may log technical data
   such as your IP address to operate and secure its service.
-- **Fonts.** The typefaces are loaded from Google Fonts, so your browser contacts
-  Google's servers when a page loads.
+- **Fonts, scripts and images.** They are served from this site. No font or library
+  is loaded from another company's servers.
 - **Visitor statistics.** The site uses Cloudflare Web Analytics to count visits:
   which pages are opened, which site a visit came from, the country, the type of
   browser and device, and how fast pages load. It uses no cookies and does not
   identify individual visitors. Your browser contacts Cloudflare's servers when a
   page loads.
-- **Videos.** A page with a video shows a play button. The player is loaded from
-  YouTube only when you press it.
+- **Videos.** The videos are files served from this site. No external video player
+  is embedded.
+- **Links.** Links to other sites, such as source code on GitHub, contact those
+  sites only when you follow them.
 - **Theme.** If you use the light or dark switch, your choice is saved in your own
   browser and is not sent anywhere.
 
-## If you write to us
+## If you write
 
-If you send an email, we use your address and your message only to reply to you.
+If you send an email, your address and your message are used only to reply to you.
 
 ## Contact
 
