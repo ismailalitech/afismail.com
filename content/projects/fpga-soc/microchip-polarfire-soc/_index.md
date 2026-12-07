@@ -7,4 +7,3 @@ weight = 10
   view = "projects"
 +++
 
-A root-of-trust project on PolarFire SoC is in progress.
