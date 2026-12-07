@@ -22,7 +22,7 @@
     </div>
   </div>
   <div class="wrap legal">
-    <p>© {{ now.Year }} {{ site.Title }}. Opinions are my own.</p>
+    <p>© {{ now.Year }} {{ site.Title }}</p>
     {{/* These links appear once the pages are published (draft = false). */}}
     <ul>
       {{ with site.GetPage "/privacy" }}<li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>{{ end }}

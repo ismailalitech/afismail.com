@@ -9,8 +9,8 @@ description = "We are a team of engineers covering an embedded product from mech
   headline = "An engineering team for embedded products"
   # The title shown in the browser tab and in search results.
   head_title = "Freelance engineering team for embedded products"
-  # The sentence under "Work with me" on the home page.
-  home_text = "I take on freelance engineering in firmware, FPGA/SoC integration and embedded security."
+  # The sentence under "Work with us" on the home page.
+  home_text = "We take on freelance engineering in firmware, FPGA/SoC integration and embedded security."
   # Draws this page with its own layout (layouts/_partials/freelance.html).
   view = "freelance"
   # The contact block at the end of the page.
@@ -80,7 +80,7 @@ description = "We are a team of engineers covering an embedded product from mech
   # What a client can count on.
   [[params.principles]]
     title = "One contact"
-    text = "I lead every project and stay your contact, whichever engineers are involved."
+    text = "One person leads every project and stays your contact, whichever engineers are involved."
   [[params.principles]]
     title = "Scope in writing"
     text = "What is included, and what is not, is agreed before any work starts."
