@@ -4,7 +4,7 @@ title = "Embedded security and FPGA engineering"
 
 [params]
   # The sentence under the role.
-  intro = "We develop and debug firmware, integrate FPGA/SoC systems, and help teams verify embedded security."
+  intro = "I develop and debug firmware, integrate FPGA/SoC systems, and help teams verify embedded security."
 
   # Behind the top of the home page runs a moving drawing of an FPGA fabric, with its hard
   # block on the right. To show a photo or a capture on the right instead: put the file in
@@ -36,6 +36,7 @@ title = "Embedded security and FPGA engineering"
     title = "Secure design"
     text = "Hardware security and embedded security: side-channel attacks, secure boot, TrustZone, debug authentication and root of trust."
     projects = [
+      "/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform",
       "/projects/microcontrollers/arm-cortex-m/tfm-realtime-cost",
       "/projects/fpga-soc/microchip-polarfire-soc/pfdaq/secure-boot",
     ]

@@ -20,7 +20,7 @@
 {{ with .Params.expertise }}
 <section class="block" aria-labelledby="expertise-heading">
   <div class="block-head">
-    <h2 id="expertise-heading">What we work on</h2>
+    <h2 id="expertise-heading">What I work on</h2>
     {{ with site.GetPage "/topics" }}<a href="{{ .RelPermalink }}">Labs</a>{{ end }}
   </div>
   <ul class="columns">
@@ -42,7 +42,8 @@
 </section>
 {{ end }}
 
-{{/* 3. Projects: the featured projects (hubs and pages with project = true, lowest weight first). */}}
+{{/* 3. Projects: hubs and pages with project = true. Those with featured = true come first,
+     then the others, lowest weight first. */}}
 {{ with site.GetPage "/projects" }}
   {{ $projects := . }}
   {{ $found := slice }}
@@ -54,7 +55,9 @@
       <a href="{{ $projects.RelPermalink }}">All projects</a>
     </div>
     <ul class="project-cards">
-      {{ range first 2 . }}{{ partial "project-card.html" . }}{{ end }}
+      {{ $featured := where . "Params.featured" true }}
+      {{ $others := complement $featured . }}
+      {{ range first 3 ($featured | append $others) }}{{ partial "project-card.html" . }}{{ end }}
     </ul>
   </section>
   {{ end }}
@@ -79,10 +82,10 @@
   {{ end }}
 {{ end }}
 
-{{/* 5. Work with us. The text comes from content/freelance.md (home_text). */}}
+{{/* 5. Work with me. The text comes from content/freelance.md (home_text). */}}
 {{ with site.GetPage "/freelance" }}
 <section class="invite" id="contact" aria-labelledby="invite-heading">
-  <h2 id="invite-heading">Work with us</h2>
+  <h2 id="invite-heading">Work with me</h2>
   <p>{{ with .Params.home_text }}{{ . }}{{ else }}{{ .Description }}{{ end }}</p>
   <p class="actions">
     <a class="btn btn-primary" href="{{ .RelPermalink }}">How an engagement works</a>
