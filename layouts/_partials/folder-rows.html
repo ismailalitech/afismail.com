@@ -1,10 +1,10 @@
 {{/* One row per sub-folder: its title, its description, and what it holds.
-     Receives the folders. */}}
+     Receives the folders. A folder with nothing in it yet is named but not linked. */}}
 <ul class="rows">
   {{ range . }}
   {{ $count := partial "counts.html" . }}
   <li class="row">
-    <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+    {{ if or .Sections .RegularPages }}<h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>{{ else }}<h3>{{ .Title }}</h3>{{ end }}
     <p>{{ .Description }}</p>
     {{ if $count }}<p class="row-state has-content">{{ $count }}</p>{{ else }}<p class="row-state">In preparation</p>{{ end }}
   </li>

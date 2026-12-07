@@ -11,8 +11,7 @@ description = "AFI — embedded security and FPGA engineering, working where har
 +++
 
 Teams usually get in touch when firmware, hardware and security have to work
-together: a board to bring up, a design to verify, a platform to secure, or engineers
-to train.
+together: a board to bring up, a design to verify, or a platform to secure.
 
 ## What the work covers
 
@@ -27,6 +26,6 @@ to train.
 
 Experience ranges from FPGA design for high-speed communication links and SoC design
 for a hardware security tool to a wearable medical device taken from a blank page to a
-production-ready design. Today the work is consulting for engineering
-teams.
+production-ready design. AFI is a one-person lab; today the work is consulting for
+engineering teams.
 

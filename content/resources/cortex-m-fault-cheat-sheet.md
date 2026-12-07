@@ -103,6 +103,6 @@ stack pointer selected in step 4.
 ## References
 
 - Arm, Armv7-M and Armv8-M Architecture Reference Manuals: [developer.arm.com/documentation](https://developer.arm.com/documentation)
-- Interrupt, "How to debug a HardFault on an ARM Cortex-M MCU": [interrupt.memfault.com/blog/cortex-m-fault-debug](https://interrupt.memfault.com/blog/cortex-m-fault-debug)
+- Interrupt, "How to debug a HardFault on an ARM Cortex-M MCU": [interrupt.memfault.com/blog/cortex-m-hardfault-debug](https://interrupt.memfault.com/blog/cortex-m-hardfault-debug)
 
 To decode a value without reading the tables, use the [fault decoder](/resources/fault-decoder/).
