@@ -5,7 +5,7 @@ draft = false
 
 ## Publisher
 
-This site is published under the name AFI, an independent embedded security and FPGA engineering practice. Contact is by email, at the address on the [About](/about/) page.
+This site is published under the name AFI, an embedded security and FPGA engineering lab. Contact is by email, at the address on the [About](/about/) page.
 
 ## Hosting
 

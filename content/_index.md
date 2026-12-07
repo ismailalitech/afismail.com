@@ -1,6 +1,6 @@
 +++
 # The line shown under the name on the home page.
-title = "Independent embedded security and FPGA engineering"
+title = "Embedded security and FPGA engineering"
 
 [params]
   # The sentence under the role.
