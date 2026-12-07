@@ -28,7 +28,7 @@ weight = 20
 
 ## Hardware and constraints
 
-## My contribution
+## Contribution
 
 ## Architecture
 
