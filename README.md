@@ -45,7 +45,7 @@ hugo new content --kind work work/polarfire-soc-bring-up.md
 
 Fill in `problem`, `role` and `result` (one sentence each: they appear at the top of
 the page, on the Work page and on the home page), then write the sections: Problem,
-Hardware and constraints, My contribution, Architecture, Verification, Results and
+Hardware and constraints, Contribution, Architecture, Verification, Results and
 limits. Add a real picture with `image`, `image_alt`, `image_size` and
 `figure_caption`. While the work is not finished, say so with
 `status = "In progress"`. Remove `draft = true` to publish.
@@ -123,9 +123,9 @@ weight = 50
 | To change                         | Edit                                        |
 | --------------------------------- | ------------------------------------------- |
 | Name, role, email, links, YouTube | `hugo.toml`                                 |
-| Academic background, fields of work, languages (About page) | `params.highlights` in `hugo.toml` |
+| Fields of work (About page) | `params.highlights` in `hugo.toml` |
 | Home page: role, introduction, picture, the three areas | `content/_index.md`   |
-| Home page "Work with me" text     | `home_text` in `content/freelance.md`       |
+| Home page "Work with us" text     | `home_text` in `content/freelance.md`       |
 | Freelance page: every section (disciplines, requests, ways to work, steps, assurances, training) | `content/freelance.md` |
 | A case study                      | its file in `content/work/`                 |
 | Planned subjects with no page yet (Expertise page) | `planned` in `content/topics/_index.md` |

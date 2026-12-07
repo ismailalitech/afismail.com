@@ -3,7 +3,7 @@ title = "Privacy"
 draft = false
 +++
 
-This site is a personal website. It is built to collect as little as possible.
+This site is built to collect as little as possible.
 
 ## What this site does not do
 
@@ -27,9 +27,9 @@ This site is a personal website. It is built to collect as little as possible.
 - **Theme.** If you use the light or dark switch, your choice is saved in your own
   browser and is not sent anywhere.
 
-## If you write to me
+## If you write to us
 
-If you send an email, I use your address and your message only to reply to you.
+If you send an email, we use your address and your message only to reply to you.
 
 ## Contact
 

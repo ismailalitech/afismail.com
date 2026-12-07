@@ -1,17 +1,17 @@
 # Site configuration.
 baseURL = "https://afismail.com/"
-title = "Ali Ismail"
+title = "AFI"
 enableRobotsTXT = true
 disableKinds = ["taxonomy", "term"]
 
 [params]
-  role = "Embedded systems and security engineer"
-  description = "Embedded systems and security engineer: firmware and RTOS, FPGA/SoC integration, embedded security. Freelance engineering, tools and technical notes."
+  role = "Independent embedded security and FPGA engineering"
+  description = "AFI — independent embedded security and FPGA engineering: firmware and RTOS, FPGA/SoC integration, embedded security. Engineering, tools and technical notes."
   # Contact address shown on the home page, the About page and the footer. Leave empty to hide it.
-  email = "ismail.ali.tech@gmail.com"
+  email = ""
   # Full profile URLs. Leave empty to hide the link in the footer.
-  github = "https://github.com/ismailalitech"
-  linkedin = "https://www.linkedin.com/in/ali-ismail-4132a7230/"
+  github = ""
+  linkedin = ""
   # Full address of your YouTube channel. Shows a button on the home page and a footer link.
   youtube = ""
   # The fonts (Instrument Sans, IBM Plex Mono) are served from this site, so no third-party request is made.
@@ -27,25 +27,11 @@ disableKinds = ["taxonomy", "term"]
   # Each group has a label and a list of items, shown one under the other.
   # An item can have a second, smaller line: note = "...".
   [[params.highlights]]
-    label = "Academic background"
-    items = [
-      { value = "Engineering degree in embedded security and verification", note = "Grenoble INP – ESISAR" },
-      { value = "Engineering degree in electronics and telecommunications", note = "Lebanese University" },
-    ]
-  [[params.highlights]]
     label = "Works across"
     items = [
       { value = "Firmware" },
       { value = "FPGA" },
       { value = "SoC" },
-    ]
-  [[params.highlights]]
-    label = "Working languages"
-    items = [
-      { value = "English" },
-      { value = "French" },
-      { value = "Arabic" },
-      { value = "Italian" },
     ]
 
 # The tabs in the header, in order. Add or remove entries here.
