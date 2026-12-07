@@ -12,7 +12,9 @@
 
 {{ $index := slice }}
 {{ range site.Pages }}
-  {{ if and (ne . $) (not .IsHome) (or .IsPage .IsSection) }}
+  {{/* A folder with nothing in it yet is left out of the search list. */}}
+  {{ $emptyFolder := and .IsSection (not .Sections) (not .RegularPages) }}
+  {{ if and (ne . $) (not .IsHome) (or .IsPage .IsSection) (not $emptyFolder) }}
     {{ $kind := "Page" }}
     {{ if .IsSection }}
       {{ $kind = "Section" }}
