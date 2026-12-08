@@ -1,0 +1,16 @@
+P1c on the merged RTL (hardware/rtl/firewall/hsp_axi_fw.v, last RTL commit 0859955), BRINGUP=1, RESET_ENABLE=1; 8 Dec 2026, yosys 0.33, sbY smtbmc z3 4.8.12
+task eqbg (fw_policy.sby, fw_props.vh F_EQBG): P1c verdict (write and read channel) proven jointly with the structural helper invariants
+G_WS G_RS G_WACT G_RACT G_WLAT G_RLAT by k-induction depth 2, given the span assumptions A_SPAN_W/R (P1c_span is proven separately, task eqa: PASS).
+re-run: cd verification/policy-commit/build/head; sby -f -d sby_eqbg ../fw_policy.sby eqbg   (PATH=$HOME/.local/bin:$PATH)
+
+[sby_eqbg] summary: Elapsed clock time [H:MM:SS (secs)]: 0:17:19 (1039)
+[sby_eqbg] summary: Elapsed process time [H:MM:SS (secs)]: 0:17:21 (1041)
+[sby_eqbg] summary: engine_0 (smtbmc --unroll z3) returned pass for basecase
+[sby_eqbg] summary: engine_0 (smtbmc --unroll z3) returned pass for induction
+[sby_eqbg] summary: engine_0 did not produce any traces
+[sby_eqbg] summary: successful proof by k-induction.
+[sby_eqbg] DONE (PASS, rc=0)
+
+negative control: write verdict mutated (w_ok without ~w_bad) -> eqbg fails:
+[sby_eqbg] summary:   failed assertion hsp_axi_fw.P1c_ref_equals_rtl_w at fw_props.vh:151.9-151.69
+[sby_eqbg] DONE (UNKNOWN, rc=4)

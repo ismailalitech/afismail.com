@@ -149,8 +149,8 @@ step that only a power cycle undoes.
 
 ### Where the evidence stops
 
-- For the image on the board, one formal proof is undecided: that the firewall's decision equals the reference
-  decision. One planted bug, a limit one byte too wide, is undecided on every version and not covered by simulation
+- For the image on the board, the proof that the firewall's decision equals the reference decision needed a joint
+  induction with six helper invariants, because the direct check timed out. One planted bug, a limit one byte too wide, is undecided on every version and not covered by simulation
   ([formal page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/)).
 - The link from mailbox to firewall is checked to a bounded depth only, and its clock crossing is not modelled.
 - The proofs are on the Verilog source. The placed design is not checked against it.
