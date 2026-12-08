@@ -117,7 +117,7 @@ writes (+6.2 %) and 2561 to 2625 for reads (+2.5 %). The same measurement on the
   lines do not apply, because the code they target is absent. On the bring-up profile (`BRINGUP=1`), the one
   programmed on the board, the direct check timed out, also when split by bus channel; it was then proven by a joint
   induction with six structural helper invariants, and a planted bug in the write verdict makes that task fail. The
-  undecided mutation M16 stays undecided on every version, the mailbox link is checked to a bounded depth only, and
+  mutation M16 stays undecided as a proof on every version (a simulation check now covers its write-channel edge), the mailbox link is checked to a bounded depth only, and
   this page does not call the image on the board fully verified.
 - **A later crypto option.** A cache of intermediate hash states, planned for a later design version, adds secret
   state. That this state cannot be read back is proven in the formal model of the crypto control block only, with an
@@ -293,7 +293,7 @@ chip's own unit has not been configured for the same policy, and the measured co
   load is unexplained. Worst-case execution time would need analysis, not only measurement
 - Idle jitter repeated until the runs agree
 - The firewall overhead repeated with a design that has no firewall in the path
-- The undecided mutation (M16) and a full model of the mailbox link
+- A proof for the mutation M16 (a simulation check covers its write-channel edge) and a full model of the mailbox link
 - Board results for a later design version
 - Measured boot and attestation experiments, reversible ones only
 

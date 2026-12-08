@@ -25,7 +25,7 @@ further than the model it names.
 | Cover goals | All reached | All reached | All reached except three that do not apply |
 
 So the firewall decision check, P1c, is proven in the formal model on all three columns, and the properties are
-complete apart from M16. For the image that is on the board, the bring-up profile of version 4, P1c needed a joint
+complete apart from the proof of M16, which is covered by simulation only. For the image that is on the board, the bring-up profile of version 4, P1c needed a joint
 induction with six structural helper invariants, and the direct check still times out. M16 is open, the mailbox link
 is checked to a bounded depth only, and the proofs are on the source, not on the placed design, so I do not describe
 that image as fully verified.
@@ -113,9 +113,12 @@ swap that mixes two rule sets, an address forwarded that is not the one checked,
 swaps.
 
 - **M16** is a write limit check that is one byte too wide. It is undecided on every version: no counterexample and no
-  proof. Three engines ran for 60 minutes on version 3 without progress. No testbench has been shown to test that exact
-  edge either, so M16 is not covered by simulation. It was found on the earlier checksum design; on the present design
-  the question is open.
+  proof. Three engines ran for 60 minutes on version 3 without progress. It was found on the earlier checksum design; on the present design
+  the formal question is open. On 8 December a simulation check was added for that exact edge, on the write channel of
+  the merged version 4 source: a burst whose last beat ends one byte past the limit must be denied, and one that ends at
+  the limit must be allowed. With the M16 fault in the design this check fails, so the fault is detected by simulation;
+  the security test suite then has 39 of 39 negative controls detected and 334 checks, none failing. That is coverage by
+  simulation, for one channel, and not a proof.
 - On the production profile, five planted bugs do not apply: M04, M08, M09, M14 and M24 put a fault into the direct
   commit or the staging bank, which that profile does not contain. The result file marks them, together with three
   cover goals for the same code, as not as expected, which is correct for a profile without it.
@@ -196,6 +199,6 @@ and version 5 is built but not on the board.
 ## Open
 
 - P1c on the bring-up profile of version 4
-- M16 on every version, by proof or by a testbench for that exact edge
+- M16 by proof, on every version; it is covered by simulation on the write channel only
 - The firewall proofs with the 32-bit generation of version 5
 - An unbounded proof of the mailbox link, and the clock crossing
