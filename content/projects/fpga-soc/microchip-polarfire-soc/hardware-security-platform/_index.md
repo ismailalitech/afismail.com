@@ -226,6 +226,36 @@ The fabric path is slower than software for AES, by about five times. It is also
 64-byte frame and the tag check on every request, not the cores. The block isolates keys from software; it is not an
 accelerator.
 
+**Crypto through the mailbox on design version 4 (8 December).** A new method, because the first one paid the 1.3 µs
+timer read twice per request. One clock pair now covers a batch of 1,000 requests, repeated three times per cell; the
+table gives the mean per request and the 95 % interval over the three. Only the public built-in test key was used, every
+answer was checked against Python's hashlib or OpenSSL, the mailbox failure counter stayed 0, and the board was left as
+it was found. These are observations on one board, not bounds.
+
+| Request | Bytes | µs per request | ±95 % |
+|---|---|---|---|
+| Ping, no crypto | 0 | 4.44 | 0.08 |
+| Status, authenticated | 0 | 9.21 | 0.10 |
+| SHA-256, one shot | 64 | 18.87 | 0.17 |
+| SHA-256, streamed | 64 | 15.27 | 0.04 |
+| HMAC-SHA256, streamed | 64 | 15.26 | 0.04 |
+| HMAC-SHA256, one shot | 60 | 23.69 | 0.12 |
+| AES-128-CBC encrypt | 32 | 17.29 | 0.39 |
+| AES-128-ECB encrypt | 48 | 19.49 | 0.37 |
+| AES-256-CBC encrypt | 32 | 18.13 | 0.24 |
+| AES-256-ECB encrypt | 48 | 20.74 | 0.04 |
+
+A request takes 26 to 113 register accesses on the bus (a read 0.22 µs, a write 0.14 µs, back to back). Those accesses
+account for about 85 to 90 % of the time, and the tag check plus the service add roughly 1.4 to 3.3 µs. The estimate
+is an upper bound (for the ping the remainder comes out slightly negative), and the probes that would time the tag check
+alone are not in this design version, so I do not state that split as a measurement. The mailbox is limited by register
+traffic, not by the crypto cores.
+
+SHA-256 over 1, 4, 16 and 64 KiB in 64-byte frames runs at 3.98, 4.26, 4.21 and 4.18 MB/s, flat, while OpenSSL on one
+U54 core gives 7.0 to 7.5 MB/s. There is no AES sweep, because an AES request holds at most 48 bytes. The client
+processor time in the raw file comes from a 10 ms tick and is too coarse to quote.
+Record: [summary and cells](/hsp/evidence/d7-dv4-summary.md) (board).
+
 **Software baseline.** OpenSSL 3.2.6 `speed` on one U54 core under Linux 6.18, single thread, two seconds per cell,
 board otherwise idle. This is the figure the fabric crypto block is compared with.
 
