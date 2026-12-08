@@ -1,0 +1,82 @@
+formal_policy.sh  2026-12-08T06:53:31Z  RTL 0859955  sha256 b4c3495413fe8417
+tools: Yosys 0.33, Z3 version 4.8.12, SBY, yosys-abc, Icarus Verilog version 12.0
+groups: prove bounded cover mutate sim   bmc depth 30
+--- proofs on the current RTL, RESET_ENABLE=1 (PASS = proven for all reachable states, no depth bound)
+PASS P1c_span               [PASS ]          reference span == RTL span; both deny illegal WRAP lengths and burst code 3
+PASS P1c_verdict            [PASS ]          reference decision == RTL decision, both channels, given equal spans
+PASS P1                     [PASS ]          active bank == ghost policy; no address phase in the swap cycle; latched verdict == reference
+PASS P2                     [PASS ]          active bank changes only after pending && both FSMs idle, as one whole copy (frame or staging), nothing in flight
+PASS P3                     [PASS ]          denied transaction: no m_awvalid/m_wvalid/m_arvalid; forwarded address == checked address; SLVERR
+PASS P4                     [PASS ]          load accepted only for the current generation (upper half zero); cause list; mismatch: ack && !ok, nothing changes; same frame refused afterwards unless generation was 0xFFFF
+PASS P5                     [PASS ]          LOCK/DISABLE sticky; after them: no direct commit, staging bank frozen and writes counted, bank changes only to an accepted frame
+PASS P6                     [PROVED]         pending <= 7 cycles (authenticated and direct) under A_P6, bursts <= 4 beats (PDR)
+PASS P6_16beats             [PROVED]         the same with bursts <= 16 beats: <= 19 cycles (PDR)
+PASS P6_tight_auth          [CEX 12]         bound 6 instead of 7 has a counterexample (the bound is exact)
+PASS P6_tight_direct        [CEX 12]         the same for a direct commit
+PASS P7a                    [PASS ]          staging bank frozen while pending; refused writes counted; changes only by an allowed register write
+PASS P7b                    [PASS ]          authenticated swap installs exactly the accepted frame (own decoding, rules 5..7 off); direct swap the staging bank
+PASS P9                     [PASS ]          ack/ok handshake, one event per ack, GENERATION +1 per swap and only then, never decreases (A_HOLD)
+PASS P9w                    [PASS ]          withdrawn request: no swap, ev_commit_bad only; the two events never together (no A_HOLD)
+PASS P10                    [PASS ]          events, counters, log follow the reference verdict of every address handshake; none in a swap
+--- former open findings on the current RTL (F5 fixed 7 Dec 2026: generation 0xFFFF is never accepted)
+PASS F5_fixed_P4r           [PASS ]          P4r: after an authenticated load the same frame never names the current generation again, no exception at 0xFFFF
+--- covers on the current RTL (PASS = reached, frame of the witness in brackets)
+PASS C_P6_wait              [CEX 12]
+PASS C_P6_wait_direct       [CEX 12]
+PASS C_auth_swap            [CEX 4]
+FAIL C_direct_swap          [NOCEX 30]
+PASS C_reject               [CEX 3]
+PASS C_w_denied             [CEX 4]
+PASS C_w_allowed            [CEX 5]
+PASS C_r_denied             [CEX 5]
+PASS C_r_allowed            [CEX 5]
+PASS C_w_denied_done        [CEX 4]
+PASS C_commit_in_burst      [CEX 6]
+PASS C_new_allows           [CEX 4]
+PASS C_new_denies           [CEX 7]
+PASS C_stg_refused          [CEX 4]
+PASS C_locked_swap          [CEX 4]
+PASS C_direct_refused       [CEX 4]
+PASS C_gen2                 [CEX 7]
+FAIL C_cancel_lock          [NOCEX 30]
+PASS C_withdraw             [CEX 4]
+PASS C_viol_pending         [CEX 3]
+PASS C_hold                 [CEX 3]
+PASS C_log_full             [CEX 15]
+PASS C_replay_refused       [CEX 6]
+FAIL C_direct_displaces     [NOCEX 30]
+PASS C_stg_after_lock       [CEX 4]
+PASS C_frame_rule4          [CEX 4]
+PASS C_bad_burst            [CEX 4]
+PASS C_withdraw_idle        [CEX 4]
+--- mutation checks: one bug per RTL copy (PASS = the harness finds a counterexample)
+PASS M01_swap_ignores_read_fsm [CEX 4]          P2: swap while the read FSM is busy
+PASS M02_awready_not_held   [CEX 3]          P1: s_awready high while a load is pending
+PASS M03_generation_upper_half [CEX 3]          P4: upper half of the generation word not checked
+FAIL M04_direct_after_lock  [NOCEX 30]       P5: DIRECT_COMMIT taken after LOCK
+PASS M05_partial_swap       [CEX 4]          P1/P2: swap copies the bank without the enable bits (mixed rule set)
+PASS M06_denied_write_forwarded [CEX 3]          P3: denied write goes to the master port
+PASS M07_generation_stuck   [CEX 4]          P9: GENERATION not incremented
+FAIL M08_staging_write_in_pending [NOCEX 30]       P7a: staging write accepted while a commit is pending
+FAIL M09_lock_does_not_cancel [NOCEX 30]       P5: pending direct commit survives LOCK
+PASS M10_generation_any_older [CEX 6]          P4: frame for an older generation accepted (replay)
+PASS M11_forward_unchecked_addr [CEX 5]          P3: forwarded address is not the checked address
+PASS M12_read_violation_event_lost [CEX 3]          P10: denied read raises no event
+PASS M13_ok_on_reject       [CEX 3]          P4: rejected load answers ok
+FAIL M14_staging_write_after_lock [NOCEX 30]       P5: staging write taken after LOCK
+PASS M15_read_ready_not_held [CEX 4]          P1: read address taken (not acknowledged) while pending
+FAIL M16_limit_off_by_one   [UNDECIDED]      P1c: write limit check one byte too wide
+PASS M17_frame_limit_bits   [CEX 3]          P7b: limit_hi taken from the wrong attr bits
+PASS M18_frame_write_bit    [CEX 3]          P7b: write permission taken from the read bit
+PASS M19_upper_rules_on     [CEX 3]          P7b: rules 5..7 enabled by a frame
+PASS M20_withdrawn_swap     [CEX 4]          P9w: withdrawn request still swaps
+PASS M21_withdrawal_no_cancel [CEX 4]          P9w: withdrawal does not cancel the pending load
+PASS M22_illegal_wrap_checked [CEX 2]          P1c: illegal WRAP length not denied
+PASS M23_auth_swap_takes_staging [CEX 4]          P7b: authenticated swap installs staging content
+FAIL M24_disable_does_not_cancel [NOCEX 30]       P5: pending direct commit survives DIRECT_COMMIT_DISABLE
+PASS M25_generation_decrements [CEX 4]          P9: GENERATION not monotonic
+--- simulation (iverilog) on the current RTL, RESET_ENABLE=1
+PASS SIM_spec               [MATCH]          load for the current generation installs the frame; replay, wrong generation, withdrawal, staging write after LOCK refused
+PASS SIM_mutation           [CEX sim]        mutation: frames for older generations accepted, caught by that testbench
+PASS F5_sim                 [NOT-REPRODUCED] F5 fixed: after 65535 commits a frame for generation 0xFFFF is refused (it was accepted twice up to dv2)
+=== 9 LINE(S) NOT AS EXPECTED   (formal-rtl-0859955-bringup0-prove-bounded-cover-mutate-sim.txt)

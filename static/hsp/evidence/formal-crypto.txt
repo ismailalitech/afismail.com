@@ -1,0 +1,13 @@
+commit aeedcc2 2026-12-08  yosys 0.33  z3 4.8.12
+counter          PASS  (expected PASS) ok           10s
+counter_bug      FAIL  (expected FAIL) ok           21s failed assertion: c_step 
+zeroize          PASS  (expected PASS) ok           34s
+zeroize_bug      FAIL  (expected FAIL) ok           78s failed assertion: z1_all_clear z3_empty 
+proto            PASS  (expected PASS) ok           15s
+noreadback       PASS  (expected PASS) ok           30s
+noreadback_bug   FAIL  (expected FAIL) ok           26s failed assertion: nr_pub 
+cover_nr         PASS  (expected PASS) ok           24s covers reached: 1
+cover_z          PASS  (expected PASS) ok           22s covers reached: 1
+nopath           PASS  structural: no path key registers -> outputs except aes_key, sha_block
+nopath_bug       FAIL  (expected FAIL: planted leak found)
+formal_crypto: ALL AS EXPECTED

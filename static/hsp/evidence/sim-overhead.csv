@@ -1,0 +1,7 @@
+case,firewall,bursts,beats_per_burst,cycles,lat_min,lat_max,lat_avg_x100,errors
+write,none,64,16,2049,30,30,3000,0
+read,none,64,16,2561,38,38,3800,0
+write,fw-pass,64,16,2177,32,32,3200,0
+read,fw-pass,64,16,2625,39,39,3900,0
+write,fw-rules,64,16,2177,32,32,3200,0
+read,fw-rules,64,16,2625,39,39,3900,0

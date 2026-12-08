@@ -1,0 +1,59 @@
+formal_policy.sh  2026-12-07T05:29:58Z  RTL d243bce  sha256 ebce9f440a2c8ba6
+tools: Yosys 0.33, Z3 version 4.8.12, SBY, yosys-abc, Icarus Verilog version 12.0
+groups: cover mutate   bmc depth 30
+--- covers on the current RTL (PASS = reached, frame of the witness in brackets)
+PASS C_P6_wait              [CEX 10]
+PASS C_P6_wait_direct       [CEX 10]
+PASS C_auth_swap            [CEX 4]
+PASS C_direct_swap          [CEX 5]
+PASS C_reject               [CEX 3]
+PASS C_w_denied             [CEX 4]
+PASS C_w_allowed            [CEX 5]
+PASS C_r_denied             [CEX 5]
+PASS C_r_allowed            [CEX 4]
+PASS C_w_denied_done        [CEX 4]
+PASS C_commit_in_burst      [CEX 5]
+PASS C_new_allows           [CEX 4]
+PASS C_new_denies           [CEX 6]
+PASS C_stg_refused          [CEX 4]
+PASS C_locked_swap          [CEX 4]
+PASS C_direct_refused       [CEX 4]
+PASS C_gen2                 [CEX 6]
+PASS C_cancel_lock          [CEX 4]
+PASS C_withdraw             [CEX 4]
+PASS C_viol_pending         [CEX 3]
+PASS C_hold                 [CEX 3]
+PASS C_log_full             [CEX 15]
+PASS C_replay_refused       [CEX 5]
+PASS C_direct_displaces     [CEX 3]
+PASS C_stg_after_lock       [CEX 4]
+PASS C_frame_rule4          [CEX 4]
+PASS C_bad_burst            [CEX 4]
+PASS C_withdraw_idle        [CEX 4]
+--- mutation checks: one bug per RTL copy (PASS = the harness finds a counterexample)
+PASS M01_swap_ignores_read_fsm [CEX 4]          P2: swap while the read FSM is busy
+PASS M02_awready_not_held   [CEX 3]          P1: s_awready high while a load is pending
+PASS M03_generation_upper_half [CEX 3]          P4: upper half of the generation word not checked
+PASS M04_direct_after_lock  [CEX 4]          P5: DIRECT_COMMIT taken after LOCK
+PASS M05_partial_swap       [CEX 4]          P1/P2: swap copies the bank without the enable bits (mixed rule set)
+PASS M06_denied_write_forwarded [CEX 3]          P3: denied write goes to the master port
+PASS M07_generation_stuck   [CEX 4]          P9: GENERATION not incremented
+PASS M08_staging_write_in_pending [CEX 4]          P7a: staging write accepted while a commit is pending
+PASS M09_lock_does_not_cancel [CEX 4]          P5: pending direct commit survives LOCK
+PASS M10_generation_any_older [CEX 5]          P4: frame for an older generation accepted (replay)
+PASS M11_forward_unchecked_addr [CEX 4]          P3: forwarded address is not the checked address
+PASS M12_read_violation_event_lost [CEX 3]          P10: denied read raises no event
+PASS M13_ok_on_reject       [CEX 3]          P4: rejected load answers ok
+PASS M14_staging_write_after_lock [CEX 4]          P5: staging write taken after LOCK
+PASS M15_read_ready_not_held [CEX 4]          P1: read address taken (not acknowledged) while pending
+FAIL M16_limit_off_by_one   [UNDECIDED]      P1c: write limit check one byte too wide
+PASS M17_frame_limit_bits   [CEX 3]          P7b: limit_hi taken from the wrong attr bits
+PASS M18_frame_write_bit    [CEX 3]          P7b: write permission taken from the read bit
+PASS M19_upper_rules_on     [CEX 3]          P7b: rules 5..7 enabled by a frame
+PASS M20_withdrawn_swap     [CEX 4]          P9w: withdrawn request still swaps
+PASS M21_withdrawal_no_cancel [CEX 4]          P9w: withdrawal does not cancel the pending load
+PASS M22_illegal_wrap_checked [CEX 2]          P1c: illegal WRAP length not denied
+PASS M23_auth_swap_takes_staging [CEX 4]          P7b: authenticated swap installs staging content
+PASS M24_disable_does_not_cancel [CEX 4]          P5: pending direct commit survives DIRECT_COMMIT_DISABLE
+PASS M25_generation_decrements [CEX 4]          P9: GENERATION not monotonic
+=== 1 LINE(S) NOT AS EXPECTED   (formal-rtl-d243bce.txt)
