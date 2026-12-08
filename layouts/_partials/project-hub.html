@@ -26,7 +26,8 @@
   <section class="block project-parts" id="parts" aria-labelledby="parts-heading">
     <div class="block-head">
       <h2 id="parts-heading">The parts of this project</h2>
-      <p>In the order a reader would work through them. Each part holds notes and numbered labs.</p>
+      {{/* parts_note in the project's front matter replaces the second sentence for a project whose parts hold no labs. */}}
+      <p>In the order a reader would work through them. {{ with .Params.parts_note }}{{ . }}{{ else }}Each part holds notes and numbered labs.{{ end }}</p>
     </div>
     <ol class="parts">
       {{ range $i, $part := .Sections.ByWeight }}

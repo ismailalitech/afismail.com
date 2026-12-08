@@ -1,0 +1,11 @@
+cell,data_bytes_per_request,verified,mbx_c_us_per_request_mean,mbx_c_MB_per_s,mbx_py_us_per_request_median,mbx_py_MB_per_s,u54_openssl_MB_per_s_64B_blocks,u54_openssl_MB_per_s_16k_blocks,ratio_mbx_c_to_u54_64B,ratio_mbx_c_to_u54_16k
+ping_no_crypto,0,True,5.57,0.0,1230.0,0.0,,,,
+status_auth_only,0,True,10.76,0.0,688.0,0.0,,,,
+sha256_oneshot_64B,64,True,20.16,3.174,1226.0,0.0511,3.10864,7.53175,1.021,0.421
+sha256_stream_64B,64,True,16.37,3.9103,1231.0,0.0512,3.10864,7.53175,1.258,0.519
+hmac_sha256_stream_64B,64,True,16.55,3.8678,1232.0,0.0511,2.0296,7.52026,1.906,0.514
+hmac_sha256_oneshot_60B,60,True,24.71,2.4281,1240.0,0.0476,2.0296,7.52026,1.196,0.323
+aes128_cbc_enc_32B,32,True,18.3,1.7482,1150.0,0.0272,8.88368,9.61741,0.197,0.182
+aes128_ecb_enc_48B,48,True,20.93,2.2934,1148.0,0.041,8.88368,9.61741,0.258,0.238
+aes256_cbc_enc_32B,32,True,19.55,1.6364,1141.0,0.0274,6.62941,7.0123500000000005,0.247,0.233
+aes256_ecb_enc_48B,48,True,22.12,2.1703,1143.0,0.0411,6.62941,7.0123500000000005,0.327,0.309

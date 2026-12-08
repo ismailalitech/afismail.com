@@ -1,6 +1,6 @@
 +++
 title = "Hardware security architecture and FPGA-based root of trust on PolarFire SoC"
-description = "An experimental security subsystem in the FPGA fabric of a PolarFire SoC: a memory firewall on a fabric bus master, an authenticated mailbox, a security monitor and a small crypto block. Simulated, checked formally, built, and running on the board as design version 3; board tests so far cover the reversible phase only."
+description = "An experimental security subsystem in the FPGA fabric of a PolarFire SoC: a memory firewall on a fabric bus master, an authenticated mailbox, a security monitor and a small crypto block. Simulated, checked formally in part, built, and running on the board as design version 5; board tests so far cover the reversible phase only, and the real-time measurements are partial."
 date = '2026-12-07T00:00:00+01:00'
 draft = false
 weight = 30
@@ -13,23 +13,28 @@ weight = 30
   platform = "Microchip PolarFire SoC"
   problem = "On a chip that joins processor cores and FPGA fabric, logic in the fabric can read and write memory as a bus master. The processor's own protection does not apply to it, so something else has to decide what that master may touch, and record what it tried."
   role = "Designing and building the platform: the threat model and requirements, the firewall, mailbox and monitor, the integration and build, the Linux-side tools, and the tests. The crypto block and the register-level security tests were built in the same project by a second work stream."
-  result = "So far: every block passes its simulation; the simulated security test suite runs 26 tests with 332 checks, none fail, and all 38 negative controls are detected; the complete fabric design meets timing after place and route. Design version 3 is programmed on the board. There, the reversible phase of the security tests ran 26 tests with 174 checks and no failure (8 pass, 2 document a limit, 8 partial, 8 not tested), and the board's 27 functional tests pass with the platform in the fabric. Through the mailbox, the fabric crypto path is a little faster than software for a 64-byte SHA-256 message and about five times slower for AES-128. Real-time behaviour has not been measured yet."
+  result = "So far: every block passes its simulation; the simulated security test suite runs 26 tests with 332 checks, none fail, and all 38 negative controls are detected; the complete fabric design meets timing after place and route. Design version 5 is programmed on the board (versions 3 and 4 before it). There, the reversible phase of the security tests ran 26 tests with 176 checks and no failure (8 pass, 2 document a limit, 8 partial, 8 not tested), and the board's 27 functional tests pass with the platform in the fabric. Through the mailbox on version 5, streamed SHA-256 is level with OpenSSL on one processor core (about 7 MB/s) and AES-128 is about three times slower; on version 4 the tag check cost about half of each request. With the firewall enabled and with it switched off, 256 and 64 bursts show no measurable difference in cycle count on the board. Real-time behaviour on the supervisor core is only partly measured: idle period jitter has preliminary figures, and interrupt latency and jitter under load have none yet."
   hardware = "Microchip PolarFire SoC Discovery Kit (MPFS095T): one E51 and four U54 RISC-V cores, FPGA fabric, 1 GB DDR4"
   tools = "Libero SoC 2026.1, Icarus Verilog, SymbiYosys, Yosys, Z3, OpenSSL 3.2.6, Python"
+  parts_note = "Each part goes into one side of the project in detail, with the evidence and with what that evidence does not show."
   toc = true
 +++
 
 ## Status
 
-In progress. This page states what exists on 7 December 2026 and marks each result by where it comes from:
+In progress. This page states what exists on 8 December 2026 and marks each result by where it comes from:
 **simulation**, **formal**, **build** (synthesis or place and route on the PC) or **board**. Anything not listed as
 measured is pending. The repository is private and nothing is offered for download yet.
 
-Design version 3 of the platform is programmed on the Discovery Kit and runs there. The board results below come from
-that version, except the crypto throughput, which was measured on design version 2. The board tests so far are the
+Design version 5 of the platform is programmed on the Discovery Kit and runs there since the evening of 8 December;
+version 4 was on it before, and the results below say which version they come from. The functional tests and the board
+security tests were repeated on version 5 with the same outcome (see Board). The board tests so far are the
 reversible phase only: nothing that needs a power cycle to undo was set, so 8 of the 26 security tests have not run on
-the board. Later design versions are in preparation; no result on this page comes from them, and their formal checks are
-pending. The real-time measurements on the supervisor core have not been taken.
+the board.The formal checks of versions 4 and 5 are only partly complete (see Formal). The real-time measurements on the supervisor core are partial: see Real-time
+behaviour on the board.
+
+The parts listed above go into detail: how each number was measured and what the design versions are, the formal
+checks per profile, the real-time investigation as a dated log, and the decisions and limits.
 
 ## Problem
 
@@ -101,10 +106,23 @@ writes (+6.2 %) and 2561 to 2625 for reads (+2.5 %). The same measurement on the
   registers to any output except the two that feed the AES and SHA cores. Each of the four deliberately planted bugs
   is found.
 - **Firewall policy load**: 16 properties are proven for all reachable states and 28 cover goals are reached, on the
-  firewall alone. In the mutation run, which injects one fault per copy of the design to confirm that the properties
+  firewall alone, on design version 3. In the mutation run, which injects one fault per copy of the design to confirm that the properties
   catch it, 24 of 25 mutations are caught and one (M16, a limit off by one) is undecided: no counterexample and no
   proof within the time limit. The link from the mailbox to the firewall is checked in a bounded model only. This is
   not a full proof of the platform.
+- **Design version 4, two build profiles.** The check that the reference decision equals the firewall's decision
+  (P1c) is proven in the formal model on version 3 and on both profiles of the merged version 4 source. On the
+  production profile (`BRINGUP=0`, where direct commit and staging are compiled out) all proofs pass, and 9 further
+  lines do not apply, because the code they target is absent. On the bring-up profile (`BRINGUP=1`), the one
+  programmed on the board, the direct check timed out, also when split by bus channel; it was then proven by a joint
+  induction with six structural helper invariants, and a planted bug in the write verdict makes that task fail. The
+  mutation M16 stays undecided as a proof on every version (a simulation check now covers its write-channel edge), the mailbox link is checked to a bounded depth only, and
+  this page does not call the image on the board fully verified.
+- **A later crypto option.** A cache of intermediate hash states, planned for a later design version, adds secret
+  state. That this state cannot be read back is proven in the formal model of the crypto control block only, with an
+  invariant that exists for the formal tool and is not synthesised. The option is not in the image on the board.
+
+Detail: [what is proven, for which profile, and what is not](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/).
 
 ### Security tests
 
@@ -132,8 +150,9 @@ two are reported apart.
 The limits are part of the result. Among them: the reset that removes the firewall lock is not authorised by anything
 in the fabric; a request captured before a reset of both clock domains is accepted again after it; the violation log
 holds eight entries, so later violations are counted but not logged until software drains it; keys are loaded in
-clear text over the bus; lockout can be used by unauthenticated software to deny service; and two monitor event
-classes are not driven by any block.
+clear text over the bus; lockout can be used by unauthenticated software to deny service; and software that can
+write the monitor's registers can clear its counters and its queue. The full list is on
+[the limits page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/decisions-and-limits/d01-decisions-and-limits/).
 
 ### Build
 
@@ -145,10 +164,59 @@ classes are not driven by any block.
 
 ### Board
 
-**The platform on the board.** Design version 3 was programmed over JTAG, with the previous fabric image kept as the
-way back, and the board boots Linux with it. The reversible phase of the security tests is reported above. The 27
+**The platform on the board.** Design versions 3 and then 4 were programmed over JTAG, with the previous fabric image
+kept as the way back. Programming version 4 halts the board, so it needed one physical power cycle; afterwards the
+boot identifier had changed, the SD card image hash was unchanged, and the firewall reported its version 4 register.
+The reversible phase of the security tests is reported above and gave the same counts on both versions. The 27
 functional tests of the [stream acquisition project](/projects/fpga-soc/microchip-polarfire-soc/pfdaq/) were repeated
-with the platform in the fabric: 27 of 27 pass.
+with the platform in the fabric: 27 of 27 pass on version 4 too.
+
+**Version 5 on the board.** After the power cycle the firewall reports its version 5 register and the counters read zero.
+The 27 functional tests pass as on version 4 (13 measurements, two known issues). The board security tests, reversible
+phase, give 26 tests, 8 pass, 2 document a limit, 8 partial, 8 not tested, none fail, 176 checks (version 4: 174 checks).
+The firewall overhead, five repetitions, is the same as below: enabled and disabled give identical cycle counts for writes
+(9,386) and about 13,100 for reads. The remoteproc test leaves the fourth core stopped by design, as on version 4, and a warm
+reboot restores it.
+
+**Firewall overhead on the board.** Design version 4, 125 MHz fabric clock, five repetitions per cell. "On" is the
+firewall enabled with one allow rule; "off" is its enable bit cleared. The firewall is still in the data path when it
+is off, so this is not a comparison with a design that has no firewall. Cycles are for the whole run of the test
+master; the table gives the range over the five repetitions. No bus error occurred.
+
+| Direction | Bursts × beats | Off, cycles | On, cycles |
+|---|---|---|---|
+| Read | 256 × 16 | 13,109 to 13,287 | 13,131 to 13,260 |
+| Read | 64 × 64 | 6,356 to 6,467 | 6,351 to 6,448 |
+| Write | 256 × 16 | 9,386 to 9,387 | 9,386 to 9,387 |
+| Write | 64 × 64 | 5,436 to 5,439 | 5,437 to 5,441 |
+
+The ranges overlap in every cell, so no difference is measurable here. That is not a contradiction of the 2 and 1
+cycle figures from simulation: those are per burst, the board run is dominated by memory latency, and read runs
+vary by about 1 % from one repetition to the next. A first pass of this measurement was invalid, because the allow rule
+had not been committed; it was discarded and repeated.
+
+Record: [the summary](/hsp/evidence/fw-overhead-dv4-summary.txt) (board). Method:
+[how each number was measured](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/method/m01-how-each-number-was-measured/).
+
+### Real-time behaviour on the board
+
+The fourth U54 core runs a small real-time firmware beside Linux, in a separate image on the SD card. This is the
+state of the measurements, not a result.
+
+- **Message storm.** The supervisor answered 300 of 300 requests in the gate run.
+- **Idle period jitter.** A 1 ms timer on that core, 2,000 samples per run, timer resolution 1.67 ns. Over three
+  sessions, 6 of 9 idle runs gave a result: the largest deviation per run lies between 1.01 µs and 3.59 µs. These are
+  preliminary: the spread between runs is large, three runs produced no result, and six runs are not a worst case.
+- **Jitter under load and interrupt latency.** No valid figure. No interrupt-latency run recorded a sample. Under
+  Linux load the real-time agent stops answering: with the first firmware the three load runs of one session finished,
+  but in each one activation came about one whole period late, and after a change that removed the per-message
+  console output none finished. It
+  stops mainly when Linux is active on the fabric bus and rarely when idle, which points to a timing-dependent race;
+  a review of the interrupt path found no nesting error, and the cause is open. The idle figure above is the only
+  jitter result. No latency, jitter-under-load or worst-case execution time is stated on this page; an observed
+  maximum is not a bound.
+
+Detail: [the investigation as a dated log](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/real-time-investigation/r01-the-agent-that-stops-under-linux-load/).
 
 **Crypto through the mailbox against software.** Measured on design version 2. A C loop on Linux sends authenticated
 requests through the mailbox; one request frame carries at most 64 bytes of data, and every answer was checked against
@@ -163,6 +231,60 @@ The fabric path is slower than software for AES, by about five times. It is also
 16,384-byte blocks the same core hashes at 7.6 MB/s in software, about twice the mailbox figure. The cost is the
 64-byte frame and the tag check on every request, not the cores. The block isolates keys from software; it is not an
 accelerator.
+
+**Crypto through the mailbox on design version 4 (8 December).** A new method, because the first one paid the 1.3 µs
+timer read twice per request. One clock pair now covers a batch of 1,000 requests, repeated three times per cell; the
+table gives the mean per request and the 95 % interval over the three. Only the public built-in test key was used, every
+answer was checked against Python's hashlib or OpenSSL, the mailbox failure counter stayed 0, and the board was left as
+it was found. These are observations on one board, not bounds.
+
+| Request | Bytes | µs per request | ±95 % |
+|---|---|---|---|
+| Ping, no crypto | 0 | 4.44 | 0.08 |
+| Status, authenticated | 0 | 9.21 | 0.10 |
+| SHA-256, one shot | 64 | 18.87 | 0.17 |
+| SHA-256, streamed | 64 | 15.27 | 0.04 |
+| HMAC-SHA256, streamed | 64 | 15.26 | 0.04 |
+| HMAC-SHA256, one shot | 60 | 23.69 | 0.12 |
+| AES-128-CBC encrypt | 32 | 17.29 | 0.39 |
+| AES-128-ECB encrypt | 48 | 19.49 | 0.37 |
+| AES-256-CBC encrypt | 32 | 18.13 | 0.24 |
+| AES-256-ECB encrypt | 48 | 20.74 | 0.04 |
+
+A request takes 26 to 113 register accesses on the bus. My first reading of this table, that those accesses are 85 to
+90 % of the time, was wrong: it multiplied the access count by the cost of one isolated back-to-back access. The
+version 5 run below shows that the tag check was about half of a request on version 4. The probes that would time the
+tag check alone are not in either design version, so the split is inferred from the difference between the two versions and is
+not read from a counter.
+
+SHA-256 over 1, 4, 16 and 64 KiB in 64-byte frames runs at 3.98, 4.26, 4.21 and 4.18 MB/s, flat, while OpenSSL on one
+U54 core gives 7.0 to 7.5 MB/s. There is no AES sweep, because an AES request holds at most 48 bytes. The client
+processor time in the raw file comes from a 10 ms tick and is too coarse to quote.
+Record: [summary and cells](/hsp/evidence/d7-dv4-summary.md) (board).
+
+**The same benchmark on design version 5 (8 December).** Same code, same command, same board, after the power cycle:
+1,000 requests, three repetitions, 34,115 requests in all, every answer verified, no failure counted. Version 5 keeps the
+two intermediate hash states of the last tag key and runs the hash core two rounds per clock.
+
+| Request | v4 µs | v5 µs | Change |
+|---|---|---|---|
+| Ping, no crypto | 4.44 | 4.42 | 0 % |
+| Status, authenticated | 9.21 | 4.53 | −51 % |
+| SHA-256, one shot | 18.87 | 12.36 | −34 % |
+| SHA-256, streamed | 15.27 | 9.28 | −39 % |
+| HMAC-SHA256, streamed | 15.26 | 9.30 | −39 % |
+| HMAC-SHA256, one shot | 23.69 | 15.30 | −35 % |
+| AES-128-CBC encrypt | 17.29 | 12.13 | −30 % |
+| AES-128-ECB encrypt | 19.49 | 14.17 | −27 % |
+| AES-256-CBC encrypt | 18.13 | 13.03 | −28 % |
+| AES-256-ECB encrypt | 20.74 | 15.45 | −26 % |
+
+The ping, which has no tag check, does not change. Every request that carries a tag is 4.7 to 6.5 µs cheaper, so on
+version 4 the tag check cost about 4.7 µs per request and on version 5 it is close to zero. The streamed SHA-256 reaches
+about 7.0 MB/s for 1 to 64 KiB, level with OpenSSL on one U54 core (7.0 to 7.6 MB/s), where version 4 gave 4.0 to 4.3. These
+are observations on one board. The cache of hash states in version 5 is proven not to be readable back in the formal model only,
+and the design is not fully verified (see Formal).
+Record: [summary and cells](/hsp/evidence/d7-dv5-summary.md) (board).
 
 **Software baseline.** OpenSSL 3.2.6 `speed` on one U54 core under Linux 6.18, single thread, two seconds per cell,
 board otherwise idle. This is the figure the fabric crypto block is compared with.
@@ -194,13 +316,15 @@ chip's own unit has not been configured for the same policy, and the measured co
 
 ## Pending
 
-- The 8 security tests that need a power cycle to undo, and the firewall latency, on the board
+- The 8 security tests that need a power cycle to undo
 - The crypto comparison repeated on the current design version
 - The chip's own protection unit configured and measured for the same policy
-- Period jitter and interrupt latency on the fourth U54 core with the supervisor handling security events: not
-  measured yet, no figure exists
-- Board results for the later design versions, and their formal checks
-- The remaining formal work: the undecided mutation (M16) and a full model of the mailbox link
+- Interrupt latency and jitter under load on the fourth U54 core: no valid figure, and the agent stopping under Linux
+  load is unexplained. Worst-case execution time would need analysis, not only measurement
+- Idle jitter repeated until the runs agree
+- The firewall overhead repeated with a design that has no firewall in the path
+- A proof for the mutation M16 (a simulation check covers its write-channel edge) and a full model of the mailbox link
+- Board results for a later design version
 - Measured boot and attestation experiments, reversible ones only
 
 No video or board photograph exists for this project yet.

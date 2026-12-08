@@ -1,0 +1,27 @@
+formal_policy.sh  2026-12-07T05:23:24Z  RTL d243bce  sha256 ebce9f440a2c8ba6
+tools: Yosys 0.33, Z3 version 4.8.12, SBY, yosys-abc, Icarus Verilog version 12.0
+groups: prove bounded sim   bmc depth 30
+--- proofs on the current RTL, RESET_ENABLE=1 (PASS = proven for all reachable states, no depth bound)
+PASS P1c_span               [PASS ]          reference span == RTL span; both deny illegal WRAP lengths and burst code 3
+PASS P1c_verdict            [PASS ]          reference decision == RTL decision, both channels, given equal spans
+PASS P1                     [PASS ]          active bank == ghost policy; no address phase in the swap cycle; latched verdict == reference
+PASS P2                     [PASS ]          active bank changes only after pending && both FSMs idle, as one whole copy (frame or staging), nothing in flight
+PASS P3                     [PASS ]          denied transaction: no m_awvalid/m_wvalid/m_arvalid; forwarded address == checked address; SLVERR
+PASS P4                     [PASS ]          load accepted only for the current generation (upper half zero); cause list; mismatch: ack && !ok, nothing changes; same frame refused afterwards unless generation was 0xFFFF
+PASS P5                     [PASS ]          LOCK/DISABLE sticky; after them: no direct commit, staging bank frozen and writes counted, bank changes only to an accepted frame
+PASS P6                     [PROVED]         pending <= 7 cycles (authenticated and direct) under A_P6, bursts <= 4 beats (PDR)
+PASS P6_16beats             [PROVED]         the same with bursts <= 16 beats: <= 19 cycles (PDR)
+PASS P6_tight_auth          [CEX 10]         bound 6 instead of 7 has a counterexample (the bound is exact)
+PASS P6_tight_direct        [CEX 10]         the same for a direct commit
+PASS P7a                    [PASS ]          staging bank frozen while pending; refused writes counted; changes only by an allowed register write
+PASS P7b                    [PASS ]          authenticated swap installs exactly the accepted frame (own decoding, rules 5..7 off); direct swap the staging bank
+PASS P9                     [PASS ]          ack/ok handshake, one event per ack, GENERATION +1 per swap and only then, never decreases (A_HOLD)
+PASS P9w                    [PASS ]          withdrawn request: no swap, ev_commit_bad only; the two events never together (no A_HOLD)
+PASS P10                    [PASS ]          events, counters, log follow the reference verdict of every address handshake; none in a swap
+--- former open findings on the current RTL (F5 fixed 7 Dec 2026: generation 0xFFFF is never accepted)
+PASS F5_fixed_P4r           [PASS ]          P4r: after an authenticated load the same frame never names the current generation again, no exception at 0xFFFF
+--- simulation (iverilog) on the current RTL, RESET_ENABLE=1
+PASS SIM_spec               [MATCH]          load for the current generation installs the frame; replay, wrong generation, withdrawal, staging write after LOCK refused
+PASS SIM_mutation           [CEX sim]        mutation: frames for older generations accepted, caught by that testbench
+PASS F5_sim                 [NOT-REPRODUCED] F5 fixed: after 65535 commits a frame for generation 0xFFFF is refused (it was accepted twice up to dv2)
+=== ALL AS EXPECTED   (formal-rtl-d243bce.txt)

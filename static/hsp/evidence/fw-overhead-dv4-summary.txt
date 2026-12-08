@@ -1,0 +1,10 @@
+dv4, proven image, ACLK 125 MHz, 5 reps each; fw=on is firewall enabled with 1 allow rule, fw=off is CTRL.enable=0 (still in the datapath; NOT the FW_BYPASS bitstream). formal pending.
+op bursts beats | fw | cycles min..max | lat_avg mean | errors
+r 256 16 | off | 13109 .. 13287 | 49.64 | 0 n= 5
+r 256 16 | on | 13131 .. 13260 | 49.49 | 0 n= 5
+r 64 64 | off | 6356 .. 6467 | 98.2 | 0 n= 5
+r 64 64 | on | 6351 .. 6448 | 98.0 | 0 n= 5
+w 256 16 | off | 9386 .. 9387 | 34.66 | 0 n= 5
+w 256 16 | on | 9386 .. 9387 | 34.66 | 0 n= 5
+w 64 64 | off | 5436 .. 5439 | 82.94 | 0 n= 5
+w 64 64 | on | 5437 .. 5441 | 82.98 | 0 n= 5
