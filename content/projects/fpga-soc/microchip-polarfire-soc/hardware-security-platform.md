@@ -187,9 +187,13 @@ state of the measurements, not a result.
 - **Idle period jitter.** A fixed-period loop on that core, 2,000 samples per run, timer resolution 1.67 ns. Two of
   three runs gave a result: the largest deviation was 3.14 µs in one and 1.01 µs in the other. These are preliminary:
   the spread between the two runs is large, the third run produced no result, and two runs are not a worst case.
-- **Jitter under load and interrupt latency.** No valid figure. The interrupt-latency cells returned no result, and
-  the load runs showed one outlier of about 1 ms in every run, which is not yet explained. Both are being worked on;
-  no latency, jitter-under-load or worst-case execution time is stated on this page.
+- **Jitter under load and interrupt latency.** No valid figure. The interrupt-latency cells returned no result. Under
+  Linux load the real-time agent stops answering: in the first firmware version the three load runs finished but each
+  showed one outlier of about 1 ms, and after a change that removed the per-message console output none finished. It
+  stops mainly when Linux is active on the fabric bus and rarely when idle, which points to a timing-dependent race;
+  a review of the interrupt path found no nesting error, and the cause is open. The idle figure above is the only
+  jitter result. No latency, jitter-under-load or worst-case execution time is stated on this page; an observed
+  maximum is not a bound.
 
 **Crypto through the mailbox against software.** Measured on design version 2. A C loop on Linux sends authenticated
 requests through the mailbox; one request frame carries at most 64 bytes of data, and every answer was checked against
@@ -238,8 +242,8 @@ chip's own unit has not been configured for the same policy, and the measured co
 - The 8 security tests that need a power cycle to undo
 - The crypto comparison repeated on the current design version
 - The chip's own protection unit configured and measured for the same policy
-- Interrupt latency, jitter under load and worst-case execution time on the fourth U54 core with the supervisor
-  handling security events: no valid figure yet
+- Interrupt latency and jitter under load on the fourth U54 core: no valid figure, and the agent stopping under Linux
+  load is unexplained. Worst-case execution time would need analysis, not only measurement
 - Idle jitter repeated until the runs agree
 - The firewall overhead repeated with a design that has no firewall in the path
 - Formal checks of the bring-up profile of version 4 (P1c), the undecided mutation (M16) and a full model of the
