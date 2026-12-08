@@ -24,6 +24,6 @@ _min_timing_violations_multi_corner met
 _min_timing_multi_corner met
 --- identity
 job sha256 5e7cfe476f5bfedfe636d5af41e14771bdb2649c9e4833d282ea71af35454dcf; Fabric component bitstream digest: da9e551c1664d70a77ba010625e1429b6e2908104cac998864a060bdb59081b9
-built from worktree /home/ali/polarfire/hsp-dv5-wt at commit d57e6a9
+built from worktree ~/polarfire/hsp-dv5-wt at commit d57e6a9
 multi-pass worst slack 1.465 ns (seed 1)
 dv5 = D5a 32-bit generation + D4 R2=MIDC=1 (VERSION 0x10200); NOT programmed. First attempts failed twice for tool reasons (Tcl pin-slice error, then the kernel killed Libero in place-and-route: out of memory); the third run is this one.
