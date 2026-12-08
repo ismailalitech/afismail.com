@@ -30,7 +30,7 @@ Design version 4 of the platform is programmed on the Discovery Kit and runs the
 board results below come from version 4, except the crypto throughput, which was measured on design version 2, and
 the first board security run, which was on version 3 (version 4 gives the same counts). The board tests so far are the
 reversible phase only: nothing that needs a power cycle to undo was set, so 8 of the 26 security tests have not run on
-the board. The formal checks of version 4 are only partly complete (see Formal). A later design version is in preparation; no
+the board. The formal checks of version 4 are only partly complete (see Formal). A later design version (5) is built but not programmed; no
 result on this page comes from it. The real-time measurements on the supervisor core are partial: see Real-time
 behaviour on the board.
 
