@@ -108,10 +108,11 @@ reports of the first full place and route. It was not programmed, and no figure 
 - **Changes on its branch.** A 32-bit generation. The two crypto parameters on by default: the control block keeps
   the two intermediate hash states of the last tag key and reuses them, and the hash core does two rounds per clock.
 - **State.** Simulated on the branch (`docs/dv5-scope.md`, `results/sim-dv5/`). The programming file was built and
-  exported on 8 December (the build script stops on a timing violation, and it did not stop). The timing and area
-  summary is not yet a result file in the repository, so this site gives no figure for it. No board run exists: the
-  version is not programmed. The mailbox sequence number is still 16 bits. A second image, the same source with the
-  firewall removed from the data path, was also built, to be the no-firewall baseline for the overhead measurement; it
+  exported on 8 December. After place and route it uses 50,283 four-input LUTs (53.8 % of 93,516) and 30,039
+  flip-flops, and the setup and hold checks over all corners are met
+  ([build summary](/hsp/evidence/dv5-build-summary.txt)). No board run exists: the version is not programmed. The mailbox sequence number is still 16 bits. A second image, the same source with the
+  firewall removed from the data path, was also built (44,763 LUTs, 25,944 flip-flops;
+  [build summary](/hsp/evidence/dv6-build-summary.txt)), to be the no-firewall baseline for the overhead measurement; it
   has not been programmed either.
 - **Formal.** The property that the kept hash states cannot be read back is proven in the formal model of the
   control block only. The firewall proofs have not been run with the 32-bit generation.
