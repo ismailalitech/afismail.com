@@ -17,7 +17,7 @@ further than the model it names.
 
 | | Version 3 | Version 4, `BRINGUP = 1` | Version 4, `BRINGUP = 0` |
 |---|---|---|---|
-| Where it is | Was on the board | On the board now | Production profile, not built |
+| Where it is | Was on the board | Was on the board until 8 December | Production profile, not built |
 | Firewall sources checked | commit `d243bce` | commit `0859955` | commit `0859955` |
 | Properties P1 to P10 and P4r | Proven | Proven | Proven |
 | P1c, the reference decision equals the firewall's decision | Proven | **Proven by joint induction** | Proven |
