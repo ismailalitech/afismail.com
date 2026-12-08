@@ -24,6 +24,6 @@ _min_timing_violations_multi_corner met
 _min_timing_multi_corner met
 --- identity
 job sha256 624f2b86a21aaa491cdea26eae700614d898d7b35cad3476a99b130aa9c49a35; Fabric component bitstream digest: 8853a4a21e174aa72515df35b5a19581514760d1e79e68b0c19c1060327ffaf4
-built from worktree /home/ali/polarfire/hsp-bypass-wt at commit b0da804 + uncommitted FW_BYPASS(1) in hsp_fic0.v and the CDC set_max_delay line removed in libero/hsp_cdc.sdc (no firewall cells in this job)
+built from worktree ~/polarfire/hsp-bypass-wt at commit b0da804 + uncommitted FW_BYPASS(1) in hsp_fic0.v and the CDC set_max_delay line removed in libero/hsp_cdc.sdc (no firewall cells in this job)
 multi-pass worst slack 1.158 ns (seed 1)
 dv6 = FW_BYPASS=1 baseline for the firewall overhead; NOT programmed; firewall registers read as 0/absent.
