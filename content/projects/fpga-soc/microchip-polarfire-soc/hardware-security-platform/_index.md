@@ -1,6 +1,6 @@
 +++
 title = "Hardware security architecture and FPGA-based root of trust on PolarFire SoC"
-description = "An experimental security subsystem in the FPGA fabric of a PolarFire SoC: a memory firewall on a fabric bus master, an authenticated mailbox, a security monitor and a small crypto block. Simulated, checked formally, built, and running on the board as design version 4; board tests so far cover the reversible phase only, and the real-time measurements are partial."
+description = "An experimental security subsystem in the FPGA fabric of a PolarFire SoC: a memory firewall on a fabric bus master, an authenticated mailbox, a security monitor and a small crypto block. Simulated, checked formally in part, built, and running on the board as design version 4; board tests so far cover the reversible phase only, and the real-time measurements are partial."
 date = '2026-12-07T00:00:00+01:00'
 draft = false
 weight = 30
@@ -16,12 +16,13 @@ weight = 30
   result = "So far: every block passes its simulation; the simulated security test suite runs 26 tests with 332 checks, none fail, and all 38 negative controls are detected; the complete fabric design meets timing after place and route. Design version 4 is programmed on the board (version 3 before it). There, the reversible phase of the security tests ran 26 tests with 174 checks and no failure (8 pass, 2 document a limit, 8 partial, 8 not tested), and the board's 27 functional tests pass with the platform in the fabric. Through the mailbox, the fabric crypto path is a little faster than software for a 64-byte SHA-256 message and about five times slower for AES-128. With the firewall enabled and with it switched off, 256 and 64 bursts show no measurable difference in cycle count on the board. Real-time behaviour on the supervisor core is only partly measured: idle period jitter has preliminary figures, and interrupt latency and jitter under load have none yet."
   hardware = "Microchip PolarFire SoC Discovery Kit (MPFS095T): one E51 and four U54 RISC-V cores, FPGA fabric, 1 GB DDR4"
   tools = "Libero SoC 2026.1, Icarus Verilog, SymbiYosys, Yosys, Z3, OpenSSL 3.2.6, Python"
+  parts_note = "Each part goes into one side of the project in detail, with the evidence and with what that evidence does not show."
   toc = true
 +++
 
 ## Status
 
-In progress. This page states what exists on 7 December 2026 and marks each result by where it comes from:
+In progress. This page states what exists on 8 December 2026 and marks each result by where it comes from:
 **simulation**, **formal**, **build** (synthesis or place and route on the PC) or **board**. Anything not listed as
 measured is pending. The repository is private and nothing is offered for download yet.
 
@@ -32,6 +33,9 @@ reversible phase only: nothing that needs a power cycle to undo was set, so 8 of
 the board. The formal checks of version 4 are only partly complete (see Formal). A later design version is in preparation; no
 result on this page comes from it. The real-time measurements on the supervisor core are partial: see Real-time
 behaviour on the board.
+
+The parts listed above go into detail: how each number was measured and what the design versions are, the formal
+checks per profile, the real-time investigation as a dated log, and the decisions and limits.
 
 ## Problem
 
@@ -112,8 +116,13 @@ writes (+6.2 %) and 2561 to 2625 for reads (+2.5 %). The same measurement on the
   (`BRINGUP=0`, where direct commit and staging are compiled out): all proofs pass there, and 9 further lines do not
   apply to that profile, because the code they target is absent. For the bring-up profile (`BRINGUP=1`), the one
   programmed on the board, P1c is undecided: the solver timed out, also when the check was split by bus channel. So
-  version 4 on the board is not formally verified, and this page does not claim it is. The undecided mutation M16
-  stays undecided. The no-readback proof for a later crypto option is not achieved.
+  the formal checks of the image on the board are incomplete, and this page does not claim otherwise. The undecided
+  mutation M16 stays undecided on every version.
+- **A later crypto option.** A cache of intermediate hash states, planned for a later design version, adds secret
+  state. That this state cannot be read back is proven in the formal model of the crypto control block only, with an
+  invariant that exists for the formal tool and is not synthesised. The option is not in the image on the board.
+
+Detail: [what is proven, for which profile, and what is not](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/).
 
 ### Security tests
 
@@ -141,8 +150,9 @@ two are reported apart.
 The limits are part of the result. Among them: the reset that removes the firewall lock is not authorised by anything
 in the fabric; a request captured before a reset of both clock domains is accepted again after it; the violation log
 holds eight entries, so later violations are counted but not logged until software drains it; keys are loaded in
-clear text over the bus; lockout can be used by unauthenticated software to deny service; and two monitor event
-classes are not driven by any block.
+clear text over the bus; lockout can be used by unauthenticated software to deny service; and software that can
+write the monitor's registers can clear its counters and its queue. The full list is on
+[the limits page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/decisions-and-limits/d01-decisions-and-limits/).
 
 ### Build
 
@@ -178,22 +188,28 @@ cycle figures from simulation: those are per burst, the board run is dominated b
 vary by about 1 % from one repetition to the next. A first pass of this measurement was invalid, because the allow rule
 had not been committed; it was discarded and repeated.
 
+Record: [the summary](/hsp/evidence/fw-overhead-dv4-summary.txt) (board). Method:
+[how each number was measured](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/method/m01-how-each-number-was-measured/).
+
 ### Real-time behaviour on the board
 
 The fourth U54 core runs a small real-time firmware beside Linux, in a separate image on the SD card. This is the
 state of the measurements, not a result.
 
 - **Message storm.** The supervisor answered 300 of 300 requests in the gate run.
-- **Idle period jitter.** A fixed-period loop on that core, 2,000 samples per run, timer resolution 1.67 ns. Two of
-  three runs gave a result: the largest deviation was 3.14 µs in one and 1.01 µs in the other. These are preliminary:
-  the spread between the two runs is large, the third run produced no result, and two runs are not a worst case.
-- **Jitter under load and interrupt latency.** No valid figure. The interrupt-latency cells returned no result. Under
-  Linux load the real-time agent stops answering: in the first firmware version the three load runs finished but each
-  showed one outlier of about 1 ms, and after a change that removed the per-message console output none finished. It
+- **Idle period jitter.** A 1 ms timer on that core, 2,000 samples per run, timer resolution 1.67 ns. Over three
+  sessions, 6 of 9 idle runs gave a result: the largest deviation per run lies between 1.01 µs and 3.59 µs. These are
+  preliminary: the spread between runs is large, three runs produced no result, and six runs are not a worst case.
+- **Jitter under load and interrupt latency.** No valid figure. No interrupt-latency run recorded a sample. Under
+  Linux load the real-time agent stops answering: with the first firmware the three load runs of one session finished,
+  but in each one activation came about one whole period late, and after a change that removed the per-message
+  console output none finished. It
   stops mainly when Linux is active on the fabric bus and rarely when idle, which points to a timing-dependent race;
   a review of the interrupt path found no nesting error, and the cause is open. The idle figure above is the only
   jitter result. No latency, jitter-under-load or worst-case execution time is stated on this page; an observed
   maximum is not a bound.
+
+Detail: [the investigation as a dated log](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/real-time-investigation/r01-the-agent-that-stops-under-linux-load/).
 
 **Crypto through the mailbox against software.** Measured on design version 2. A C loop on Linux sends authenticated
 requests through the mailbox; one request frame carries at most 64 bytes of data, and every answer was checked against
