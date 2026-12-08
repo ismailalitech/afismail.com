@@ -20,13 +20,15 @@ further than the model it names.
 | Where it is | Was on the board | On the board now | Production profile, not built |
 | Firewall sources checked | commit `d243bce` | commit `0859955` | commit `0859955` |
 | Properties P1 to P10 and P4r | Proven | Proven | Proven |
-| P1c, the reference decision equals the firewall's decision | Proven | **Undecided** | Proven |
+| P1c, the reference decision equals the firewall's decision | Proven | **Proven by joint induction** | Proven |
 | Planted bugs found, of 25 | 24, one undecided (M16) | 24, one undecided (M16) | 19, five do not apply, one undecided (M16) |
 | Cover goals | All reached | All reached | All reached except three that do not apply |
 
-So the firewall checks are complete, apart from M16, for version 3 and for the production profile of version 4. For
-the image that is on the board, the bring-up profile of version 4, one proof is undecided. I do not describe that
-image as verified.
+So the firewall decision check, P1c, is proven in the formal model on all three columns, and the properties are
+complete apart from M16. For the image that is on the board, the bring-up profile of version 4, P1c needed a joint
+induction with six structural helper invariants, and the direct check still times out. M16 is open, the mailbox link
+is checked to a bounded depth only, and the proofs are on the source, not on the placed design, so I do not describe
+that image as fully verified.
 
 Records: [version 3 proofs](/hsp/evidence/formal-policy-dv3-prove.txt),
 [version 3 covers and planted bugs](/hsp/evidence/formal-policy-dv3-cover-mutate.txt),
@@ -85,16 +87,22 @@ request and data are held until the acknowledge. The mailbox check below covers 
 
 P1c has two steps. The first, that the reference and the firewall compute the same address span, is proven on all
 three columns. The second, that the verdicts are equal given equal spans, is proven on version 3 and on the production
-profile of version 4. On the bring-up profile of version 4 it is undecided:
+profile of version 4. On the bring-up profile of version 4 the direct check was undecided:
 
 - Z3 timed out after 30 minutes, and again after 1.5 hours
 - Property directed reachability made no progress in 50 minutes
 - Split into a write-channel and a read-channel check, each with Z3 for 30 minutes: the base case passes and the
   induction step times out, for both
 
-No counterexample was found. Undecided is not a failed proof and not a passed one. The other properties hold on this
-profile, but several of them use the reference decision, so until P1c is decided they say less about the real address
-check than they do on the other two columns.
+No counterexample was found. Undecided is not a failed proof and not a passed one.
+
+Then, on 8 December, a new task proved the two verdicts together with six structural helper invariants about the
+write-channel and read-channel state of the firewall, by k-induction of depth 2, with Z3 in 17 minutes. The helper
+invariants are proven in the same induction, and the equality of reference and firewall decision is not assumed. The
+address-span property it relies on is proven separately. The check can fail: with the write verdict deliberately
+changed (a write allowed without the denial condition), the same task fails on the named property. The plain task,
+without the helper invariants, still times out. So P1c is proven on this profile in the formal model, by a
+different route than on the other two columns. Record: [joint induction run](/hsp/evidence/formal-policy-dv4-p1c-eqbg.txt).
 
 ### The planted bugs
 

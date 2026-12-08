@@ -112,12 +112,13 @@ writes (+6.2 %) and 2561 to 2625 for reads (+2.5 %). The same measurement on the
   proof within the time limit. The link from the mailbox to the firewall is checked in a bounded model only. This is
   not a full proof of the platform.
 - **Design version 4, two build profiles.** The check that the reference decision equals the firewall's decision
-  (P1c) is proven on version 3. On the merged version 4 source it is proven only for the production profile
-  (`BRINGUP=0`, where direct commit and staging are compiled out): all proofs pass there, and 9 further lines do not
-  apply to that profile, because the code they target is absent. For the bring-up profile (`BRINGUP=1`), the one
-  programmed on the board, P1c is undecided: the solver timed out, also when the check was split by bus channel. So
-  the formal checks of the image on the board are incomplete, and this page does not claim otherwise. The undecided
-  mutation M16 stays undecided on every version.
+  (P1c) is proven in the formal model on version 3 and on both profiles of the merged version 4 source. On the
+  production profile (`BRINGUP=0`, where direct commit and staging are compiled out) all proofs pass, and 9 further
+  lines do not apply, because the code they target is absent. On the bring-up profile (`BRINGUP=1`), the one
+  programmed on the board, the direct check timed out, also when split by bus channel; it was then proven by a joint
+  induction with six structural helper invariants, and a planted bug in the write verdict makes that task fail. The
+  undecided mutation M16 stays undecided on every version, the mailbox link is checked to a bounded depth only, and
+  this page does not call the image on the board fully verified.
 - **A later crypto option.** A cache of intermediate hash states, planned for a later design version, adds secret
   state. That this state cannot be read back is proven in the formal model of the crypto control block only, with an
   invariant that exists for the formal tool and is not synthesised. The option is not in the image on the board.
@@ -262,8 +263,7 @@ chip's own unit has not been configured for the same policy, and the measured co
   load is unexplained. Worst-case execution time would need analysis, not only measurement
 - Idle jitter repeated until the runs agree
 - The firewall overhead repeated with a design that has no firewall in the path
-- Formal checks of the bring-up profile of version 4 (P1c), the undecided mutation (M16) and a full model of the
-  mailbox link
+- The undecided mutation (M16) and a full model of the mailbox link
 - Board results for a later design version
 - Measured boot and attestation experiments, reversible ones only
 

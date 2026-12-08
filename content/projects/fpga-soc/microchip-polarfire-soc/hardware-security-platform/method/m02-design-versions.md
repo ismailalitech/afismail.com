@@ -97,7 +97,7 @@ reports of the first full place and route. It was not programmed, and no figure 
   tests pass and the security tests give the same counts as on version 3. The firewall overhead and the three
   real-time sessions were measured on it.
 - **What is not on the board.** The production profile. The image on the board is the bring-up profile, and that is
-  the profile for which one formal proof is undecided; see
+  the profile for which P1c was proven only by a joint induction with helper invariants; see
   [the formal page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/).
   The cheaper tag check is not in this image either.
 
