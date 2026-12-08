@@ -26,12 +26,11 @@ In progress. This page states what exists on 8 December 2026 and marks each resu
 **simulation**, **formal**, **build** (synthesis or place and route on the PC) or **board**. Anything not listed as
 measured is pending. The repository is private and nothing is offered for download yet.
 
-Design version 4 of the platform is programmed on the Discovery Kit and runs there; version 3 was on it before. The
-board results below come from version 4, except the crypto throughput, which was measured on design version 2, and
-the first board security run, which was on version 3 (version 4 gives the same counts). The board tests so far are the
+Design version 5 of the platform is programmed on the Discovery Kit and runs there since the evening of 8 December;
+version 4 was on it before, and the results below say which version they come from. The functional tests and the board
+security tests were repeated on version 5 with the same outcome (see Board). The board tests so far are the
 reversible phase only: nothing that needs a power cycle to undo was set, so 8 of the 26 security tests have not run on
-the board. The formal checks of version 4 are only partly complete (see Formal). A later design version (5) is built but not programmed; no
-result on this page comes from it. The real-time measurements on the supervisor core are partial: see Real-time
+the board.The formal checks of versions 4 and 5 are only partly complete (see Formal). The real-time measurements on the supervisor core are partial: see Real-time
 behaviour on the board.
 
 The parts listed above go into detail: how each number was measured and what the design versions are, the formal
@@ -172,6 +171,13 @@ The reversible phase of the security tests is reported above and gave the same c
 functional tests of the [stream acquisition project](/projects/fpga-soc/microchip-polarfire-soc/pfdaq/) were repeated
 with the platform in the fabric: 27 of 27 pass on version 4 too.
 
+**Version 5 on the board.** After the power cycle the firewall reports its version 5 register and the counters read zero.
+The 27 functional tests pass as on version 4 (13 measurements, two known issues). The board security tests, reversible
+phase, give 26 tests, 8 pass, 2 document a limit, 8 partial, 8 not tested, none fail, 176 checks (version 4: 174 checks).
+The firewall overhead, five repetitions, is the same as below: enabled and disabled give identical cycle counts for writes
+(9,386) and about 13,100 for reads. The remoteproc test leaves the fourth core stopped by design, as on version 4, and a warm
+reboot restores it.
+
 **Firewall overhead on the board.** Design version 4, 125 MHz fabric clock, five repetitions per cell. "On" is the
 firewall enabled with one allow rule; "off" is its enable bit cleared. The firewall is still in the data path when it
 is off, so this is not a comparison with a design that has no firewall. Cycles are for the whole run of the test
@@ -245,16 +251,40 @@ it was found. These are observations on one board, not bounds.
 | AES-256-CBC encrypt | 32 | 18.13 | 0.24 |
 | AES-256-ECB encrypt | 48 | 20.74 | 0.04 |
 
-A request takes 26 to 113 register accesses on the bus (a read 0.22 µs, a write 0.14 µs, back to back). Those accesses
-account for about 85 to 90 % of the time, and the tag check plus the service add roughly 1.4 to 3.3 µs. The estimate
-is an upper bound (for the ping the remainder comes out slightly negative), and the probes that would time the tag check
-alone are not in this design version, so I do not state that split as a measurement. The mailbox is limited by register
-traffic, not by the crypto cores.
+A request takes 26 to 113 register accesses on the bus. My first reading of this table, that those accesses are 85 to
+90 % of the time, was wrong: it multiplied the access count by the cost of one isolated back-to-back access. The
+version 5 run below shows that the tag check was about half of a request on version 4. The probes that would time the
+tag check alone are not in either design version, so the split is inferred from the difference between the two versions and is
+not read from a counter.
 
 SHA-256 over 1, 4, 16 and 64 KiB in 64-byte frames runs at 3.98, 4.26, 4.21 and 4.18 MB/s, flat, while OpenSSL on one
 U54 core gives 7.0 to 7.5 MB/s. There is no AES sweep, because an AES request holds at most 48 bytes. The client
 processor time in the raw file comes from a 10 ms tick and is too coarse to quote.
 Record: [summary and cells](/hsp/evidence/d7-dv4-summary.md) (board).
+
+**The same benchmark on design version 5 (8 December).** Same code, same command, same board, after the power cycle:
+1,000 requests, three repetitions, 34,115 requests in all, every answer verified, no failure counted. Version 5 keeps the
+two intermediate hash states of the last tag key and runs the hash core two rounds per clock.
+
+| Request | v4 µs | v5 µs | Change |
+|---|---|---|---|
+| Ping, no crypto | 4.44 | 4.42 | 0 % |
+| Status, authenticated | 9.21 | 4.53 | −51 % |
+| SHA-256, one shot | 18.87 | 12.36 | −34 % |
+| SHA-256, streamed | 15.27 | 9.28 | −39 % |
+| HMAC-SHA256, streamed | 15.26 | 9.30 | −39 % |
+| HMAC-SHA256, one shot | 23.69 | 15.30 | −35 % |
+| AES-128-CBC encrypt | 17.29 | 12.13 | −30 % |
+| AES-128-ECB encrypt | 19.49 | 14.17 | −27 % |
+| AES-256-CBC encrypt | 18.13 | 13.03 | −28 % |
+| AES-256-ECB encrypt | 20.74 | 15.45 | −26 % |
+
+The ping, which has no tag check, does not change. Every request that carries a tag is 4.7 to 6.5 µs cheaper, so on
+version 4 the tag check cost about 4.7 µs per request and on version 5 it is close to zero. The streamed SHA-256 reaches
+about 7.0 MB/s for 1 to 64 KiB, level with OpenSSL on one U54 core (7.0 to 7.6 MB/s), where version 4 gave 4.0 to 4.3. These
+are observations on one board. The cache of hash states in version 5 is proven not to be readable back in the formal model only,
+and the design is not fully verified (see Formal).
+Record: [summary and cells](/hsp/evidence/d7-dv5-summary.md) (board).
 
 **Software baseline.** OpenSSL 3.2.6 `speed` on one U54 core under Linux 6.18, single thread, two seconds per cell,
 board otherwise idle. This is the figure the fabric crypto block is compared with.

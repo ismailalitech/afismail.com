@@ -132,8 +132,7 @@ log, and so on.
 - Nothing about the firewall on the board beyond the source text: the proof is on Verilog, not on the placed netlist.
 - The register bus bridge between the two clocks is not in the model.
 - A reset during operation.
-- The 32-bit generation of version 5: not run.
-- For the bring-up profile of version 4: that the firewall's decision equals the reference.
+- The write channel of P1c on version 5 (see below).
 
 ## Mailbox link
 
@@ -170,6 +169,16 @@ run in simulation.
 
 Record: [the run of 8 December](/hsp/evidence/formal-crypto.txt) (formal).
 
+### The firewall of version 5: 32-bit generation
+
+Formal model, firewall source of version 5, `BRINGUP = 1` as built. The properties P1 to P7, P9, P10 and P4r are proven with the
+32-bit generation; the cover goals are reached; the simulation lines pass; 24 of the 25 planted bugs are found. A dv5 variant
+of the planted bug M03 (a missing saturation check on the counter) is found when the counter is preset to the value just below the
+limit, and the copy without the bug has no counterexample. M16 is undecided as a proof and covered by simulation on the write
+channel. **P1c:** the read channel is proven (40 minutes). The write channel is not decided: the joint proof and the write-only proof
+timed out at 50 minutes, a retry with a 2-hour limit also timed out, and in each case the base case passes. So the firewall of
+version 5 is proven except for the write channel of P1c, and the image on the board is not fully verified.
+
 ### The kept hash states, version 5
 
 Version 5 turns on a cache: the control block keeps the two intermediate hash states of the last tag key, so the
@@ -187,7 +196,7 @@ secret set of the model.
 
 What that result is: no read-back of the kept states is proven **in the formal model of the control block**, with the
 cache on. What it is not: a result about any image. The cache is not in the images of versions 3 and 4, so it is not on the board,
-and version 5 is built but not on the board.
+and version 5 is on the board since 8 December, with the proof status above.
 
 ### What this does not show
 
@@ -198,7 +207,6 @@ and version 5 is built but not on the board.
 
 ## Open
 
-- P1c on the bring-up profile of version 4
+- The write channel of P1c on version 5
 - M16 by proof, on every version; it is covered by simulation on the write channel only
-- The firewall proofs with the 32-bit generation of version 5
 - An unbounded proof of the mailbox link, and the clock crossing

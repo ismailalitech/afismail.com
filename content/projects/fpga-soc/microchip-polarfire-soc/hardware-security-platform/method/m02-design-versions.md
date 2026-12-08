@@ -21,7 +21,7 @@ is that of 8 December 2026.
 | 2 | First image for the board | 7 December | 7 December, replaced by 3 |
 | 3 | Interrupts routed, two monitor classes connected, a counter limit fixed | 7 December | 7 December, replaced by 4 |
 | 4 | Bring-up profile as a build parameter, three measurement registers in the firewall | 7 December | Since 7 December |
-| 5 | 32-bit policy generation, cheaper tag check on by default | 8 December, built and exported | Not yet |
+| 5 | 32-bit policy generation, cheaper tag check on by default | 8 December | Since 8 December |
 
 ## Before version 1: 6 December
 
@@ -101,7 +101,7 @@ reports of the first full place and route. It was not programmed, and no figure 
   [the formal page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/).
   The cheaper tag check is not in this image either.
 
-## Version 5: built, not on the board
+## Version 5: on the board since 8 December
 
 - **Why.** The 16-bit generation is used up by 65,535 policy loads, which a measurement with many loads per second
   reaches in seconds. And the tag check is most of the time a mailbox request spends in the fabric.
@@ -110,12 +110,14 @@ reports of the first full place and route. It was not programmed, and no figure 
 - **State.** Simulated on the branch (`docs/dv5-scope.md`, `results/sim-dv5/`). The programming file was built and
   exported on 8 December. After place and route it uses 50,283 four-input LUTs (53.8 % of 93,516) and 30,039
   flip-flops, and the setup and hold checks over all corners are met
-  ([build summary](/hsp/evidence/dv5-build-summary.txt)). No board run exists: the version is not programmed. The mailbox sequence number is still 16 bits. A second image, the same source with the
+  ([build summary](/hsp/evidence/dv5-build-summary.txt)). It was programmed on the evening of 8 December and verified; after a power cycle it reports design version 5 and the
+  functional and security tests give the results on the main page. The mailbox sequence number is still 16 bits. A second image, the same source with the
   firewall removed from the data path, was also built (44,763 LUTs, 25,944 flip-flops;
   [build summary](/hsp/evidence/dv6-build-summary.txt)), to be the no-firewall baseline for the overhead measurement; it
-  has not been programmed either.
+  has not been programmed.
 - **Formal.** The property that the kept hash states cannot be read back is proven in the formal model of the
-  control block only. The firewall proofs have not been run with the 32-bit generation.
+  control block only. The firewall proofs with the 32-bit generation are in the formal page: all proven except the
+  write channel of P1c, which is undecided.
 
 ## What this timeline does not show
 

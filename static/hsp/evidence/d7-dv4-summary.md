@@ -28,7 +28,8 @@ Design version: dv4 (formal: P1c proved in the model; M16 undecided; mailbox lin
 | 65536 | 1024 | 15683.0 | 119.9 | 4.179 | 7.53 | True |
 
 ## Reading and limits
-- The transport (about 75-113 APB accesses per request, 26 for PING) is about 85-90 % of the request time; tag check plus service adds roughly 1.4-3.3 us. The mailbox is bound by register traffic, not by the crypto.
+- CORRECTION (dv5 run, results/board/d7-dv5/summary.md): the statement below that transport is 85-90 % is wrong in magnitude; on dv5 the same STATUS request takes 4.5 us instead of 9.2 us, so the tag check was about half of it on dv4.
+- (superseded) The transport (about 75-113 APB accesses per request, 26 for PING) is about 85-90 % of the request time; tag check plus service adds roughly 1.4-3.3 us. The mailbox is bound by register traffic, not by the crypto.
 - The transport estimate uses back-to-back access costs, so it is an upper bound (PING remainder comes out negative: -0.27 us); the break-down is approximate. The mailbox cycle probes (D2 b) are not in dv4, so tag-check and service cycles are NOT measured separately.
 - Client CPU time comes from a 10 ms clock tick: for the short cells it is coarse (the client busy-polls, so CPU ~ wall time); do not quote it as a precise figure.
 - Sweep covers SHA-256 only (AES frames hold up to 48 bytes per request; no AES sweep). Throughput is flat at 4.0-4.3 MB/s from 1 KiB to 64 KiB: per-request cost dominates, and OpenSSL on the U54 runs at about 7.0-7.5 MB/s.
