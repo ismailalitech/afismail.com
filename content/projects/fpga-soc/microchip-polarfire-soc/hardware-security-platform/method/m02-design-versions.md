@@ -21,7 +21,7 @@ is that of 8 December 2026.
 | 2 | First image for the board | 7 December | 7 December, replaced by 3 |
 | 3 | Interrupts routed, two monitor classes connected, a counter limit fixed | 7 December | 7 December, replaced by 4 |
 | 4 | Bring-up profile as a build parameter, three measurement registers in the firewall | 7 December | Since 7 December |
-| 5 | 32-bit policy generation, cheaper tag check on by default | In preparation | No result exists |
+| 5 | 32-bit policy generation, cheaper tag check on by default | 8 December, built and exported | Not yet |
 
 ## Before version 1: 6 December
 
@@ -101,15 +101,18 @@ reports of the first full place and route. It was not programmed, and no figure 
   [the formal page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/).
   The cheaper tag check is not in this image either.
 
-## Version 5: in preparation
+## Version 5: built, not on the board
 
 - **Why.** The 16-bit generation is used up by 65,535 policy loads, which a measurement with many loads per second
   reaches in seconds. And the tag check is most of the time a mailbox request spends in the fabric.
 - **Changes on its branch.** A 32-bit generation. The two crypto parameters on by default: the control block keeps
   the two intermediate hash states of the last tag key and reuses them, and the hash core does two rounds per clock.
-- **State.** Simulated on the branch (`docs/dv5-scope.md`, `results/sim-dv5/`). No result file in the repository
-  records a finished build, a timing result or a board run of version 5, so this site states none. The timing of the
-  two-round hash core at 50 MHz is unmeasured. The mailbox sequence number is still 16 bits.
+- **State.** Simulated on the branch (`docs/dv5-scope.md`, `results/sim-dv5/`). The programming file was built and
+  exported on 8 December (the build script stops on a timing violation, and it did not stop). The timing and area
+  summary is not yet a result file in the repository, so this site gives no figure for it. No board run exists: the
+  version is not programmed. The mailbox sequence number is still 16 bits. A second image, the same source with the
+  firewall removed from the data path, was also built, to be the no-firewall baseline for the overhead measurement; it
+  has not been programmed either.
 - **Formal.** The property that the kept hash states cannot be read back is proven in the formal model of the
   control block only. The firewall proofs have not been run with the 32-bit generation.
 

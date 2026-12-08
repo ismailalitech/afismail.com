@@ -184,7 +184,7 @@ secret set of the model.
 
 What that result is: no read-back of the kept states is proven **in the formal model of the control block**, with the
 cache on. What it is not: a result about any image. The cache is not in the images of versions 3 and 4, so it is not on the board,
-and no result file records a build or a board run of version 5.
+and version 5 is built but not on the board.
 
 ### What this does not show
 
