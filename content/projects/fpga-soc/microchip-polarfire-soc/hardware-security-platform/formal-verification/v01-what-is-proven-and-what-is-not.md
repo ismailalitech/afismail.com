@@ -179,6 +179,11 @@ channel. **P1c:** the read channel is proven (40 minutes). The write channel is 
 timed out at 50 minutes, a retry with a 2-hour limit also timed out, and in each case the base case passes. So the firewall of
 version 5 is proven except for the write channel of P1c, and the image on the board is not fully verified.
 
+The production profile of version 5 (`BRINGUP = 0`, not built and not on the board) was checked the same way: all proofs pass, including the
+verdict of P1c for both channels, and the cover goals and planted bugs are as expected. Eight lines do not apply, because the code they
+target (direct commit and staging) is compiled out in that profile, and M16 stays undecided as a proof. The image on the board is the bring-up
+profile, so this result is about a design that is not on the board.
+
 ### The kept hash states, version 5
 
 Version 5 turns on a cache: the control block keeps the two intermediate hash states of the last tag key, so the
