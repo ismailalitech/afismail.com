@@ -1,6 +1,6 @@
 +++
 title = "Hardware security architecture and FPGA-based root of trust on PolarFire SoC"
-description = "An experimental security subsystem in the FPGA fabric of a PolarFire SoC: a memory firewall on a fabric bus master, an authenticated mailbox, a security monitor and a small crypto block. Simulated, checked formally in part, built, and running on the board as design version 5; board tests so far cover the reversible phase only, and the real-time measurements are partial."
+description = "An experimental security subsystem in the FPGA fabric of a PolarFire SoC: a memory firewall on a fabric bus master, an authenticated mailbox, a security monitor and a small crypto block. Simulated, checked formally in part, built, and running on the board as design version 7; the board tests cover the reversible phase and an adversarial pass, and the real-time measurements are partial."
 date = '2026-12-07T00:00:00+01:00'
 draft = false
 weight = 30
@@ -13,7 +13,7 @@ weight = 30
   platform = "Microchip PolarFire SoC"
   problem = "On a chip that joins processor cores and FPGA fabric, logic in the fabric can read and write memory as a bus master. The processor's own protection does not apply to it, so something else has to decide what that master may touch, and record what it tried."
   role = "Designing and building the platform: the threat model and requirements, the firewall, mailbox and monitor, the integration and build, the Linux-side tools, and the tests. The crypto block and the register-level security tests were built in the same project by a second work stream."
-  result = "So far: every block passes its simulation; the simulated security test suite runs 26 tests with 332 checks, none fail, and all 38 negative controls are detected; the complete fabric design meets timing after place and route. Design version 5 is programmed on the board (versions 3 and 4 before it). There, the reversible phase of the security tests ran 26 tests with 176 checks and no failure (8 pass, 2 document a limit, 8 partial, 8 not tested), and the board's 27 functional tests pass with the platform in the fabric. Through the mailbox on version 5, streamed SHA-256 is level with OpenSSL on one processor core (about 7 MB/s) and AES-128 is about three times slower; on version 4 the tag check cost about half of each request. With the firewall enabled and with it switched off, 256 and 64 bursts show no measurable difference in cycle count on the board. Real-time behaviour on the supervisor core is only partly measured: idle period jitter has preliminary figures, and interrupt latency and jitter under load have none yet."
+  result = "So far: every block passes its simulation; the simulated security test suite runs 26 tests with 332 checks, none fail, and all 38 negative controls are detected; the complete fabric design meets timing after place and route. Design version 7 is programmed on the board (versions 3, 4 and 5 before it), and an adversarial pass on it produced eight findings, four of which I rate as to be fixed and none of which is fixed yet. There, the reversible phase of the security tests ran 26 tests with 176 checks and no failure (8 pass, 2 document a limit, 8 partial, 8 not tested), and the board's 27 functional tests pass with the platform in the fabric. Through the mailbox on version 5, streamed SHA-256 is level with OpenSSL on one processor core (about 7 MB/s) and AES-128 is about three times slower; on version 4 the tag check cost about half of each request. With the firewall enabled and with it switched off, 256 and 64 bursts show no measurable difference in cycle count on the board. Real-time behaviour on the supervisor core is only partly measured: idle period jitter has preliminary figures, and interrupt latency and jitter under load have none yet."
   hardware = "Microchip PolarFire SoC Discovery Kit (MPFS095T): one E51 and four U54 RISC-V cores, FPGA fabric, 1 GB DDR4"
   tools = "Libero SoC 2026.1, Icarus Verilog, SymbiYosys, Yosys, Z3, OpenSSL 3.2.6, Python"
   parts_note = "Each part goes into one side of the project in detail, with the evidence and with what that evidence does not show."
@@ -22,19 +22,26 @@ weight = 30
 
 ## Status
 
-In progress. This page states what exists on 8 December 2026 and marks each result by where it comes from:
+In progress. This page states what exists on 10 December 2026 and marks each result by where it comes from:
 **simulation**, **formal**, **build** (synthesis or place and route on the PC) or **board**. Anything not listed as
 measured is pending. The repository is private and nothing is offered for download yet.
 
-Design version 5 of the platform is programmed on the Discovery Kit and runs there since the evening of 8 December;
-version 4 was on it before, and the results below say which version they come from. The functional tests and the board
-security tests were repeated on version 5 with the same outcome (see Board). The board tests so far are the
+Design version 7 of the platform is programmed on the Discovery Kit and runs there since 9 December; versions 3, 4
+and 5 were on it before, and the results below say which version they come from. The functional tests and the board
+security tests were repeated on versions 5 and 7 with the same outcome (see Board). The board tests so far are the
 reversible phase only: nothing that needs a power cycle to undo was set, so 8 of the 26 security tests have not run on
 the board.The formal checks of versions 4 and 5 are only partly complete (see Formal). The real-time measurements on the supervisor core are partial: see Real-time
 behaviour on the board.
 
+On 9 and 10 December I ran an adversarial pass on version 7 from the position of root on the Linux side. It confirmed
+that the processor subsystem's own DMA is not seen by the firewall, and it produced seven more findings,
+for example that two requests can use up the whole mailbox sequence space and that one unauthenticated register write
+can stop the mailbox. One test (a second fabric master) was inconclusive. See the board validation of version 7. A
+paper draft is in preparation; nothing in it is published.
+
 The parts listed above go into detail: how each number was measured and what the design versions are, the formal
-checks per profile, the real-time investigation as a dated log, and the decisions and limits.
+checks per profile, the real-time investigation as a dated log, the decisions and limits, and the board validation of
+version 7 with its eight findings.
 
 ## Problem
 
@@ -178,6 +185,13 @@ The firewall overhead, five repetitions, is the same as below: enabled and disab
 (9,386) and about 13,100 for reads. The remoteproc test leaves the fourth core stopped by design, as on version 4, and a warm
 reboot restores it.
 
+**Version 7 on the board.** Programmed on 9 December and verified; the board halted and needed one physical power
+cycle. The 27 functional tests pass on a rerun, and the reversible phase of the security tests gives 26 tests, 8 pass, 2
+document a limit, 8 partial, 8 not tested, none fail, 176 checks. The adversarial pass is on
+[its own page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/board-validation-dv7/b01-board-validation-of-dv7/), with the property table (3 of 19 requirements satisfied on the board,
+15 partial, 1 not tested) and
+[the eight findings](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/board-validation-dv7/b02-findings-of-the-adversarial-pass/) with a rating each.
+
 **Firewall overhead on the board.** Design version 4, 125 MHz fabric clock, five repetitions per cell. "On" is the
 firewall enabled with one allow rule; "off" is its enable bit cleared. The firewall is still in the data path when it
 is off, so this is not a comparison with a design that has no firewall. Cycles are for the whole run of the test
@@ -317,6 +331,8 @@ chip's own unit has not been configured for the same policy, and the measured co
 ## Pending
 
 - The 8 security tests that need a power cycle to undo
+- A second fabric master against a denied window (the test was inconclusive), and a burst that crosses a 4 KiB boundary out of an allowed rule
+- The four findings rated to be fixed: no design change has been made for them
 - The crypto comparison repeated on the current design version
 - The chip's own protection unit configured and measured for the same policy
 - Interrupt latency and jitter under load on the fourth U54 core: no valid figure, and the agent stopping under Linux
