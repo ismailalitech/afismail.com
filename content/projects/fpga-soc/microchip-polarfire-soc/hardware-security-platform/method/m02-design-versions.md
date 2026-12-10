@@ -2,7 +2,7 @@
 title = "The design versions and the reason for each"
 date = '2026-12-08T00:00:00+01:00'
 draft = false
-description = "Design versions 1 to 5 of the fabric image in order: what changed in each, why, what was tested before it was built, and which ones were on the board."
+description = "Design versions 1 to 7 of the fabric image in order: what changed in each, why, what was tested before it was built, and which ones were on the board."
 weight = 20
 
 [params]
@@ -11,7 +11,7 @@ weight = 20
 A design version is one build of the complete fabric image: the reference design of the board, the acquisition blocks
 of the [stream acquisition project](/projects/fpga-soc/microchip-polarfire-soc/pfdaq/) and the platform. The version
 number is written into the image and read back over JTAG after programming. This page lists them in order. The state
-is that of 8 December 2026.
+is that of 10 December 2026.
 
 ## Summary
 
@@ -20,8 +20,10 @@ is that of 8 December 2026.
 | 1 | First complete build, to see timing and area | 6 December | No |
 | 2 | First image for the board | 7 December | 7 December, replaced by 3 |
 | 3 | Interrupts routed, two monitor classes connected, a counter limit fixed | 7 December | 7 December, replaced by 4 |
-| 4 | Bring-up profile as a build parameter, three measurement registers in the firewall | 7 December | Since 7 December |
-| 5 | 32-bit policy generation, cheaper tag check on by default | 8 December | Since 8 December |
+| 4 | Bring-up profile as a build parameter, three measurement registers in the firewall | 7 December | 7 December, replaced by 5 |
+| 5 | 32-bit policy generation, cheaper tag check on by default | 8 December | 8 December, replaced by 7 |
+| 6 | Version 5 with the firewall removed from the data path, a baseline for the overhead | 8 December | No |
+| 7 | Version 5 with a more capable test master, for the adversarial tests | 9 December | Since 9 December |
 
 ## Before version 1: 6 December
 
@@ -96,12 +98,12 @@ reports of the first full place and route. It was not programmed, and no figure 
   its new version register and the three new registers read 0 (`results/board/dv4/d2-probes.txt`). The 27 functional
   tests pass and the security tests give the same counts as on version 3. The firewall overhead and the three
   real-time sessions were measured on it.
-- **What is not on the board.** The production profile. The image on the board is the bring-up profile, and that is
+- **What is not on the board.** The production profile. The image that was on the board is the bring-up profile, and that is
   the profile for which P1c was proven only by a joint induction with helper invariants; see
   [the formal page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/).
   The cheaper tag check is not in this image either.
 
-## Version 5: on the board since 8 December
+## Version 5: on the board from 8 to 9 December
 
 - **Why.** The 16-bit generation is used up by 65,535 policy loads, which a measurement with many loads per second
   reaches in seconds. And the tag check is most of the time a mailbox request spends in the fabric.
@@ -111,17 +113,47 @@ reports of the first full place and route. It was not programmed, and no figure 
   exported on 8 December. After place and route it uses 50,283 four-input LUTs (53.8 % of 93,516) and 30,039
   flip-flops, and the setup and hold checks over all corners are met
   ([build summary](/hsp/evidence/dv5-build-summary.txt)). It was programmed on the evening of 8 December and verified; after a power cycle it reports design version 5 and the
-  functional and security tests give the results on the main page. The mailbox sequence number is still 16 bits. A second image, the same source with the
-  firewall removed from the data path, was also built (44,763 LUTs, 25,944 flip-flops;
-  [build summary](/hsp/evidence/dv6-build-summary.txt)), to be the no-firewall baseline for the overhead measurement; it
-  has not been programmed.
+  functional and security tests give the results on the main page. The mailbox sequence number is still 16 bits. Version 5 was replaced on the board by version 7 on 9 December.
 - **Formal.** The property that the kept hash states cannot be read back is proven in the formal model of the
   control block only. The firewall proofs with the 32-bit generation are in the formal page: all proven except the
   write channel of P1c, which is undecided.
 
+## Version 6: a baseline without the firewall, not programmed
+
+- **Why.** The firewall overhead on the board is measured with the firewall enabled and with its enable bit cleared,
+  and in both cases it is still in the data path. A design without it is the missing baseline.
+- **Changes.** The sources of version 5 with a build parameter, `FW_BYPASS = 1`, that removes the firewall from the
+  data path, and one timing exception of the clock crossing removed with it. The firewall registers read 0 or are
+  absent by construction.
+- **Build.** 44,763 four-input LUTs and 25,944 flip-flops, timing met, worst setup slack 1.158 ns
+  ([build summary](/hsp/evidence/dv6-build-summary.txt)). It was built from a separate working tree with that change
+  not yet committed, which the summary says.
+- **Board.** Not programmed. No figure on the site comes from it, and the overhead against a design without a
+  firewall is still not measured on the board.
+
+## Version 7: on the board since 9 December
+
+- **Why.** The adversarial tests needed a test master that can do more than the one used for the overhead
+  measurements.
+- **Changes.** Version 5 with a test master upgrade: programmable protection, cache and identifier fields,
+  burst type, byte strobes, a fixed write pattern and a capture of eight read beats. The firewall, mailbox, monitor
+  and crypto block are those of version 5.
+- **Build.** Built on 9 December with Libero SoC 2026.1. Timing met in all corners, worst setup slack 0.830 ns over
+  several passes; between 51,468 and 53,625 four-input LUTs of 93,516 (55 to 57 %) depending on the pass, 30,954
+  flip-flops (33 %) (`results/synth/dv7-build-summary.txt`).
+- **Board.** Programmed over JTAG on 9 December and verified; the board halted and needed a physical power cycle, as
+  for versions 4 and 5. After it, design version 7 is reported, the firewall is enforcing and not locked, and the
+  counters read 0. The 27 functional tests pass on a rerun and the reversible security tests give 26 tests, 176
+  checks, none fail. The adversarial pass is on
+  [the board validation page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/board-validation-dv7/b01-board-validation-of-dv7/).
+- **Formal.** The proofs of version 5 are not repeated for the test master upgrade, and what is open for version 5
+  is open here: the write channel of P1c, and M16. I do not describe the image as fully verified.
+- **Also measured on it.** A first timing matrix of the fourth core with several kinds of load, in which most cells
+  gave no result; two cells produced data. No conclusion is drawn from them (`results/board/h2/`).
+
 ## What this timeline does not show
 
 - A version on the board is not a verified version. What is proven for which sources is on the formal page.
-- Versions 2 and 3 were on the board for hours, version 4 for about a day so far. Nothing here is a statement about long operation.
+- Versions 2 and 3 were on the board for hours, version 4 and version 5 for about a day each, version 7 for about a day so far. Nothing here is a statement about long operation.
 - Every change of version on the board was reversible: the previous image was kept and programmed back in the same
   way. No fuse, lock or debug setting was changed.

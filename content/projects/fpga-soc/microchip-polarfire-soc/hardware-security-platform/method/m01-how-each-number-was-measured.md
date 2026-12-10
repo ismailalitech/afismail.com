@@ -147,7 +147,8 @@ image, to show that the platform did not break the design it was added to. Versi
 | Block and system simulations, security tests in simulation | sources of version 3, repeated on the merged sources of version 4 |
 | Formal checks | per profile, see [the formal page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/formal-verification/v01-what-is-proven-and-what-is-not/) |
 | Crypto through the mailbox | 2 |
-| Board security tests | 3 and 4, same counts |
+| Board security tests | 3, 4, 5 and 7, same counts |
+| Adversarial pass on the board, property table | 7 |
 | Firewall overhead on the board, real-time sessions, 27 functional tests | 4 |
 | Software baseline, protection unit probe | no platform in the fabric; measured before version 2 |
 

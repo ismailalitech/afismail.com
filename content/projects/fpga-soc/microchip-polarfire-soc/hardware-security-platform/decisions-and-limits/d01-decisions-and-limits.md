@@ -10,7 +10,7 @@ weight = 10
 
 The first half of this page is the decisions that shaped the platform, each with its reason. The second half is the
 list of what it does not protect. Most entries of that list are reproduced by a test, and those say which one. The
-state is that of 8 December 2026.
+state is that of 10 December 2026.
 
 ## Decisions
 
@@ -103,7 +103,10 @@ step that only a power cycle undoes.
 
 ### What the firewall cannot see
 
-- Bus masters inside the processor subsystem, and the processor cores themselves.
+- Bus masters inside the processor subsystem, and the processor cores themselves. On version 7 a transfer by the
+  subsystem's own DMA wrote into a window the firewall denies to the fabric master and no counter moved.
+- A burst that starts inside an allowed rule and crosses a 4 KiB boundary into a denied area was not caught on the
+  board; that test is marked inconclusive.
 - A fabric bus master that is not routed through it. On the board that includes the acquisition path named above.
 - On this board, as the reference design configures it, the chip's own protection unit restricts nothing for the
   fabric interfaces ([probe output](/hsp/evidence/mpu_probe_fic.txt)). Nothing else stands behind the firewall.
@@ -123,7 +126,17 @@ step that only a power cycle undoes.
   until software drains it. The monitor's queue keeps the oldest entries, and its counters, pending bits and queue can
   be cleared by anyone who can write its registers.
 - **Raise a false event.** The monitor's software-report class is unauthenticated.
-- **Use up the counters.** 65,535 policy loads or mailbox requests, then only a reset continues.
+- **Use up the counters.** 65,535 policy loads or mailbox requests, then only a reset continues. On the board, two
+  authenticated requests that name the sequence numbers 0xFFFE and 0xFFFF are enough, because only an increase is
+  checked.
+- **Stop the mailbox with one write.** With the software-report class in the monitor's lockdown mask, one
+  unauthenticated write put the mailbox into lockdown on version 7, and every request failed until a power cycle.
+- **Lower the lockout threshold.** `LOCK_N` is not authenticated.
+
+These and the other findings of the adversarial pass, with a rating each, are on
+[the findings page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/board-validation-dv7/b02-findings-of-the-adversarial-pass/). Items still undecided: the mutation M16 and the write
+channel of P1c on version 5 are not proven, and I have not decided whether to change the design for the findings
+rated to be fixed.
 
 ### Rules
 
