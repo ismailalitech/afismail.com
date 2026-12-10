@@ -16,6 +16,8 @@ weight = 30
   result = "So far: every block passes its simulation; the simulated security test suite runs 26 tests with 332 checks, none fail, and all 38 negative controls are detected; the complete fabric design meets timing after place and route. Design version 7 is programmed on the board (versions 3, 4 and 5 before it), and an adversarial pass on it produced eight findings, four of which I rate as to be fixed and none of which is fixed yet. There, the reversible phase of the security tests ran 26 tests with 176 checks and no failure (8 pass, 2 document a limit, 8 partial, 8 not tested), and the board's 27 functional tests pass with the platform in the fabric. Through the mailbox on version 5, streamed SHA-256 is level with OpenSSL on one processor core (about 7 MB/s) and AES-128 is about three times slower; on version 4 the tag check cost about half of each request. With the firewall enabled and with it switched off, 256 and 64 bursts show no measurable difference in cycle count on the board. Real-time behaviour on the supervisor core is only partly measured: idle period jitter has preliminary figures, and interrupt latency and jitter under load have none yet."
   hardware = "Microchip PolarFire SoC Discovery Kit (MPFS095T): one E51 and four U54 RISC-V cores, FPGA fabric, 1 GB DDR4"
   tools = "Libero SoC 2026.1, Icarus Verilog, SymbiYosys, Yosys, Z3, OpenSSL 3.2.6, Python"
+  action = "/resources/hsp-explorer/"
+  action_text = "Explore the architecture"
   parts_note = "Each part goes into one side of the project in detail, with the evidence and with what that evidence does not show."
   toc = true
 +++
