@@ -64,12 +64,8 @@ undo, and no fuse, lock or debug setting was touched.
 
 - **T2 is inconclusive**, as the table says. It leaves the question of a second fabric master open.
 - **The 4 KiB crossing** (A, B, C) is reported as found but is marked inconclusive in the project's log.
-- **Measured boot and attestation (part E of the specification) were not feasible in this pass.** There is no result
-  for it.
-- **H3 to H6**, further board research items, are out of scope of this page and were not run.
-- **Reboots are not proven spontaneous.** On some runs the board needed a reboot or a power cycle, for example the
-  remoteproc step that leaves the fourth core offline until a warm reboot, and programming an image. I have no
-  evidence that the board restarts by itself, and I have no test that would show that it does not.
+- **Test E (a stalled slave) could not be run.** The dv7 test master cannot produce a stalled slave, so there is no result for it.
+- **Reboots are not proven spontaneous.** The board restarted twice between sessions with no recorded cause. The board clock is unreliable right after boot and only clean shutdowns reach the journal, so the evidence cannot show whether those restarts were spontaneous. Nothing found in the logs points to a fault.
 - T4 does not show that a forged tag is accepted for a commit. It shows that PING and GET_STATUS do not check the tag.
 - No negative controls run on the board, and one board only.
 - A power-cycle-only recovery is what was observed. A lighter reset of one clock domain could not be tried, because
