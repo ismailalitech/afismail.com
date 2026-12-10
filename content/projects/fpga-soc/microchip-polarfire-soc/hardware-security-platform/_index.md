@@ -41,6 +41,25 @@ for example that two requests can use up the whole mailbox sequence space and th
 can stop the mailbox. One test (a second fabric master) was inconclusive. See the board validation of version 7. A
 paper draft is in preparation; nothing in it is published.
 
+**Later on 10 December, design version 8.** Six of the findings above are fixed in simulation and formal checks
+(mailbox sequence counter bounded to a forward window with an authenticated reseed, LOCK_N and UNLOCK backoff
+authenticated, the monitor's own event counters no longer clearable by a register write, the authenticated
+SW_REPORT path, and the firewall generation widened from 16 to 32 bits); all five of the non-generation fixes
+were then confirmed on the board (design version 8b, the production profile) - a sequence jump to the top of the
+space is now refused and recovers only through the authenticated reseed, LOCK_N and UNLOCK backoff hold up as
+designed, the monitor's event counters survive the same clear sequence that used to erase them, and the
+software-report write is now a no-op. The production profile (the build that removes the bring-up-only firewall
+paths) is now built and is the image on the board. Checking those same fixes directly against the RTL and the
+board, rather than assuming the fix closes what it targets, found three more findings: the sequence check
+answers before the tag check runs, so a caller with no key can locate the last accepted sequence number by the
+error code alone; the monitor's own lockdown mask (which events zeroize the keys) is still an unauthenticated
+register, with no production-profile parameter to close it, reproduced directly on the board; and most notably,
+the production profile does not survive a reboot, also reproduced on the board - every reset returns the
+mailbox's key to the public test key this project itself publishes, and root can commit a policy with it before
+anything reloads a real one. The [architecture explorer](/hsp/explorer/) and the
+[decisions and limits page](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/decisions-and-limits/)
+carry the current state; the numbers below are version 7's own board results, not repeated here.
+
 The parts listed above go into detail: how each number was measured and what the design versions are, the formal
 checks per profile, the real-time investigation as a dated log, the decisions and limits, and the board validation of
 version 7 with its eight findings.
