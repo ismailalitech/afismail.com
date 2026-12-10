@@ -59,18 +59,82 @@ anything. Version 4 has a build parameter that removes those paths.
 *Rejected.* A run-time "production" bit: that is what the lock already is, and it has the same weakness. Removing the
 bring-up paths altogether: the measurements need them.
 
-*State.* The production profile passes its formal checks and has not been built. The image on the board is the
-bring-up profile, so this weakness is present on the board.
+*State.* The production profile passes its formal checks and is now built: it is the image on the board. That
+removes the walk-around above, but not the weakness it was meant to fix in general - see the next finding, which a
+later reboot test on that same board image reproduced directly.
+
+### A reboot undoes the production profile's own protection
+
+The production profile keeps every key in the same plain fabric registers as the bring-up profile - nothing about
+it is non-volatile. A reboot test on the board, after the production profile was built and programmed, found
+exactly what that implies: the key behind the mailbox's authenticated requests resets to the project's own public
+test key on every reset, and root can commit an authenticated policy with it before any real key is loaded again.
+The production profile protects authenticated requests only strictly after a real key has already been loaded in
+the current boot - it is not a claim that the board is protected once booted, and nothing on this site should be
+read to say otherwise.
+
+A boot-firmware hook that loads a real key as early as possible narrows the window, but does not close it: whoever
+reaches the mailbox before that hook runs still wins, and on this board's own reference configuration (the
+processor subsystem's own protection unit configured wide open, root able to read raw physical memory) a key
+available to an early boot hook is no safer at rest than the key it replaces. A real fix needs a key, or key
+material, that survives a reset without being readable the same way - not attempted this version, and bounded by
+the same reversible-only rule as every other decision here: no one-time fuse, no permanent lock bit on the non-volatile
+memory that would hold it, no debug-port change. What is still open within that bound: non-volatile storage used
+without its own permanent-lock mode, a key wrapped under something the fabric already holds, or a secure store
+outside the fabric entirely, if this platform turns out to have one.
+
+*Rejected.* Loading the key from boot firmware without saying this is a race and not a fix: the project's own
+documents say so because the earlier wording ("a production profile as a build parameter") was read, correctly,
+as implying more protection than a build parameter alone gives once a board can simply be turned off and on.
 
 ### Counters wide enough to measure with
 
 The generation and the mailbox sequence number are 16 bits. A request for an old generation, or a sequence number
 that is not above the last one, is a replay and is refused, so the counters cannot wrap; they run out. Version 5
-widens the generation to 32 bits.
+widens the generation to 32 bits, merged into the main line in version 8.
 
 *Rejected.* A wrap-around comparison: old requests would become valid again after 65,536 requests.
 
-*State.* The sequence number is still 16 bits in version 5.
+*State.* The sequence number is still 16 bits in version 8. Instead of widening it, version 8 bounds the check to a
+forward window of 1024 and adds an authenticated reseed opcode to recover without exhausting the whole space -
+two crafted requests used to be enough to use it up; that is fixed, in simulation and formal, and confirmed on the
+board (version 8b): a jump to the top of the space is refused, and the authenticated reseed recovers it inside
+its own recovery zone, refused outside it.
+
+### Version 8: bound the window instead of widening it, and three fixes that followed from the adversarial pass
+
+Six fixes went into version 8, ordered by findings from the version 7 adversarial pass: the sequence window above;
+`LOCK_N` and a repeated-`UNLOCK` cooldown now both need the authenticated opcode that owns them, not a bare
+register write; the monitor's own event counters and dropped-event count lost their software clear path outright,
+a reset is the only way now; the software-report class that could zeroize the keys with one unauthenticated write
+now goes through the same tag check as a policy commit. All six pass in simulation and (except the software-report
+fix, out of scope for that formal pass) in formal checks, and all six were then run on the board (version 8b):
+the sequence window, `LOCK_N` and the `UNLOCK` cooldown and the monitor's own counters all held up exactly as the
+RTL/formal work predicted; the software-report fix held too, but checking it directly against the RTL found that
+the lockdown mask it is gated by is itself still unauthenticated - the next finding below.
+
+*Rejected.* Fixing the sequence space by widening it to match the generation: it would cost a wider frame format and
+a new formal proof for a fix the bounded-window approach gives more cheaply.
+
+### What checking the fixes found: three more findings
+
+Checking these fixes against the RTL directly, rather than assuming the fix closes what it targets, found three
+things the earlier pass had not:
+
+- The sequence window answers before the tag check runs. A caller with no key can send a frame with a wrong tag and
+  learn, from the error code alone - sequence error against a crypto cycle that actually ran - whether a chosen
+  sequence number is inside the live window. About 16 such frames locate the last accepted one by bisection. This
+  does not forge anything by itself; it hands away one secret an attacker with a key did not have before.
+  Accepted as a documented limit this version, not fixed: closing it means paying the tag-check cost on every
+  frame, which the original fix was trying to avoid.
+- The monitor's own lockdown mask - which event classes zeroize the keys and lock the mailbox - is unauthenticated
+  on its own, the same way `LOCK_N` was before version 8 fixed that: a plain register write still changes it, and
+  this block has no production-profile parameter at all to close that in a build the way the firewall has one.
+  Reproduced directly: an unauthenticated write cleared the mask again right after a test that depended on it.
+  Mitigated, not fixed - boot firmware can lock this block early, narrowing the window, which is the subject of
+  the measured-boot work below, but a later-booting attacker still wins if it runs first.
+- The production profile does not survive a reboot. See the next section; it is the most consequential of the
+  three.
 
 ### A cheaper tag check
 
@@ -151,6 +215,9 @@ rated to be fixed.
 - Keys are loaded in clear text over the register bus. Software that loads a key has seen it.
 - The key in slot 0 is a test key that is built into the design and public. Whoever holds the mailbox key can
   authorise a policy; in this setup that is any software that knows the test key.
+- **A reboot returns slot 0 to that public test key, even on the production profile.** See the reboot finding
+  above; a reboot is not a special case here, it is the ordinary case this project has to assume for a key that
+  lives only in fabric registers.
 - No certified entropy source, and no value that is fresh per boot.
 
 ### Speed and time

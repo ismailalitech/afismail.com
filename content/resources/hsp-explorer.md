@@ -9,8 +9,9 @@ weight = 75
 +++
 
 An interactive map of the [Hardware Security Platform](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/),
-the experimental security subsystem in the fabric of a PolarFire SoC, at design version 7 as documented on 10 December
-2026. Select a box to see what it does, what it connects to, how far it has been checked and which page explains it.
+the experimental security subsystem in the fabric of a PolarFire SoC, at design version 8 (the production profile,
+on the board) as documented on 10 December 2026. Select a box to see what it does, what it connects to, how far it
+has been checked and which page explains it.
 Select a line to see what it carries. Four walks play one case at a time. It runs in the browser and sends nothing.
 
 **[Open the explorer](/hsp/explorer/)**
@@ -34,7 +35,7 @@ Every component, connection and step carries one or more labels, shown as a lett
 | B, measured on the board | A test or measurement on the Discovery Kit with the platform programmed. |
 | F, formal proof | A proof in the formal model of the source, not of the placed design. |
 | S, simulation only | Checked in simulation of the real RTL; not shown on the board. |
-| U, undecided | The formal run did not finish: the one-byte-too-wide limit mutation M16 on every version, and the write channel of the firewall decision check on version 5. Covered by simulation only. |
+| U, undecided | The formal run did not finish: the one-byte-too-wide limit mutation M16 on every version, and the write channel of the firewall decision check on the 32-bit generation (version 5, merged into version 8). Covered by simulation only. |
 | N, not satisfied | The property is not met, or the test shows the limit. The step says which. |
 
 The project is experimental and is not a production root of trust. A label says what was shown, not that the block
