@@ -2,15 +2,16 @@
 # Hugo reads this file when the site is built (layouts/hsp-explorer.html): it draws nothing itself, it hands
 # the data to the page and prints the same content as text for readers without JavaScript.
 #
-# Every fact comes from the project's own documents (README, ARCHITECTURE, THREAT_MODEL, TEST_PLAN, PROGRESS) as of
-# 10 December 2026, design version 7 on the board. Each component, connection and walk step carries a status label
-# (see status_kinds) and names the pages of this site that explain it ("learn", paths under
+# Every fact comes from the project's own documents (README, ARCHITECTURE, THREAT_MODEL, TEST_PLAN,
+# SECURITY_REQUIREMENTS, NEXT-VERSION-DECISIONS, PROGRESS) as of 10 December 2026, design version 8 (profile
+# dv88bp, BRINGUP=0) on the board. Each component, connection and walk step carries a status label (see
+# status_kinds) and names the pages of this site that explain it ("learn", paths under
 # /projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/; the build fails on a missing page).
 schema: 1
 baseline:
   date: "2026-12-10"
-  state: Design version 7 on the board since 9 December 2026; experimental, not a production root of trust
-  design_version: 7
+  state: Design version 8 on the board (profile dv88bp, the production build, BRINGUP=0) since 10 December 2026; experimental, not a production root of trust, and the production profile does not survive a reboot (finding 10)
+  design_version: 8
 
 # Where a statement comes from. A component can carry several.
 status_kinds:
@@ -108,10 +109,10 @@ nodes:
     sub: APB 0x4000_0C00
     kind: fabric
     parent: fabric
-    summary: The only way software reaches the crypto engine and the policy. A request is a frame of 32-bit words with a sequence number, opcode, length, payload and tag. Checks, in order - zeroize, lockout, length, opcode, sequence (must be above the last one), tag. PING and GET_STATUS are answered without a tag check. After LOCK_N consecutive tag failures the mailbox locks. The sequence number is 16 bits and does not wrap.
+    summary: The only way software reaches the crypto engine and the policy. A request is a frame of 32-bit words with a sequence number, opcode, length, payload and tag. Checks, in order - zeroize, lockout, length, opcode, sequence, tag. PING and GET_STATUS are answered without a tag check. After LOCK_N consecutive tag failures the mailbox locks. Design version 8 bounds the sequence check to a forward window and makes LOCK_N and an UNLOCK backoff authenticated; the sequence number is still 16 bits.
     status: [board, sim, notsat]
-    status_note: Board suite - malformed length, opcode and tag cases pass, 300 random frames pass. Not satisfied on the board - LOCK_N can be lowered by unauthenticated software, UNLOCK guessing is not rate-limited, two requests can use up the sequence space, one unauthenticated write plus a lockdown mask stops every mailbox service until a power cycle.
-    facts: {address: "0x4000_0C00 on FIC3", sequence: "16 bits, strictly increasing, no wrap", lockout: "after LOCK_N consecutive tag failures (5 at reset)"}
+    status_note: Board suite (design version 7) - malformed length, opcode and tag cases pass, 300 random frames pass. Version 8's fixes are confirmed on the board (design version 8b) - a sequence jump to the top of the space is refused and an authenticated reseed recovers it; LOCK_N can no longer be lowered by an unauthenticated write, and UNLOCK guessing now hits a backoff that was also exercised on the board. Still not satisfied, version 8 included - the sequence check answers before the tag check runs, so a caller with no key can bisect-probe the last accepted sequence number from the error code alone in about 16 frames (finding 7); the production key does not survive a reboot (finding 10, reproduced on the board), so the key behind this box is the public test key again after every reset until software reloads one.
+    facts: {address: "0x4000_0C00 on FIC3", sequence: "16 bits, forward window since version 8 (D10)", lockout: "after LOCK_N consecutive tag failures (5 at reset), now itself authenticated (D12)"}
     learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass, decisions-and-limits/d01-decisions-and-limits, formal-verification/v01-what-is-proven-and-what-is-not]
   - id: crypto
     title: Crypto engine, AES, SHA-256 and HMAC
@@ -129,9 +130,9 @@ nodes:
     sub: two rule banks, generation
     kind: fabric
     parent: fabric
-    summary: The firewall holds two rule banks and swaps them atomically on an authenticated POLICY_COMMIT. The request carries exactly 16 payload words and word 0 must equal the firewall's current generation, so a stale request is refused. The rules are inside the tagged payload, so no unkeyed checksum binds them. A production profile that compiles out direct commit and staging passes its formal checks and has not been built; the image on the board is the bring-up profile.
-    status: [board, formal, undecided]
-    status_note: P1c, the reference decision equals the firewall's decision, is proven for versions 3 and 4 and for the production profile. For the image on the board it needed a joint induction on version 4 and, on version 5 (which version 7 carries unchanged), the write-channel part is undecided. M16, a limit one byte too wide, is undecided on every version and is covered by simulation only.
+    summary: The firewall holds two rule banks and swaps them atomically on an authenticated POLICY_COMMIT. The request carries exactly 16 payload words and word 0 must equal the firewall's current generation, so a stale request is refused; the generation widened from 16 to 32 bits in design version 8 (word 0 is now the whole generation, no upper-half rule left to check). The rules are inside the tagged payload, so no unkeyed checksum binds them. The production profile (BRINGUP=0) that compiles out direct commit and staging is now built and is the image on the board (dv88bp).
+    status: [board, formal, undecided, notsat]
+    status_note: P1c, the reference decision equals the firewall's decision, is proven for versions 3 and 4 and for the production profile at the 16-bit generation. For the image previously on the board it needed a joint induction on version 4 and, on the 32-bit generation, the write-channel part is undecided. M16, a limit one byte too wide, is undecided on every version and is covered by simulation only. Being on the production-profile board image does not mean the policy is protected after a reboot - every reset returns the key behind this commit to the public test key, and root can commit a policy with it before anything reloads a real one (the mailbox box carries the same finding).
     learn: [formal-verification/v01-what-is-proven-and-what-is-not, decisions-and-limits/d01-decisions-and-limits]
   - id: fw
     title: Memory firewall
@@ -150,9 +151,9 @@ nodes:
     sub: APB 0x4000_0B00
     kind: fabric
     parent: fabric
-    summary: Collects events from the firewall, mailbox and crypto engine on a small event bus - per-class counters, an event FIFO, a pending bitmap, an alert register and one interrupt. A lockdown mask can make chosen event classes zeroize the keys and lock the mailbox. Its registers are plain APB, so as root software can clear its pending bits, alert, counters and dropped-event count.
-    status: [board, sim, notsat]
-    status_note: Not satisfied for the monitor's record - it is erasable by root. The firewall's own violation counters were not cleared by the same sequence.
+    summary: Collects events from the firewall, mailbox and crypto engine on a small event bus - per-class counters, an event FIFO, a pending bitmap, an alert register and one interrupt. A lockdown mask can make chosen event classes zeroize the keys and lock the mailbox. Design version 8 removes the register path that let software clear counters and the dropped-event count outright; a reset is the only way now.
+    status: [board, sim, formal, notsat]
+    status_note: Board (version 7) - the record was erasable by root; the firewall's own violation counters were not cleared by the same sequence. Fixed in version 8 (counters/dropped-count clear removed, k-induction proved) and confirmed on the board (design version 8b) - the same root clear-write sequence that erased version 7's counters now leaves them unchanged. Still not satisfied, version 8 included, also confirmed on the board (finding 9) - the lockdown mask itself (which event classes zeroize the keys) stays an unauthenticated register, open until software sets this block's own LOCK, which nothing in this design does automatically; this block has no production-profile parameter at all, so a BRINGUP=0 build is exactly as open here as the bring-up profile.
     facts: {address: "0x4000_0B00 on FIC3"}
     learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass, decisions-and-limits/d01-decisions-and-limits]
   - id: tm
@@ -214,7 +215,7 @@ walks:
       - {edge: mbx-policy, status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "On a match the rules go to the policy path. On the board, commits that grant a scratch window and then deny it again were accepted and took effect, checked by a fabric read before and after. They used the project's documented public test key."}
       - {edge: policy-fw, status: [formal, undecided], learn: [formal-verification/v01-what-is-proven-and-what-is-not], say: "The rules are written into the inactive bank and the banks swap atomically, the generation going up by one. The proof that the firewall's decision equals the reference decision is complete for the production profile and for version 4. For the version 5 write channel, which version 7 carries, it is undecided, and so is the one-byte-too-wide limit mutation M16 on every version. Both are covered by simulation only."}
       - {node: fw, status: [board], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "The firewall now decides with the new rules. Limit edges were exact on the real path: the limit itself allowed, one byte past it denied."}
-      - {node: mbx, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "What this does not show. A forged tag was not tried on a commit on the board, only the public test key. A captured commit frame was accepted again after a power cycle. Two requests that name the top sequence values use up the whole 16-bit sequence space until the next reset."}
+      - {node: mbx, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "What this does not show. A forged tag was not tried on a commit on the board, only the public test key. A captured commit frame was accepted again after a power cycle. On version 8, two requests that name the top sequence values no longer exhaust the space (a bounded window plus an authenticated reseed fix this) - but on design version 8's own production-profile board image, a reboot by itself returns this box's key to the public test key, and root can commit a policy with it before anything reloads a real one (finding 10): the production profile protects only within one boot, strictly after a real key is loaded, not after boot in general."}
   - id: denied
     title: A transaction denied by the firewall
     steps:
@@ -232,8 +233,8 @@ walks:
       - {edge: mbx-crypto, back: true, status: [board], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "Each time the engine reports a mismatch. The request is refused with an error and no side effect, and the failure counter goes up."}
       - {node: mbx, status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "After LOCK_N consecutive failures the mailbox locks. From then on every opcode is refused except an authenticated UNLOCK. The sticky run on the board reproduced this - 14 checks, none failed."}
       - {edge: mbx-mon, status: [sim], learn: [decisions-and-limits/d01-decisions-and-limits], say: "The lockout is reported to the monitor as an event. That report is checked in simulation."}
-      - {node: mbx, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "Documented limit 1. LOCK_N is an unauthenticated register. Software can lower it to 1, so a single bad request locks the mailbox - a cheap denial of service. Rated should be fixed."}
-      - {node: mbx, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "Documented limit 2. Once locked, authenticated UNLOCK attempts are not rate-limited, so guessing a tag against UNLOCK has no further throttle. This is a design gap, not a limit of the hardware."}
+      - {node: mbx, status: [board, notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "On version 7 (the board result quoted here), LOCK_N was an unauthenticated register: software could lower it to 1, so a single bad request locked the mailbox. Version 8 makes LOCK_N changeable only by its own authenticated opcode, clamped to a floor of 3 - fixed in simulation and formal, and confirmed on the board (design version 8b): an unauthenticated write to LOCK_N now has no effect."}
+      - {node: mbx, status: [board, notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "On version 7, once locked, authenticated UNLOCK attempts were not rate-limited. Version 8 adds an exponential backoff after a failed UNLOCK while locked, and a permanent lock after the tenth failure - fixed in simulation and formal; on the board, 5 bad tags locked the mailbox and a replayed UNLOCK was refused, confirming the lock itself, though the full multi-step backoff growth was not walked to the end there either."}
       - {node: mbx, status: [notsat], learn: [decisions-and-limits/d01-decisions-and-limits], say: "Recovery has a limit too. A reset clears the lockout and the failure count without authentication, and on the board the lowered LOCK_N came back only with a power cycle."}
   - id: pdma-bypass
     title: The PDMA path that bypasses the firewall
