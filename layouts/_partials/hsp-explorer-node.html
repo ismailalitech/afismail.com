@@ -1,0 +1,12 @@
+{{- /* One component of the HSP explorer as text: summary, facts, evidence labels and the pages that explain it. */ -}}
+{{- $n := .n }}{{ $pages := .pages }}{{ $kinds := .kinds -}}
+{{ $n.summary }}
+{{- with $n.status }}
+<span class="facts"><span><b>Evidence</b>: {{ range $i, $k := . }}{{ if $i }}, {{ end }}{{ (index $kinds $k).title }}{{ end }}.{{ with $n.status_note }} {{ . }}{{ end }}</span></span>
+{{- end }}
+{{- with $n.facts }}
+<span class="facts">{{ range $k, $v := . }}<span><b>{{ replace $k "_" " " }}</b>: {{ $v }}</span> {{ end }}</span>
+{{- end }}
+{{- with $n.learn }}
+<span class="learn">Explained on: {{ range $i, $k := . }}{{ if $i }}, {{ end }}{{ $p := index $pages $k }}<a href="{{ $p.url }}">{{ $p.title }}</a>{{ end }}</span>
+{{- end }}

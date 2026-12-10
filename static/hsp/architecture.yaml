@@ -1,0 +1,245 @@
+# Hardware Security Platform (HSP) architecture: the single source for the explorer at /hsp/explorer/.
+# Hugo reads this file when the site is built (layouts/hsp-explorer.html): it draws nothing itself, it hands
+# the data to the page and prints the same content as text for readers without JavaScript.
+#
+# Every fact comes from the project's own documents (README, ARCHITECTURE, THREAT_MODEL, TEST_PLAN, PROGRESS) as of
+# 10 December 2026, design version 7 on the board. Each component, connection and walk step carries a status label
+# (see status_kinds) and names the pages of this site that explain it ("learn", paths under
+# /projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/; the build fails on a missing page).
+schema: 1
+baseline:
+  date: "2026-12-10"
+  state: Design version 7 on the board since 9 December 2026; experimental, not a production root of trust
+  design_version: 7
+
+# Where a statement comes from. A component can carry several.
+status_kinds:
+  board:
+    letter: B
+    title: Measured on the board
+  formal:
+    letter: F
+    title: Formal proof
+  sim:
+    letter: S
+    title: Simulation only
+  undecided:
+    letter: U
+    title: Undecided (M16 and the dv5 write channel)
+  notsat:
+    letter: N
+    title: Not satisfied
+
+node_kinds:
+  group: Group
+  hart: Processor core
+  mss: Processor subsystem block
+  memory: Memory
+  fabric: Fabric block
+  test: Test fixture
+
+edge_kinds:
+  apb: Register access over APB (FIC3, 50 MHz)
+  axi4: AXI4 memory path
+  internal: Internal interface
+  event: Event or interrupt
+  rpmsg: RPMsg between the cores
+  bypass: Path that does not pass the firewall
+
+nodes:
+  # ---------------------------------------------------------------- groups
+  - id: mss
+    title: Processor subsystem (MSS)
+    kind: group
+    summary: The hard RISC-V processor subsystem of the MPFS095T on the Discovery Kit - one monitor core and four application cores - with its DMA and the DDR controller. Fixed silicon; the platform only configures what it may.
+    status: [board]
+  - id: fabric
+    title: FPGA fabric - the platform
+    kind: group
+    summary: The logic that this project adds in the fabric - firewall, mailbox, monitor, crypto engine and test master - on the 4-input LUT fabric of the same chip. Design version 7 is programmed on the board; the earlier versions 3, 4 and 5 were on it before.
+    status: [board]
+    learn: [method/m02-design-versions]
+
+  # ---------------------------------------------------------------- processor subsystem
+  - id: linux
+    title: Linux, harts 1 to 3
+    label: Linux on harts 1 to 3
+    sub: root is the attacker T-B
+    kind: hart
+    parent: mss
+    summary: Linux 6.18 on three application cores. Root here is the attacker the threat model calls T-B. It can write any register of the platform from supervisor mode, forge or replay mailbox requests and program the processor subsystem's DMA, but it cannot run machine-mode code. Every board security test ran from this side.
+    status: [board]
+    status_note: The board tests ran from here, as root and as an unprivileged user. Unprivileged users were refused on all 7 device nodes.
+    learn: [board-validation-dv7/b01-board-validation-of-dv7]
+  - id: hart4
+    title: Hart 4, FreeRTOS supervisor and agent
+    label: Hart 4 agent
+    sub: supervisor, measurement agent
+    kind: hart
+    parent: mss
+    summary: The fourth application core runs a FreeRTOS supervisor, reached from Linux over remoteproc and RPMsg. A measurement agent built for it times period jitter and the monitor's interrupt latency. After a START command the agent stops answering until a reboot, and the cause has not been found.
+    status: [board]
+    status_note: Only partly measured. Idle period jitter has preliminary figures. Interrupt latency, and jitter under Linux load, have none yet.
+    learn: [real-time-investigation/r01-the-agent-that-stops-under-linux-load]
+  - id: pdma
+    title: PDMA, the processor subsystem's DMA
+    label: PDMA
+    sub: inside the MSS
+    kind: mss
+    parent: mss
+    summary: A DMA engine inside the processor subsystem that Linux can drive through a DMA proxy driver. Its writes to memory never leave the processor subsystem, so they never cross the fabric and the firewall does not see them.
+    status: [board, notsat]
+    status_note: Reproduced on the board in the adversarial pass (finding 1). Documented bypass, rated a known limitation given the wiring.
+    learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass, decisions-and-limits/d01-decisions-and-limits]
+  - id: ddr
+    title: DDR and shared memory
+    label: DDR, shared memory
+    sub: 1 GB DDR4
+    kind: memory
+    parent: mss
+    summary: Main memory behind the processor subsystem. The firewall's allowed windows are regions of it; the board tests used test buffers only. The RPMsg exchange with hart 4 also lives in shared memory here.
+    status: [board]
+    learn: [decisions-and-limits/d01-decisions-and-limits]
+
+  # ---------------------------------------------------------------- fabric
+  - id: mbx
+    title: Secure mailbox
+    label: Secure mailbox
+    sub: APB 0x4000_0C00
+    kind: fabric
+    parent: fabric
+    summary: The only way software reaches the crypto engine and the policy. A request is a frame of 32-bit words with a sequence number, opcode, length, payload and tag. Checks, in order - zeroize, lockout, length, opcode, sequence (must be above the last one), tag. PING and GET_STATUS are answered without a tag check. After LOCK_N consecutive tag failures the mailbox locks. The sequence number is 16 bits and does not wrap.
+    status: [board, sim, notsat]
+    status_note: Board suite - malformed length, opcode and tag cases pass, 300 random frames pass. Not satisfied on the board - LOCK_N can be lowered by unauthenticated software, UNLOCK guessing is not rate-limited, two requests can use up the sequence space, one unauthenticated write plus a lockdown mask stops every mailbox service until a power cycle.
+    facts: {address: "0x4000_0C00 on FIC3", sequence: "16 bits, strictly increasing, no wrap", lockout: "after LOCK_N consecutive tag failures (5 at reset)"}
+    learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass, decisions-and-limits/d01-decisions-and-limits, formal-verification/v01-what-is-proven-and-what-is-not]
+  - id: crypto
+    title: Crypto engine, AES, SHA-256 and HMAC
+    label: Crypto engine
+    sub: AES, SHA-256, HMAC, key store
+    kind: fabric
+    parent: fabric
+    summary: A key store with AES-128 and AES-256, SHA-256 and HMAC-SHA256. It has no bus address, so software cannot read a key register; it is reached only through the mailbox over an internal 32-bit streaming interface. A zeroize request clears the keys. Test keys only, and slot 0 holds a documented public reset key. The board has no tamper response, no side-channel protection and no certified entropy.
+    status: [sim, formal, board]
+    status_note: Official test vectors - simulation. The crypto control block has its own formal checks. On the board, a 3-vector spot check passes and the throughput through the mailbox is measured - streamed SHA-256 level with OpenSSL on one core, AES-128 about three times slower.
+    learn: [formal-verification/v01-what-is-proven-and-what-is-not, method/m01-how-each-number-was-measured]
+  - id: policy
+    title: Policy commit, rule banks and generation
+    label: Policy commit
+    sub: two rule banks, generation
+    kind: fabric
+    parent: fabric
+    summary: The firewall holds two rule banks and swaps them atomically on an authenticated POLICY_COMMIT. The request carries exactly 16 payload words and word 0 must equal the firewall's current generation, so a stale request is refused. The rules are inside the tagged payload, so no unkeyed checksum binds them. A production profile that compiles out direct commit and staging passes its formal checks and has not been built; the image on the board is the bring-up profile.
+    status: [board, formal, undecided]
+    status_note: P1c, the reference decision equals the firewall's decision, is proven for versions 3 and 4 and for the production profile. For the image on the board it needed a joint induction on version 4 and, on version 5 (which version 7 carries unchanged), the write-channel part is undecided. M16, a limit one byte too wide, is undecided on every version and is covered by simulation only.
+    learn: [formal-verification/v01-what-is-proven-and-what-is-not, decisions-and-limits/d01-decisions-and-limits]
+  - id: fw
+    title: Memory firewall
+    label: Memory firewall
+    sub: hsp_axi_fw, APB 0x4000_0A00
+    kind: fabric
+    parent: fabric
+    summary: An AXI4 filter in front of FIC0 - 38-bit addresses, 64-bit data, 8 rules with read and write permission, default deny after reset, one outstanding write and one read. A denied transaction is completed with SLVERR and never reaches memory. It keeps an 8-entry violation log, counters, a sticky lock and an interrupt. It sees only the master behind it.
+    status: [board, formal, undecided]
+    status_note: Board - limit edges exact on the real FIC0 path, a denied 256-beat read returns SLVERR with zero data, no byte written by denied writes. Formal - the policy-commit properties above. A burst that starts inside an allowed rule and crosses a 4 KiB boundary is not stopped, because the check is on the range only.
+    facts: {address: "0x4000_0A00 on FIC3", rules: "8, default deny", completion: "SLVERR for a denied transaction"}
+    learn: [board-validation-dv7/b01-board-validation-of-dv7, formal-verification/v01-what-is-proven-and-what-is-not, decisions-and-limits/d01-decisions-and-limits]
+  - id: mon
+    title: Security monitor
+    label: Security monitor
+    sub: APB 0x4000_0B00
+    kind: fabric
+    parent: fabric
+    summary: Collects events from the firewall, mailbox and crypto engine on a small event bus - per-class counters, an event FIFO, a pending bitmap, an alert register and one interrupt. A lockdown mask can make chosen event classes zeroize the keys and lock the mailbox. Its registers are plain APB, so as root software can clear its pending bits, alert, counters and dropped-event count.
+    status: [board, sim, notsat]
+    status_note: Not satisfied for the monitor's record - it is erasable by root. The firewall's own violation counters were not cleared by the same sequence.
+    facts: {address: "0x4000_0B00 on FIC3"}
+    learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass, decisions-and-limits/d01-decisions-and-limits]
+  - id: tm
+    title: Test master
+    label: Test master
+    sub: fabric AXI4 master, APB 0x4000_0D00
+    kind: test
+    parent: fabric
+    summary: A fabric AXI4 master whose bursts software programs through registers - address, length, ID, AxPROT, AxCACHE, write strobes and data. It stands in for a fabric DMA behind the firewall. It is a test fixture, not a product block. Whether a second fabric master could reach memory another way was tried on the board and was inconclusive.
+    status: [board]
+    learn: [board-validation-dv7/b01-board-validation-of-dv7, method/m02-design-versions]
+
+edges:
+  - {id: lx-mbx, from: linux, to: mbx, kind: apb, label: "mailbox window and registers", detail: "Frames of 32-bit words go in and out through a window at 0x4000_0C00. APB carries no initiator identity, so a request is authenticated by its content, the tag.", status: [board], learn: [board-validation-dv7/b01-board-validation-of-dv7]}
+  - {id: lx-fw, from: linux, to: fw, kind: apb, label: "firewall registers, log and counters", detail: "Rules, lock, log read-out and counters at 0x4000_0A00. In the bring-up profile software can still switch the firewall off or commit a policy directly until it sets a lock.", status: [board], learn: [decisions-and-limits/d01-decisions-and-limits]}
+  - {id: lx-mon, from: linux, to: mon, kind: apb, label: "monitor registers", detail: "Counters, pending bits, alert and event FIFO at 0x4000_0B00. None of them checks a tag.", status: [board, notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass]}
+  - {id: lx-tm, from: linux, to: tm, kind: apb, label: "test master registers", detail: "Software sets the burst - address, length, ID, protection bits - and starts it, at 0x4000_0D00.", status: [board]}
+  - {id: mbx-crypto, from: mbx, to: crypto, kind: internal, label: "requests and responses, 32-bit stream", detail: "Command words with opcode, key slot and length, then payload, and back. No bus, so nothing outside the mailbox can address the engine. The link is checked formally to a bounded depth only.", status: [sim, formal], learn: [formal-verification/v01-what-is-proven-and-what-is-not]}
+  - {id: mbx-policy, from: mbx, to: policy, kind: internal, label: "POLICY_COMMIT, 16 payload words", detail: "Opcode 0x30, authenticated like any service. Word 0 is the firewall generation the request expects.", status: [board, formal], learn: [formal-verification/v01-what-is-proven-and-what-is-not]}
+  - {id: policy-fw, from: policy, to: fw, kind: internal, label: "rules into the inactive bank, then swap", detail: "The swap is atomic and bumps the generation. A burst that is already in flight keeps the verdict it was given.", status: [formal, undecided], learn: [formal-verification/v01-what-is-proven-and-what-is-not]}
+  - {id: tm-fw, from: tm, to: fw, kind: axi4, label: "AXI4 bursts from the test master", detail: "Reads and writes up to 256 beats. The firewall decides on the address range and the direction.", status: [board]}
+  - {id: fw-ddr, from: fw, to: ddr, kind: axi4, label: "allowed bursts continue to memory", detail: "Through FIC0 (AXI4, 125 MHz). A denied burst is not forwarded.", status: [board]}
+  - {id: fw-mon, from: fw, to: mon, kind: event, label: "violation events and counts", detail: "Each denied transaction is logged and counted and raises a monitor event. The firewall also has an interrupt line.", status: [board, sim], learn: [board-validation-dv7/b01-board-validation-of-dv7]}
+  - {id: mbx-mon, from: mbx, to: mon, kind: event, label: "lockout and other mailbox events", detail: "A lockout after repeated tag failures is reported to the monitor.", status: [sim]}
+  - {id: mon-crypto, from: mon, to: crypto, kind: event, label: "zeroize request on lockdown", detail: "Event classes in the lockdown mask make the monitor zeroize the keys and lock the mailbox. One unauthenticated register write with class 11 in the mask stopped every mailbox service on the board until a power cycle.", status: [board, notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass]}
+  - {id: mon-hart4, from: mon, to: hart4, kind: event, label: "monitor interrupt through the PLIC", detail: "Routed in the build and used by the measurement agent to time interrupt latency. There is no latency figure from the board yet.", status: [sim], learn: [real-time-investigation/r01-the-agent-that-stops-under-linux-load]}
+  - {id: lx-hart4, from: linux, to: hart4, kind: rpmsg, label: "remoteproc and RPMsg", detail: "Linux loads and talks to the supervisor core. The supervisor's remoteproc test leaves hart 4 offline, and a warm reboot brings it back.", status: [board], learn: [real-time-investigation/r01-the-agent-that-stops-under-linux-load]}
+  - {id: lx-pdma, from: linux, to: pdma, kind: internal, label: "driven through a DMA proxy driver", detail: "Root asks the processor subsystem's DMA to copy data to a physical address of its choice.", status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass]}
+  - {id: pdma-ddr, from: pdma, to: ddr, kind: bypass, label: "writes memory without crossing the fabric", detail: "The path stays inside the processor subsystem. The firewall was never wired onto it, so its counters do not move. Closing it needs the subsystem's protection unit or the boot firmware to configure this master; that is outside the firewall and has not been done.", status: [board, notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass, decisions-and-limits/d01-decisions-and-limits]}
+
+views:
+  - id: system
+    title: Components and connections
+    width: 1000
+    height: 470
+    nodes:
+      mss: [10, 14, 980, 112]
+      fabric: [10, 150, 980, 306]
+      hart4: [30, 50, 200, 60]
+      linux: [290, 50, 220, 60]
+      pdma: [560, 50, 200, 60]
+      ddr: [790, 50, 180, 60]
+      mbx: [30, 192, 200, 64]
+      mon: [290, 192, 200, 64]
+      fw: [550, 192, 200, 64]
+      tm: [790, 192, 180, 64]
+      crypto: [30, 350, 200, 64]
+      policy: [290, 350, 200, 64]
+    edges:
+      lx-tm: {via: [[640, 136]]}
+
+walks:
+  - id: commit
+    title: An authenticated policy commit
+    steps:
+      - {edge: lx-mbx, status: [board], learn: [decisions-and-limits/d01-decisions-and-limits], say: "Software on the Linux side writes a POLICY_COMMIT request into the mailbox window - a sequence number, the new rule set as exactly 16 payload words, word 0 equal to the firewall's current generation, and a tag over all of it."}
+      - {edge: mbx-crypto, status: [sim, board], learn: [method/m01-how-each-number-was-measured], say: "The mailbox runs its checks in order - length, opcode, then the sequence number, which must be above the last one - and hands the frame to the crypto engine to compute the HMAC under the key in slot 0. The key never leaves the engine and has no bus address."}
+      - {edge: mbx-crypto, back: true, status: [sim, board], learn: [formal-verification/v01-what-is-proven-and-what-is-not], say: "The engine answers match or mismatch. A mismatch is refused with no side effect: 7 tag defects were tried on the board and none changed anything."}
+      - {edge: mbx-policy, status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "On a match the rules go to the policy path. On the board, commits that grant a scratch window and then deny it again were accepted and took effect, checked by a fabric read before and after. They used the project's documented public test key."}
+      - {edge: policy-fw, status: [formal, undecided], learn: [formal-verification/v01-what-is-proven-and-what-is-not], say: "The rules are written into the inactive bank and the banks swap atomically, the generation going up by one. The proof that the firewall's decision equals the reference decision is complete for the production profile and for version 4. For the version 5 write channel, which version 7 carries, it is undecided, and so is the one-byte-too-wide limit mutation M16 on every version. Both are covered by simulation only."}
+      - {node: fw, status: [board], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "The firewall now decides with the new rules. Limit edges were exact on the real path: the limit itself allowed, one byte past it denied."}
+      - {node: mbx, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "What this does not show. A forged tag was not tried on a commit on the board, only the public test key. A captured commit frame was accepted again after a power cycle. Two requests that name the top sequence values use up the whole 16-bit sequence space until the next reset."}
+  - id: denied
+    title: A transaction denied by the firewall
+    steps:
+      - {edge: tm-fw, status: [board], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "The test master issues a burst to an address outside every allowed rule. It stands in for a fabric DMA that has been programmed to write where it should not."}
+      - {node: fw, status: [board, formal], learn: [formal-verification/v01-what-is-proven-and-what-is-not], say: "The firewall compares address and direction with its 8 rules. Nothing matches, and the default is deny. The decision logic equals the reference model by proof for the policy-commit properties, with the undecided parts named on the commit walk."}
+      - {edge: fw-ddr, status: [board, sim], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "Nothing is forwarded. In simulation no write address or data reaches the memory model. On the board no byte was written outside the window by denied writes."}
+      - {edge: tm-fw, back: true, status: [board], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "The test master gets SLVERR. A denied 256-beat read returned SLVERR with RLAST and all-zero data, so nothing from memory leaks and the master is not left hanging."}
+      - {edge: fw-mon, status: [board, sim], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "The denial is written to the 8-entry violation log, counted in the write or read violation counter and reported to the monitor. The firewall's own counters could not be cleared by software in the test; the log can."}
+      - {node: mon, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "The monitor's copy of the evidence is weaker. As root, plain APB writes emptied its pending bits, alert, per-class counts and dropped count, so that record can be wiped by the privilege level that caused the event."}
+      - {node: fw, status: [notsat], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "A limit. A burst that starts inside an allowed rule and crosses a 4 KiB boundary into a denied area is not caught, because the check is on the range only. The board result for that case was inconclusive."}
+  - id: lockout
+    title: Mailbox lockout after bad tags
+    steps:
+      - {edge: lx-mbx, status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "Software sends authenticated requests with a wrong tag, one after another."}
+      - {edge: mbx-crypto, back: true, status: [board], learn: [board-validation-dv7/b01-board-validation-of-dv7], say: "Each time the engine reports a mismatch. The request is refused with an error and no side effect, and the failure counter goes up."}
+      - {node: mbx, status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "After LOCK_N consecutive failures the mailbox locks. From then on every opcode is refused except an authenticated UNLOCK. The sticky run on the board reproduced this - 14 checks, none failed."}
+      - {edge: mbx-mon, status: [sim], learn: [decisions-and-limits/d01-decisions-and-limits], say: "The lockout is reported to the monitor as an event. That report is checked in simulation."}
+      - {node: mbx, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "Documented limit 1. LOCK_N is an unauthenticated register. Software can lower it to 1, so a single bad request locks the mailbox - a cheap denial of service. Rated should be fixed."}
+      - {node: mbx, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "Documented limit 2. Once locked, authenticated UNLOCK attempts are not rate-limited, so guessing a tag against UNLOCK has no further throttle. This is a design gap, not a limit of the hardware."}
+      - {node: mbx, status: [notsat], learn: [decisions-and-limits/d01-decisions-and-limits], say: "Recovery has a limit too. A reset clears the lockout and the failure count without authentication, and on the board the lowered LOCK_N came back only with a power cycle."}
+  - id: pdma-bypass
+    title: The PDMA path that bypasses the firewall
+    steps:
+      - {edge: lx-pdma, status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "From root on Linux, the processor subsystem's DMA is driven through a DMA proxy driver to write a full page into a window that the firewall denies to the fabric test master."}
+      - {edge: pdma-ddr, status: [board, notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "The transfer completes and the data lands in memory; the read-back shows it. The path never leaves the processor subsystem, so it never crosses the fabric, where the firewall sits. This is a documented bypass, not a fault in the firewall's logic."}
+      - {node: fw, status: [board], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "The firewall's write and read violation counters did not move at all. It saw nothing, so it logged nothing and raised nothing."}
+      - {node: pdma, status: [notsat], learn: [decisions-and-limits/d01-decisions-and-limits], say: "Rated a known limitation, by design given the wiring, with high impact: a full and silent bypass of a denied window. Closing it needs the processor subsystem's protection unit or the boot firmware to configure this master. That is outside the firewall and has not been done."}
+      - {node: pdma, status: [notsat], learn: [board-validation-dv7/b02-findings-of-the-adversarial-pass], say: "The requirements list has no entry for this case. The threat model names it as TH9, a non-fabric master bypassing everything, and the test result is recorded under the firewall-lock requirement for lack of a better fit. That gap is stated, not filled."}
