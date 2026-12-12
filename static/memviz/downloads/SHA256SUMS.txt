@@ -1,0 +1,2 @@
+3f96c262aee1c89d467bb45df96924a201c7ec4dc9792a1506ddbde731d3cfe5  memviz-0.1.0-py3-none-any.whl
+aeda613c1fee06f4b0a4c01620d44a7eb076bd9b86d667d6029323ba662ecad5  memviz-0.1.0-source.zip
