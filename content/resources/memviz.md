@@ -39,6 +39,8 @@ memviz --list-compilers
 memviz example.c            # writes memviz.html: open it in a browser
 ```
 
+The same files, with the full source history, are on the project page at
+[github.com/ismailalitech/memviz](https://github.com/ismailalitech/memviz) under Releases.
 The example file used on this page is [example.c](/memviz/example.c). To check a download, run
 `sha256sum -c SHA256SUMS.txt` in the folder that holds the files.
 
