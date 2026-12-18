@@ -8,7 +8,7 @@ weight = 30
 [params]
   project = true
   platform = "Arm Cortex-M0, M4 and M33"
-  status = "Built and checked on one board, not published as a package"
+  status = "Version 0.2.0: visualiser, board check and CI size gate. Not published as a package"
   problem = "Where a C declaration ends up (Flash, RAM, stack, a register, or nowhere) is usually explained with a hand-drawn picture. The picture is rarely checked against what a compiler did with the code in front of you."
   role = "Designed and built it: the ELF and DWARF reader, the placement model, the renderer, the compiler comparison and the check on a real board."
   result = "An animated memory map in which every placement comes from the binary. On an STM32H573I-DK the placements of two test programs were read back through the debug probe: 23 of 23 and 18 of 18 checks passed, and the flash that was programmed was restored byte for byte."
@@ -51,6 +51,17 @@ Result on an STM32H573I-DK on 11 December 2026, built with clang:
 | `example.c` | 18 of 18 |
 
 Each run backed up the first 8 KB of flash and restored it byte for byte. The tool writes no option bytes, readout protection or lock bits, and refuses to run if TrustZone is enabled on the chip.
+
+## In a build pipeline
+
+Version 0.2.0 adds the two checks that firmware teams run on every build.
+
+- `memviz report` reads a linked ELF and its linker map and prints Flash and RAM usage per region, section sizes, the largest symbols and a table of bytes per source file. A budget such as `--budget flash=90%` or `--budget .bss=16K` makes the command exit with a non-zero code when it is exceeded, so a continuous integration job fails.
+- `memviz diff old.elf new.elf` compares two builds: region and section deltas, symbols added, removed or resized, and the per-file deltas. `--fail-on-growth ram=0` turns it into a gate.
+
+Both print text, Markdown, JSON or CSV. The Markdown is written for a pull request comment: one headline with the totals, then the tables. Per-file attribution comes from GNU ld, armlink or IAR map files, with the DWARF compile units as the fallback when there is no map. The repository documents a GitHub Actions and a GitLab CI job that post the diff on each pull request.
+
+The numbers are checked in the test suite against `arm-none-eabi-size` on builds made with arm-none-eabi-gcc, including a build with a deliberately grown array that the diff has to report with the right delta.
 
 ## Limits
 
