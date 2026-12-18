@@ -2,7 +2,7 @@
 title = "Mission Control: a local dashboard for AI coding sessions and engineering projects"
 description = "A private dashboard that runs on one PC. It shows the AI coding sessions and their sub-agents working on a project, and keeps the records of an embedded project: boards with their safety rules, releases, test runs with evidence, risks, decisions and parts."
 date = '2026-12-13T09:00:00+01:00'
-draft = false
+draft = true
 weight = 10
 
 [params]
