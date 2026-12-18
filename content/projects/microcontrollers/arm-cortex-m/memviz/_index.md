@@ -8,7 +8,7 @@ weight = 30
 [params]
   project = true
   platform = "Arm Cortex-M0, M4 and M33"
-  status = "Version 0.2.0: visualiser, board check and CI size gate. Not published as a package"
+  status = "Version 0.2.0 on GitHub: visualiser, board check and CI size gate"
   problem = "Where a C declaration ends up (Flash, RAM, stack, a register, or nowhere) is usually explained with a hand-drawn picture. The picture is rarely checked against what a compiler did with the code in front of you."
   role = "Designed and built it: the ELF and DWARF reader, the placement model, the renderer, the compiler comparison and the check on a real board."
   result = "An animated memory map in which every placement comes from the binary. On an STM32H573I-DK the placements of two test programs were read back through the debug probe: 23 of 23 and 18 of 18 checks passed, and the flash that was programmed was restored byte for byte."
@@ -69,4 +69,4 @@ The numbers are checked in the test suite against `arm-none-eabi-size` on builds
 - Link-time optimisation and C++ are not supported.
 - The check on hardware was run on one board.
 - The matrix results are for gcc and clang.
-- The code is under the MIT license and is not published yet.
+- The code is public under the MIT license: [github.com/ismailalitech/memviz](https://github.com/ismailalitech/memviz). It is not on PyPI yet, install it from the repository.
