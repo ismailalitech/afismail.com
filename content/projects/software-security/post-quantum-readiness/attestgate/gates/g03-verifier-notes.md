@@ -1,0 +1,41 @@
++++
+title = "Verifier notes"
+date = '2026-12-21T00:00:00+01:00'
+draft = true
+description = "What the stock go-cose library covers (signatures only), what the claims logic adds, and what Veraison would need before it could appraise ML-DSA evidence."
+weight = 30
++++
+
+Evidence level: **V**. Notes from 20 December 2026; host only.
+
+## The stock library covers signatures only
+
+- COSE identifiers from RFC 9964: ML-DSA-44 is -48, ML-DSA-65 is -49, ML-DSA-87 is -50; the key type for a public key
+  is AKP (7).
+- go-cose pull request 235 ("add support for RFC 9964") is a draft, stacked on a pull request that moves to Go 1.27,
+  and uses the Go 1.27 standard library ML-DSA. It is not merged, so the result is pinned to one commit. Verification
+  is pure ML-DSA with an empty context, which matches the Aegis tokens.
+- With that branch an unchanged Aegis evidence token (tagged COSE_Sign1, algorithm -49, key id, type header) decoded and
+  verified: the library reads the algorithm from the protected header, builds a verifier from the key and verifies.
+  Its claims are not looked at. The decoded claims were the nonce, instance id, profile, submodules and intended use.
+- Veraison's `ear` library, with the branch substituted, verified the signature of an Aegis attestation result and
+  parsed on until the expiry check, where it stopped because the vector was stale.
+
+## What the claims logic adds
+
+Everything that a valid signature does not guarantee: which algorithm is allowed, that the key id is the thumbprint of
+the key, that the profile is the expected one, that the nonce is the challenge, the binding between instance id and
+key, expiry, measurements and versions against reference values, and replay. Gate 1 shows 18 cases where this is the
+only layer that rejects. It is our own code, so it is the part that most needs review.
+
+## What is not done
+
+- Veraison's PSA scheme is not unchanged for these tokens. It expects PSA claim labels and a CoRIM-provisioned trust
+  anchor, and RFC 9783 defines no ML-DSA profile, so any post-quantum PSA token is a profile extension. A scheme plugin
+  or a custom profile would be needed. Appraisal by Veraison services is **P**: not done, and not claimed.
+- A stock library at the COSE layer is a weaker claim than "a stock verifier appraises the evidence". The honest
+  statement is: the signature is checked by a library the author did not write; the claims logic is the author's.
+- The owner's earlier checker is a cross-check only, because the same author wrote it.
+- The pull request may change before it merges; the pin protects the results, not the future.
+- Open contribution plan: review and test vectors for the pull request instead of a competing one. Nothing has been sent
+  or opened.

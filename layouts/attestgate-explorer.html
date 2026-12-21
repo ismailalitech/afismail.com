@@ -1,0 +1,126 @@
+{{- /* The Hardware Security Platform architecture explorer: one standalone page, drawn in the browser from
+     static/attestgate/architecture.yaml, the same mechanism as the Aegis explorer. The same data is printed below as
+     text, so the page is complete without scripts. A "learn" entry that is not a page, or an edge that names
+     an unknown component, stops the build. */ -}}
+{{- $raw := os.ReadFile "static/attestgate/architecture.yaml" -}}
+{{- $d := resources.FromString "attestgate-explorer/architecture.yaml" $raw | transform.Unmarshal -}}
+{{- $base := "/projects/software-security/post-quantum-readiness/attestgate/" -}}
+{{- $project := site.GetPage $base -}}
+{{- $kinds := $d.status_kinds -}}
+{{- $keys := slice -}}
+{{- range $d.nodes }}{{ with .learn }}{{ $keys = $keys | append . }}{{ end }}{{ end -}}
+{{- range $d.edges }}{{ with .learn }}{{ $keys = $keys | append . }}{{ end }}{{ end -}}
+{{- range $d.walks }}{{ range .steps }}{{ with .learn }}{{ $keys = $keys | append . }}{{ end }}{{ end }}{{ end -}}
+{{- $pages := dict -}}
+{{- range uniq $keys -}}
+  {{- $p := site.GetPage (print $base .) -}}
+  {{- if not $p }}{{ errorf "attestgate explorer: %q is not a page under %s" . $base }}{{ end -}}
+  {{- $pages = merge $pages (dict . (dict "title" $p.Title "url" $p.RelPermalink)) -}}
+{{- end -}}
+{{- $byId := dict -}}
+{{- range $d.nodes }}{{ $byId = merge $byId (dict .id .) }}{{ end -}}
+{{- $edgeIds := dict -}}
+{{- range $d.edges -}}
+  {{- if not (and (index $byId .from) (index $byId .to)) }}{{ errorf "attestgate explorer: edge %q names an unknown node" .id }}{{ end -}}
+  {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "attestgate explorer: an edge has an unknown status %q" . }}{{ end }}{{ end -}}
+  {{- $edgeIds = merge $edgeIds (dict .id true) -}}
+{{- end -}}
+{{- range $d.nodes -}}
+  {{- if not .status }}{{ errorf "attestgate explorer: component %q has no status label" .id }}{{ end -}}
+  {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "attestgate explorer: unknown status %q" . }}{{ end }}{{ end -}}
+{{- end -}}
+{{- range $d.walks -}}
+  {{- $w := . -}}
+  {{- range .steps -}}
+    {{- if not .status }}{{ errorf "attestgate explorer: a step of walk %q has no status label" $w.id }}{{ end -}}
+    {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "attestgate explorer: unknown status %q" . }}{{ end }}{{ end -}}
+    {{- if .edge }}{{ if not (index $edgeIds .edge) }}{{ errorf "attestgate explorer: walk %q names an unknown edge %q" $w.id .edge }}{{ end }}
+    {{- else }}{{ if not (index $byId .node) }}{{ errorf "attestgate explorer: walk %q names an unknown node %q" $w.id .node }}{{ end }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $data := dict "arch" $d "pages" $pages "project" $project.RelPermalink -}}
+{{- $css := resources.Get "hsp-explorer/explorer.css" -}}
+{{- $js := resources.Get "hsp-explorer/explorer.js" -}}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ .Title }} · {{ site.Title }}</title>
+<meta name="description" content="{{ .Description }}">
+<link rel="canonical" href="{{ .Permalink }}">
+<link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+<meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16171a" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t)}}catch(e){}</script>
+<style>{{ $css.Content | safeCSS }}</style>
+</head>
+<body>
+<div class="topbar">
+  <a class="brand" href="{{ "/" | relURL }}">{{ site.Title }}</a>
+  <div class="links">
+    <a href="{{ $project.RelPermalink }}">Back to the project</a>
+    <a href="{{ "/resources/attestgate-explorer/" | relURL }}">About this explorer</a>
+    <button class="icon-button js-only" type="button" id="theme-toggle" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 0 0 14.5z" fill="currentColor"/></svg><span class="visually-hidden">Dark theme</span></button>
+  </div>
+</div>
+<header>
+  <h1>{{ .Title }}</h1>
+  <p class="sub">Post-quantum remote attestation on two hardware roots of trust, checked by two gates, as documented on {{ $d.baseline.date | time.Format "2 January 2006" }}. Select a component or a connection, or play a walk step by step. Every component, connection and step carries a label that says where the claim comes from: live on hardware, vectors or an offline check, simulation, design intent, or pending. The claim of the project is the combination of its parts; no single part is new.</p>
+</header>
+<noscript><p class="note">The interactive map needs JavaScript. Everything on it is listed below as text.</p></noscript>
+<div class="bar js-only" hidden>
+  <div class="walk" role="group" aria-label="Walks through the system">
+    <label for="walk-select">Walk</label>
+    <select id="walk-select"><option value="">None</option>{{ range $d.walks }}<option value="{{ .id }}">{{ .title }}</option>{{ end }}</select>
+    <button type="button" id="walk-prev">Previous</button>
+    <button type="button" id="walk-next">Next</button>
+    <button type="button" id="walk-play" aria-pressed="false">Play</button>
+    <button type="button" id="walk-stop">Stop</button>
+  </div>
+</div>
+<div class="main js-only" id="map" hidden>
+  <div class="stage" id="stage">
+    <p class="scroll-hint">The map is wider than the screen: scroll it sideways.</p>
+    <div id="diagrams"></div>
+    <div class="legend" id="legend" aria-label="Line styles and evidence labels"></div>
+  </div>
+  <aside id="panel" aria-live="polite"></aside>
+</div>
+
+<details class="as-text" id="as-text" open>
+  <summary>Everything on the map, as text</summary>
+  <div class="as-text-body">
+  <h2>Evidence labels</h2>
+  <ul>
+    {{- range $k, $v := $kinds }}<li><strong>{{ $v.letter }}</strong>: {{ $v.title }}</li>{{ end }}
+  </ul>
+  <h2>Components</h2>
+  {{- range $d.nodes }}{{ if not .parent }}
+  <h3 id="t-{{ .id }}">{{ .title }}</h3>
+  {{ partial "hsp-explorer-node.html" (dict "n" . "pages" $pages "kinds" $kinds) }}
+  {{- $kids := where $d.nodes "parent" .id }}
+  {{- if $kids }}
+  <ul class="kids">
+    {{- range $kids }}<li id="t-{{ .id }}"><strong>{{ .title }}</strong>. {{ partial "hsp-explorer-node.html" (dict "n" . "pages" $pages "kinds" $kinds) }}</li>{{ end }}
+  </ul>
+  {{- end }}
+  {{- end }}{{ end }}
+  <h2>Connections</h2>
+  <ul>
+    {{- range $d.edges }}
+    <li><strong>{{ (index $byId .from).title }} to {{ (index $byId .to).title }}</strong> ({{ index $d.edge_kinds .kind }}): {{ .label }}{{ with .detail }}. {{ . }}{{ end }}{{ with .status }} Evidence: {{ range $i, $k := . }}{{ if $i }}, {{ end }}{{ (index $kinds $k).title }}{{ end }}.{{ end }}</li>
+    {{- end }}
+  </ul>
+  <h2>Walks</h2>
+  {{- range $d.walks }}
+  <h3 id="t-{{ .id }}">{{ .title }}</h3>
+  <ol>{{ range .steps }}<li>{{ .say }} <span class="st-line">Evidence: {{ range $i, $k := .status }}{{ if $i }}, {{ end }}{{ (index $kinds $k).title }}{{ end }}.{{ with .learn }} See {{ range $i, $k := . }}{{ if $i }}, {{ end }}{{ $p := index $pages $k }}<a href="{{ $p.url }}">{{ $p.title }}</a>{{ end }}.{{ end }}</span></li>{{ end }}</ol>
+  {{- end }}
+  </div>
+</details>
+<footer>Every fact on this page comes from one data file, <a href="{{ "/attestgate/architecture.yaml" | relURL }}">architecture.yaml</a>, written from the project's own documents. The project is a work in progress. Where the evidence stops, the label says so.</footer>
+<script id="data" type="application/json">{{ $data | jsonify | safeJS }}</script>
+<script>{{ $js.Content | safeJS }}</script>
+</body>
+</html>

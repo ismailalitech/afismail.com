@@ -1,0 +1,49 @@
++++
+title = "Gate 1: the attack matrix"
+date = '2026-12-21T00:00:00+01:00'
+draft = true
+description = "45 cases on three synthetic packs, all decided as expected, no accepted attack, and the 18 cases that only our claims logic rejects."
+weight = 10
++++
+
+Evidence level: **V**. Host only, no board. Re-run with `make gate` in the `gates` folder.
+
+## What is stock and what is ours
+
+| Layer | What | Who wrote it | What it checks |
+|---|---|---|---|
+| 1 | go-cose, ML-DSA branch of pull request 235, pinned to one commit, Go 1.27.4 | Stock library, not merged upstream | COSE_Sign1 structure, the algorithm from the protected header, key and algorithm match, the ML-DSA-65 signature. Nothing about claims. |
+| 2 | Claims logic | Ours | Algorithm policy (-49 only), type, key id equals the key thumbprint, profile, nonce equals the expected challenge, instance binding, expiry, measurements and versions against reference values, replay cache |
+| 3 | The earlier Aegis evidence checker, unmodified | The author | Cross-check only, not part of the decision |
+
+A token is accepted only if layers 1 and 2 both accept.
+
+## Result
+
+![Table of 15 cases for each of three synthetic packs: controls accepted, 21 rejected by the stock signature layer, 18 rejected by our claims logic, none accepted](/attestgate/attack-matrix.svg)
+
+The figure is drawn by `docs/make_figures.py` from the gate result file.
+
+- 45 cases, 45 decided as expected, the rejecting layer as expected in 45, the cross-check agreeing in 45.
+- Six cases of verifier-signed attestation-result expiry: 6 of 6.
+- Accepted attacks: none. The two positive controls on each pack are accepted, the matrix gives identical verdicts
+  when run twice, and the negative control is rejected the same way each time.
+- **18 cases pass the stock library** because the signature is valid, and are rejected only by the claims logic: for
+  each pack a replayed token, a re-signed changed measurement, a stale nonce, a replay against a new challenge, an
+  added expiry in the past, and a lowered version.
+
+The 15 cases per pack are: genuine, replay_duplicate, resign_control, neg_sig_bitflip, truncated_100, truncated_half,
+claim_measurement_orig_sig, claim_measurement_resigned, wrong_key, alg_downgrade_es256, alg_none, stale_nonce,
+replay_new_challenge, expired_exp, rollback_version. The packs are `pq-eat`, `rw612-tfm-eat` and a third one.
+
+## Caveats
+
+- The packs are synthetic golden vectors. The re-signing attacks use the golden device seed, which is public. This
+  tests the claims logic, not any real device.
+- Evidence tokens carry no expiry claim in the Aegis profile. The expiry attack adds one and re-signs; the owner's
+  checker rejects it as an unknown claim. Expiry of the verifier-signed result is tested separately.
+- The packs have no security counter, so rollback is modelled as an older component version against a reference
+  version. For `pq-eat` the version is in a nested token whose inner signature this gate does not check.
+- The owner's checker cannot see reference values, so it accepts the re-signed measurement and the rollback by design.
+- Replay protection is a cache in our logic. The signature layer cannot see it.
+- Veraison appraisal is not used.
