@@ -15,6 +15,13 @@ control. It follows *Phantom Timing Leaks on Cortex-M4* (ePrint 2026/2744) and d
 2017). The only addition here is the target, ML-DSA-65 signing (mldsa-native v2.0.0) on an FPGA soft core, and the
 separation of the time that varies by design.
 
+## Setup
+
+Bitstream variant C (stock NEORV32 v1.13.9, 100 MHz, no caches, fast multiplier and shifter), loaded into SRAM only. The
+firmware is a private copy of the prover with the signing hooks added and is uploaded to RAM through the stock
+bootloader. Nothing was written to the flash. The 100 MHz build did not close timing (see the limits). Every 25th
+signature was verified on the board. At the end the board was put back to the prover image.
+
 ## Why a naive test fails
 
 ML-DSA signing repeats a rejection loop. The number of attempts, which check rejects an attempt, the sampling of the

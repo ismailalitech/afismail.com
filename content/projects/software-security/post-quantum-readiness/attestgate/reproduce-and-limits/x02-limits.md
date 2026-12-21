@@ -11,8 +11,11 @@ weight = 20
 - **Not independent in every sense.** The signature check is a stock library on an unmerged branch. The claims logic is
   ours and decides 18 of the 45 attack cases. The owner's checker is the author's own.
 - **No appraisal by Veraison.** It cannot verify ML-DSA until the library change lands, and a scheme would be needed.
-- **Encodings differ.** The two live roots answer the older line protocol. Gate 1 attacks COSE tokens from synthetic
-  packs. The live roots have not produced COSE evidence in this project.
+- **Encodings differ, partly.** The fabric root now emits COSE evidence that the stock library and our claims check
+  accept (10 of 10 live tokens, 18 of 18 attacks rejected). The RW612 still answers only the older line protocol, so
+  the encoding gap is open for it. Gate 1 attacks COSE tokens from synthetic packs.
+- **Claims are checked only by our own logic.** For the live COSE tokens 4 of 18 attacks are rejected only there; no
+  independent party validates the claims.
 - **Synthetic vectors.** The re-signing attacks use a public test seed. They test claims logic, not a device.
 - **The RW612 measures itself.** No secure boot, so modified firmware could report the good hash; not tested. The
   reference value in the earlier release did not match the flash image in its first 1 KB.

@@ -6,7 +6,7 @@ description = "A soft RISC-V root of trust on the Nexys 4. Variant A measures th
 weight = 20
 +++
 
-Evidence level: **L** for variants A and C, **P** for variant B, **S** for the boot ROM in simulation.
+Evidence level: **L** for variants A and C and for the live COSE evidence, **P** for variant B, **S** for the boot ROM in simulation.
 
 ## What it is
 
@@ -36,10 +36,44 @@ derived value.
   reported a key different from variant C's.
 - **L**: the live gate passes with the printed measurement as the reference: 6 requests, 4 tokens, a stable key,
   different signatures for one nonce.
-- **L**: a one-byte change of the image (a version string) gave another measurement and another key, so a quote from
-  the modified image cannot match the enrolled key and measurement.
+- **L**: a one-byte change of the image (a version string, 0.1.0 to 0.1.1) gave another measurement and another key,
+  so a quote from the modified image cannot match the enrolled key and measurement.
+- **L**: the ROM printed `RoT: CDI derived, locked` on every measured start; the secret and the derived value are
+  never printed.
 - **S**: the ROM, in simulation on the real NEORV32 RTL, passed 26 of 26 checks, including that the application reads
   zero for the secret, ignores writes to the locked registers, and that a start without reset is refused.
+
+## Live COSE evidence from variant A
+
+Label **L**. Nexys 4, variant A bitstream at 50 MHz, loaded into SRAM only, the flash never written, 21 December 2026.
+
+The prover firmware has a command `PQEAT <nonce>`. It is not new code: it is the Aegis SDK core's own COSE and EAT
+encoder, switched on at build time. The reply is a COSE_Sign1 of 3,634 bytes: algorithm -49 (ML-DSA-65, pure, empty
+context, hedged), a key id that is the SHA-256 thumbprint of the public key, the nonce, a UEID bound to the key, the
+profile, one measured component and an intended-use claim. One text field carries the root-of-trust mode, so that the
+mode is under the signature. The image is 63.8 KB of the 128 KB instruction memory and used 17.1 KB of stack. Signing
+took 1.4 to 11.4 s at 50 MHz, the spread being the rejection loop.
+
+**Result: 10 of 10 fresh tokens accepted, 18 of 18 attacks rejected**, in 13 requests. The saved tokens re-verify offline
+10 of 10. The same checks also passed on the PC and under RISC-V emulation (4 of 4 tokens, 18 of 18 attacks each).
+With the stock library alone and a trusted key, the split of the 18 attacks is:
+
+![Bar of 18 live attacks on the fabric COSE tokens: 14 rejected by the stock go-cose signature check, 4 only by our claims logic](/attestgate/live-cose-split.svg)
+
+| Who rejects | Attacks |
+|---|---|
+| Stock go-cose alone (14) | A flipped signature bit at three positions; truncation by one byte and by half; a trailing byte; an altered measurement, nonce or mode text with the old signature; verification with a wrong key; a re-sign under the enrolled key id by another key; algorithm ES256; algorithm ML-DSA-44; algorithm removed |
+| Our claims logic only (4) | A re-sign with the attacker's own key and key id; the algorithm placed in the unprotected header; a stale nonce; a replay of an accepted token |
+
+A token is accepted only if the stock library and our claims check both accept. The honest reading: the stock library is
+an independent check of the signature and structure. **The claims are validated by our own logic and by no independent
+party.** The owner's earlier checker was run as a cross-check; it is the same author's code and has no replay cache.
+
+Limits of this result: the root of trust is still the development constant, so a valid token proves the image that
+was measured and not a protected key. In variant A the key derives from the image measurement, so this image has a
+different key than the 0.1.0 image. The RISC-V emulation cannot run the derived-key mode, so that path ran on the PC
+model and on the board. The token has no timestamp or expiry claim; freshness rests on the nonce. Each measured
+start needs a reset. The RW612 does not produce COSE evidence in this project.
 
 ## Measured numbers on the board (variant C, 100 MHz)
 
@@ -55,6 +89,8 @@ The spread of the signature is the rejection loop. The firmware image uses 60,73
 memory and about 69 KB of the data memory, with 19.7 KB of stack used.
 
 ## Honest limits
+
+- Live COSE evidence is checked by our own claims logic; no independent party validates the claims.
 
 - **The secret is a development constant.** It sits in the bitstream source and in the plaintext bitstream. Anyone with
   the bitstream file, a flash dump or JTAG can compute the key of any image offline. The label is `fabric-devkey`.

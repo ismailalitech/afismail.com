@@ -18,7 +18,7 @@ A live run on 20 December 2026 sent six valid requests to the board: two `PQKEY`
   the device's mldsa-native.
 - The claims name the profile `aegis-rw612-els-v1`, carry the challenge that was sent and hold one measurement.
 - The public key is stable across both `PQKEY` requests and equals the fingerprint published in the Aegis README of
-  18 November. Its SHA-256 starts with `219414c5`.
+  18 November.
 - Sending the same nonce twice makes the device sign twice: claims are identical, signatures differ (hedged signing),
   both valid.
 
@@ -43,7 +43,7 @@ in flash.
 - The replay, stale and challenge checks are the verifier's logic, not device behaviour.
 - The firmware computes its own measurement and there is no secure boot, so modified firmware could report the good
   hash. This was not tested.
-- The format is the older detached signature, not COSE, and the claims have no expiry, so freshness rests on the nonce.
+- The format is the older detached signature, not COSE, and the claims have no expiry, so freshness rests on the nonce. COSE evidence from this board is not produced here (P); only the fabric root does it.
 - No negative input was sent to the device, by rule.
 
 ## Root 2: NEORV32 in the Nexys 4 fabric
@@ -53,4 +53,4 @@ speaks the same line protocol through a serial bridge, so the same verifier code
 the honest limits are on the [next page](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).
 Live result for variant C: the gate passes with 4 tokens in 6 requests, a stable key, and different signatures for one
 repeated nonce, because signing is hedged with the on-chip random source. The measurement is the SHA-256 of the
-60,736-byte firmware image.
+60,736-byte firmware image. Variant A additionally produced live COSE evidence that a stock library verifies (L).

@@ -34,6 +34,13 @@ and an Nexys 4 with a bitstream built in Vivado on another machine.
 For variant A pass `--ref-app <measurement printed by the boot ROM>` instead of `--image`, and press the CPU reset
 before every upload.
 
+## Live COSE evidence from the fabric core
+
+Variant A bitstream loaded into SRAM, then the COSE build of the prover (the SDK's own encoder, switched on with
+`AEGIS_EAT_COSE=1`). The script `gates/live-fabric-cose/run_board.sh` loads, uploads and runs the gate with 10 tokens
+and the 18 attacks, each checked by the stock go-cose and by our claims check. `./verify_saved.sh board` re-verifies the
+saved tokens offline. A host-only run with the x86 build of the prover needs no board.
+
 ## Gate 2, timing
 
     make -C fabricrot/firmware-timing    # stock and planted-leak images
@@ -47,7 +54,7 @@ Exit status 1 means a leak was flagged in the stock build, 2 means the gate is i
 
     python3 docs/make_figures.py <output folder>
 
-It reads the two gate result files and the raw timing lines and writes the three SVG figures. It uses only the Python
+It reads the gate result files, the live COSE result and the raw timing lines and writes the four SVG figures. It uses only the Python
 standard library.
 
 ## What you will not get
