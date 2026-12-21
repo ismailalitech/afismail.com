@@ -8,9 +8,9 @@ weight = 30
 
 | Next step | Why | Label today |
 |---|---|---|
-| A timing test inside the STM32 secure partition: a timing image in the secure slot, with the same pre-registration and planted branch | The core-level check from SRAM is done. The deployed image with flash wait states, the cache and TF-M's library copies is not | P |
+| A valid timing test inside the STM32 secure partition | The core-level check from SRAM is done. Option B ran in the deployed image and detected its planted leaks, but its clean runs were underpowered (27 to 60 cycles), so the gate is invalid. It needs a clean run with enough power | P |
 | Run the CI gates in a hosted pipeline on every change, and add the STM32 timing check to the timing gate | The five gates and the bundle exist and pass, but run by hand on one PC | P |
-| A signer inside the PolarFire fabric, on silicon | The signer is simulated on its RTL and builds next to the security platform with timing met (68.00 % of the 4LUT). Next: run the full prover on the RTL, then program the kit after a separate decision, with the rollback files restored and checked | D |
+| More on the PolarFire fabric signer | Done once on one board: 10 of 10 tokens accepted, 18 of 18 attacks rejected. Open: a second board or run, a side-channel and timing evaluation, a persistent register page, the BYPASS reset step, and the full prover on the RTL in simulation | P |
 | Produce COSE evidence from the RW612 and the Zynq UltraScale+ and run it through the same live check | Done for the STM32H573 and the fabric core. Open for these two, which answer the older format only | P |
 | Appraise through Veraison once the ML-DSA library change merges, with a custom profile | Turns the stock signature library into stock appraisal | P |
 | A real device-unique secret for the soft core | Removes the public development constant | D |
