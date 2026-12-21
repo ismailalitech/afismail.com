@@ -6,8 +6,8 @@ description = "A signer inside the PolarFire fabric, ported from the Nexys 4 sof
 weight = 30
 +++
 
-Evidence level: **S** for the host simulation (GHDL on the real RTL, the instruction set reference under emulation,
-the bridge host test). **V** for the Libero builds, which ran on a PC with no board. **D** for everything on silicon.
+Evidence level: **S** for the simulation of the boot ROM in GHDL on the real RTL. **V** for the prover under emulation
+and the bridge host test, which do not run the signer RTL, and for the Libero builds, which ran on a PC with no board. **D** for everything on silicon.
 Nothing was programmed and no programming file exists.
 
 ## Where it stands
@@ -80,14 +80,15 @@ What changed against the Nexys 4 design:
 
 ## Step 3: simulation on the host
 
-Label **S**. Nothing here ran on the PolarFire.
+Label **S** for the GHDL run on the real RTL. Label **V** for the runs under QEMU, on x86 and over a register model:
+they are host emulation and do not run the signer RTL. Nothing here ran on the PolarFire.
 
 | Run | Result |
 |---|---|
 | GHDL 6.1.0 on the real RTL (core, register block, ROM image, pipe). The testbench acts only through the APB pipe, as Linux would | 26 of 26 checks pass: the ROM measures the uploaded image, derives the key-derivation value, locks, and the secret then reads zero. Writes to the locked registers are ignored. A start without reset is refused. A changed image gives another measurement and value. A start in bypass mode gives zero values |
-| Instruction set reference: the prover's C code for RV32 under QEMU and for x86, fed by the ROM model | Both give the same key and the same deterministic token. The token verifies, a flipped signature bit is rejected, a one-byte image change gives another key |
-| COSE gate under QEMU (stock go-cose plus our claims logic) | 4 of 4 tokens accepted, 18 of 18 attacks rejected |
-| Linux bridge over a register model of the pipe, in front of the x86 prover | 4 of 4 tokens accepted, 18 of 18 attacks rejected. This tests the bridge code, not the hardware |
+| Instruction set reference (V): the prover's C code for RV32 under QEMU and for x86, fed by the ROM model | Both give the same key and the same deterministic token. The token verifies, a flipped signature bit is rejected, a one-byte image change gives another key |
+| COSE gate under QEMU (V, stock go-cose plus our claims logic) | 4 of 4 tokens accepted, 18 of 18 attacks rejected |
+| Linux bridge over a register model of the pipe, in front of the x86 prover (V) | 4 of 4 tokens accepted, 18 of 18 attacks rejected. This tests the bridge code, not the hardware |
 | Security platform testbenches, platform RTL unchanged | mailbox, monitor, firewall and system tests pass with 0 errors. Two crypto test sets show the same few failures on the untouched copy, so they predate the signer |
 
 The GHDL runs use a scaled clock value for the serial timing. The full prover image has not been reported running on
@@ -141,28 +142,28 @@ reaches the signer's memories.
 [![Zoom on the SmartDesign canvas: signer_0 with PCLK, PRESETN, an APB_TARGET port and an IRQ output, hsp_0 with four APB targets, an AXI4 initiator and three interrupt outputs, and FIC_0_PERIPHERALS_0](/attestgate/libero/libero-p2-smartdesign-zoom.png)](/attestgate/libero/libero-p2-smartdesign-zoom.png)
 
 The signer has one APB target port on the FIC_3 APB fabric, a clock, a reset and one interrupt. Nothing else
-connects to it.
+connects to it. Host build, not on the board.
 
 [![The Libero Design Hierarchy: hsp_fic0 expanded to the firewall, APB clock crossing, crypto, mailbox, monitor, pulse sync and test master, and signer_top expanded to the NEORV32 core complex, bus gateway, code and data memories, UART and boot ROM](/attestgate/libero/libero-p2-hierarchy.png)](/attestgate/libero/libero-p2-hierarchy.png)
 
-The design hierarchy with both blocks expanded.
+The design hierarchy with both blocks expanded. Host build, not on the board.
 
 [![The Libero compile report Resource Usage table after synthesis: 4LUT 61571 of 93516 (65.84 %), DFF 36605, uSRAM 89 of 876, LSRAM 131 of 308 (42.53 %), Math 22 of 292](/attestgate/libero/libero-p2-resource-usage.png)](/attestgate/libero/libero-p2-resource-usage.png)
 
 [![The place and route log: four minimum-delay repair iterations (487, 398, 20 and 0 violating paths) and the final Resource Usage table: 4LUT 63590 of 93516 (68.00 %), DFF 36606, Logic Element 66805 (71.44 %), 58 locked I/O](/attestgate/libero/libero-p2-pnr-log-resources.png)](/attestgate/libero/libero-p2-pnr-log-resources.png)
 
 Two different shots on purpose. The first table is the compile report after synthesis, before the minimum-delay
-repair. The second is the place and route log, where the repair adds about 2,000 4LUT, and gives the final 63,590.
+repair. The second is the place and route log, where the repair adds about 2,000 4LUT, and gives the final 63,590. Host build, not on the board.
 
 [![The SmartTime multi-corner maximum-delay summary, post-layout: worst slack 0.864 ns on the 125 MHz clock and 1.007 ns on the 50 MHz clock, both in slow_lv_ht](/attestgate/libero/libero-p2-timing-summary.png)](/attestgate/libero/libero-p2-timing-summary.png)
 
 [![The SmartTime multi-corner minimum-delay summary, post-layout: worst slack 0.001 ns on the 125 MHz clock in fast_hv_lt and 0.070 ns on the 50 MHz clock in slow_lv_lt](/attestgate/libero/libero-p2-timing-hold.png)](/attestgate/libero/libero-p2-timing-hold.png)
 
-Setup and hold summaries over three corners. Both met.
+Setup and hold summaries over three corners. Both met. Host build, not on the board.
 
 [![The Libero Design Flow panel with green check marks on Implement Design, Synthesize, Place and Route and Verify Timing, and no mark on the programming steps](/attestgate/libero/libero-p2-design-flow.png)](/attestgate/libero/libero-p2-design-flow.png)
 
-The flow stops after timing. The programming steps were not run.
+The flow stops after timing. The programming steps were not run. Host build, not on the board.
 
 ## Signing time
 
@@ -176,7 +177,7 @@ These limits hold for the built design and would still hold on the board:
 - **The secret is a constant in the bitstream.** No permanent security settings are used, by rule, so anyone with
   the programming file or a bitstream readback has it.
 - **JTAG and the programming file are outside the boundary.** With JTAG and SmartDebug the secret, the derived value
-  and the key can be read from the running fabric. Synthesis put the measurement registers in small RAM blocks that
+  and the key can be read from the running fabric. Synthesis put the measurement and derived-value registers in small RAM blocks that
   read as zero after a reset but keep the old values physically until the ROM writes them, which only such a reader
   could see. Anyone who can load a bitstream can clone the identity with the same
   constant.

@@ -106,10 +106,13 @@ name the enrolled key of a live device.
 | ML-DSA-65 key generation | 24.3 million | 0.25 s |
 | Signature, average of 5 | 83.5 million | 0.84 s |
 | Signature, minimum / maximum of 5 | 33.0 / 201.9 million | 0.33 / 2.0 s |
+| Signature, mean of the 1,593 signatures of gate 2 | about 150 million | about 1.5 s |
 | Verification | 23.7 million | 0.24 s |
 | SHA-256 of the 60.7 KB image | 11.75 million | 0.12 s |
 
-The spread of the signature is the rejection loop. The firmware image uses 60,736 bytes of the 128 KB instruction
+The spread of the signature is the rejection loop. Five signatures give a low average. The gate 2 mean follows
+from its cycle counts: 33.49 million cycles for one attempt and about 28.5 million for each further attempt, at a
+mean of 5.10 attempts. The firmware image uses 60,736 bytes of the 128 KB instruction
 memory and about 69 KB of the data memory, with 19.7 KB of stack used.
 
 ## Honest limits

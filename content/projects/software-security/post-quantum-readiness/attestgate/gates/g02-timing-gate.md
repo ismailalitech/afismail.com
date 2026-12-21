@@ -38,7 +38,8 @@ reported but not gated.
 
 ## Pre-registration
 
-The plan (classes, run list, statistics, rules) was written before any data and fixed by a checksum. The analysis
+The plan (classes, run list, statistics, rules) was written before any data and fixed by a checksum. The checksum was recorded
+locally, not deposited with a third party, so the date of the plan rests on the author's word. The analysis
 refuses to run if it changed. Classes: fixed against random message (M), fixed against random key (K), random against
 random (N, the A/A control) and fixed against random message with hedged signing (H), drawn per sample by an on-board
 generator. 400 signatures per run. A run is flagged if the largest |t| (uncropped and at five percentile crops)

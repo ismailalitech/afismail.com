@@ -8,7 +8,7 @@ weight = 10
 
 Evidence level: **L** for the live runs, **V** for the offline checks on the saved tokens. Every board ran the Aegis
 Prover SDK core from the earlier project. Only valid requests with fresh random 32-byte nonces were sent to the boards,
-at least one second apart. Nothing malformed or fuzzed was sent to any device: every attack below was run on the PC
+except one nonce sent twice on purpose to the RW612 and to the Zynq UltraScale+, at least one second apart. Nothing malformed or fuzzed was sent to any device: every attack below was run on the PC
 against saved real tokens.
 
 | Board | Where the key lives | Evidence format | Live result |
@@ -47,13 +47,16 @@ owner's checker has no replay cache and accepted the replay, as designed.
 
 Two further tests treated the attacker's key as the enrolled one, so that the outer signature is valid, and changed
 the nested measurement or the nested nonce. Only our check of the nested ES256 signature rejected them. The stock
-library and the owner's checker accepted both.
+library and the owner's checker accepted both. Because the nested key is public (see the limits below), these two
+tests show that our logic checks the nested token, not that it protects anything.
 
 ### Limits of the STM32 result
 
-- The ES256 key of the nested PSA token is pinned by us as a reference value. This project did not establish that key
-  as unique to the chip, so only the ML-DSA-65 key is treated as tying the evidence to this chip. The claims in the
-  nested token are values the secure world reports, not facts measured by the verifier.
+- The nested PSA token is signed with TF-M's published development attestation key, the same on every board, so
+  anyone can forge it. Its boot seed is a constant. Only the ML-DSA-65 signature ties the evidence to this chip. The
+  stock ES256 check and the two nested-token tests show that our logic parses and checks the nested token, not that it
+  is authentic. The earlier [Aegis page on the STM32](/projects/fpga-soc/microchip-polarfire-soc/aegis/attesting-an-endpoint/a04-attest-the-stm32/) gives the detail. The claims
+  in the nested token are values the secure world reports, not facts measured by the verifier.
 - The measurements are what TF-M's bootloader recorded. This run does not prove that the running code equals them.
 - Freshness rests on the nonce. Hedged signing was not checked on this board.
 - Of three STM32H573 boards on the bench, only this one could be used.
@@ -113,7 +116,8 @@ application in OP-TEE signs the quote. A Linux service passes requests over the 
   bit, a missing domain label, a stale token and a wrong key rejected.
 
 Limits: the format is the older quote, and the board does not answer `PQEAT`, so the stock COSE library does not apply.
-How the key is bound to the chip was not checked in this run. The result shows a stable key and measurements that
+How the key is bound to the chip was not checked in this run, and it did not exclude a development key that is
+the same on every chip. The result shows a stable key and measurements that
 match the card, not a hardware-protected key. No endorsement of the key was checked. Two bugs in the gate script were
 found in the first run and fixed before the second. They were in our script, not in the board.
 
