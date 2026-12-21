@@ -1,17 +1,19 @@
 +++
-title = "Reproduce"
+title = "How each result was produced"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "The commands for the host-only gate, the two timing gates, the live gates on the boards, the CI gates and the figures. No secret keys are needed."
+description = "The commands that produced each result: the host-only gate, the two timing gates, the live gates on the boards, the PolarFire simulation and build, the CI gates and the figures, with the tool versions. No secret keys are needed."
 weight = 10
 +++
 
-Paths are relative to the project folder, which is not published yet: the commands record how each result was produced.
+Paths are relative to the project folder. The folder and the evidence bundle are not published yet, so this page
+records how each result was produced. It is not yet something a reader can run.
 The host-only parts need no board. The soft-core parts load bitstreams into SRAM only and never write the flash.
 
 ## Gate 1, host only
 
-Needs Go 1.27, a checkout of the go-cose ML-DSA branch at the pinned commit, and Python with `cryptography` and `cbor2`.
+Needs Go 1.27, a checkout of the go-cose ML-DSA branch at commit b0d74ef (the branch
+has moved since, the results are tied to b0d74ef, which is vendored in the bundle), and Python with `cryptography` and `cbor2`.
 
     cd gates
     make gate            # builds, runs the 45 cases twice, writes gate-result.json and REPORT.md
@@ -21,7 +23,7 @@ Exit status 0 means every case was decided as expected and no attack was accepte
 ## Soft core: firmware and live gate
 
 Needs a RISC-V GCC (rv32, with the 32-bit multilib), the NEORV32 v1.13.9 tree, mldsa-native and mlkem-native v2.0.0,
-and an Nexys 4 with a bitstream built in Vivado on another machine.
+and a Nexys 4 with a bitstream built in Vivado on another machine.
 
     cd fabricrot/firmware
     make fw                              # image and its SHA-256 (the reference value for variants B and C)
@@ -41,12 +43,13 @@ Variant A bitstream loaded into SRAM, then the COSE build of the prover (the SDK
 and the 18 attacks, each checked by the stock go-cose and by our claims check. `./verify_saved.sh board` re-verifies the
 saved tokens offline. A host-only run with the x86 build of the prover needs no board.
 
-## STM32H573 and Zynq UltraScale+ live gates
+## STM32H573, RW612 and Zynq UltraScale+ live gates
 
     gates/live-stm32/run_board.sh        # STM32H573I-DK over the debug probe's serial port: 20 requests, then the 18 attacks
+    python3 gates/live-rw612/live_rw612.py     # FRDM-RW612 over the bench network: PQKEY and PQCHAL, then 17 cases
     python3 gates/live-zynqmp/live_zynqmp.py   # Zynq UltraScale+ over the bench network: PQKEY and PQCHAL, then 20 cases
 
-Both need the board with the Aegis images of the earlier project. Each script sends only valid requests and runs every
+Each needs the board with the Aegis images of the earlier project. Each script sends only valid requests and runs every
 attack on the PC against the saved tokens. The STM32 script also needs the image files to compute the reference
 measurements, and the Zynq script the boot image of the card.
 
@@ -70,10 +73,18 @@ board is reset at the end. Take a read-only flash backup first.
 
 `run_s2.sh --dry` runs the same pipeline on synthetic data without a board.
 
+## PolarFire signer, host only
+
+    hsp-work/signer/sim/run_sim.sh rom   # boot ROM scenario in GHDL on the real RTL, through the APB pipe: 26 checks
+    hsp-work/run/p2-build.sh             # full design with the signer in Libero SoC, about 54 minutes, no programming
+
+The runs of the prover under QEMU and on x86, and of the Linux bridge over a register model, are in
+`hsp-work/signer/fw` and `hsp-work/signer/linux`. Nothing here programs the board.
+
 ## CI gates, host only
 
     make -C ci all                       # the five gates and the evidence bundle. Exit 0 means all passed
-    make -C ci selftest                  # 42 tests: deleted inputs and planted bugs must turn gates red
+    make -C ci selftest                  # 48 tests: deleted inputs and planted bugs must turn gates red
 
 ## Figures
 
@@ -82,7 +93,24 @@ board is reset at the end. Take a read-only flash backup first.
 It reads the gate result files, the live COSE result and the raw timing lines and writes the four SVG figures. It uses only the Python
 standard library.
 
+## Versions
+
+| Tool | Version |
+|---|---|
+| Python, with cryptography, cbor2, numpy, scipy | 3.12, with 51.0.1, 6.3.0, 1.26.4, 1.11.4 (the CI gates) |
+| Go | 1.27.4 |
+| go-cose | ML-DSA branch of pull request 235 at commit b0d74ef |
+| RISC-V GCC (riscv64-unknown-elf, rv32 multilib) | 13.2.0 |
+| Arm GCC (arm-none-eabi) | 13.2.1 (13.2.rel1) |
+| QEMU user mode (qemu-riscv32) | 8.2.2 |
+| pyOCD | 0.47.0 |
+| openFPGALoader | 0.12.0 |
+| GHDL | 6.1.0 |
+| NEORV32, mldsa-native, mlkem-native | v1.13.9, v2.0.0, v2.0.0 |
+| Libero SoC | 2026.1 |
+| Vivado | built on another machine, version not recorded in the project folder |
+
 ## What you will not get
 
 The live runs of the RW612, the STM32H573 and the Zynq UltraScale+ need those boards with the Aegis images and are not
-repeatable without them. The RW612 and Zynq scripts need the board's address on the bench network. The key material of the vector packs is a public test seed. No real device key is part of any file here.
+repeatable without them. The RW612 and Zynq scripts need the board's address on the bench network. The key material of the vector packs is a public test seed. No private key of a real device is part of any file here.

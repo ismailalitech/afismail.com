@@ -9,7 +9,7 @@ weight = 20
 ## Limits
 
 - **Not independent in every sense.** The signature check is a stock library on an unmerged branch. The claims logic is
-  ours and decides 18 of the 45 attack cases. The owner's checker is the author's own.
+  ours and decides 18 of the 39 attacks in the 45 cases. The owner's checker is the author's own.
 - **No appraisal by Veraison.** It cannot verify ML-DSA until the library change lands, and a scheme would be needed.
 - **Encodings differ, partly.** The STM32H573 and the fabric root emit COSE evidence that the stock library and our
   claims check accept (12 of 12 and 10 of 10 live tokens, 18 of 18 attacks rejected on each). The RW612 and the Zynq
@@ -17,8 +17,10 @@ weight = 20
   tokens from synthetic packs.
 - **Claims are checked only by our own logic.** For the live COSE tokens 4 of 18 attacks on each board are rejected
   only there. No independent party validates the claims.
-- **The STM32 inner token is not tied to the chip by this project.** Its ES256 key is pinned by us as a reference
-  value and was not shown to be unique to the chip. Only the ML-DSA-65 key is treated as tying the evidence to the chip.
+- **Anyone can forge the STM32 inner token.** The nested PSA token is signed with TF-M's published development
+  attestation key, the same on every board, so anyone can forge it. Its boot seed is a constant. Only the ML-DSA-65
+  signature ties the evidence to this chip. The nested checks show that our logic parses and checks the token, not that
+  it is authentic. The earlier [Aegis page on the STM32](/projects/fpga-soc/microchip-polarfire-soc/aegis/attesting-an-endpoint/a04-attest-the-stm32/) gives the detail.
 - **The Zynq UltraScale+ key binding is not checked.** Its key is stable and its six boot measurements match the boot
   image, but how the key is bound to the chip was not tested in this project. It measures no programmable logic,
   kernel or root file system.
@@ -40,9 +42,11 @@ weight = 20
 - **One STM32 board of three.** Only one of the three STM32H573 boards on the bench could be used.
 - **The STM32 timing result is core-level only.** It ran from SRAM with TF-M halted. The deployed secure image, with
   flash wait states, the instruction cache and TF-M's library copies, was not timed. A planted table lookup was not
-  detected, as expected without a cache, and the A/A runs on the branch build were underpowered.
-- **The CI gates read stored evidence.** They run by hand on one PC, not in a hosted pipeline, and they do not show
-  that a board is secure today. The evidence bundle is not published.
+  detected, as expected from SRAM, which the instruction cache (on during the runs) does not cover, and the A/A runs on the branch build were underpowered.
+- **The CI gates read stored evidence.** They re-run the acceptance of the stored live tokens, the attack cases and the
+  soft-core timing result. They do not re-run the STM32 timing check, the 17 RW612 and 20 Zynq UltraScale+ offline
+  cases (the acceptance gate uses 4 of 4 stored quotes of each), the PolarFire work or anything live. They run by hand
+  on one PC, not in a hosted pipeline, and they do not show that a board is secure today. The evidence bundle is not published.
 - **Statements about other people's work** come from abstracts, papers or READMEs read on 20 December 2026 and may
   change.
 

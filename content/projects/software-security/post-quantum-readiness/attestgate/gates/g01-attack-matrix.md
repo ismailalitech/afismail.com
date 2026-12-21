@@ -12,11 +12,12 @@ Evidence level: **V**. Host only, no board. Re-run with `make gate` in the `gate
 
 | Layer | What | Who wrote it | What it checks |
 |---|---|---|---|
-| 1 | go-cose, ML-DSA branch of pull request 235, pinned to one commit, Go 1.27.4 | Stock library, not merged upstream | COSE_Sign1 structure, the algorithm from the protected header, key and algorithm match, the ML-DSA-65 signature. Nothing about claims. |
+| 1 | go-cose, ML-DSA branch of pull request 235, pinned to commit b0d74ef, Go 1.27.4 | Stock library, not merged upstream | COSE_Sign1 structure, the algorithm from the protected header, key and algorithm match, the ML-DSA-65 signature. Nothing about claims. |
 | 2 | Claims logic | Ours | Algorithm policy (-49 only), type, key id equals the key thumbprint, profile, nonce equals the expected challenge, instance binding, expiry, measurements and versions against reference values, replay cache |
 | 3 | The earlier Aegis evidence checker, unmodified | The author | Cross-check only, not part of the decision |
 
-A token is accepted only if layers 1 and 2 both accept.
+A token is accepted only if layers 1 and 2 both accept. The branch has moved since: on 21 December its head was
+a475a9d. The results are tied to b0d74ef, which is vendored in the evidence bundle.
 
 ## Result
 
@@ -48,7 +49,8 @@ none accepted.
 | Nexys 4 soft core, variant A | 10 of 10 | 18 of 18 |
 
 On the STM32 two more cases changed the nested token under a key treated as enrolled. Only our check of the nested
-signature rejected them. The two boards in the older quote format were checked with their own sets: 17 of 17 cases on
+signature rejected them. The nested key is TF-M's public development key, so these two cases test our parsing, not a
+protection. The two boards in the older quote format were checked with their own sets: 17 of 17 cases on
 the RW612 and 20 of 20 on the Zynq UltraScale+. All of this is separate from the 45 cases above, which use synthetic
 packs. See [the live roots](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r01-the-live-roots/)
 and [the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).

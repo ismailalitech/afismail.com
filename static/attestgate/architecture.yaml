@@ -7,7 +7,7 @@
 schema: 1
 baseline:
   date: "2026-12-21"
-  state: Four boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573 and the fabric root emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run everything from stored evidence. The PolarFire signer is simulated and built on a PC but not on the board, and no timing test ran inside the STM32 secure partition
+  state: Four boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573 and the fabric root emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run the acceptance, attack and soft-core timing results from stored evidence. The PolarFire signer is simulated and built on a PC but not on the board, and no timing test ran inside the STM32 secure partition
 
 status_kinds:
   board:
@@ -49,7 +49,7 @@ nodes:
     kind: prover
     summary: An STM32H573 discovery board running the Aegis TF-M images of the earlier project. The ML-DSA-65 key is derived in the chip, and the board answers PQEAT with a 4048-byte COSE_Sign1 EAT that nests the TF-M PSA token signed with ES256.
     status: [board]
-    status_note: The ES256 key of the nested PSA token is a reference value we pin and was not shown to be unique to the chip, so only the ML-DSA-65 key is treated as tying the evidence to the chip. The measurements are the bootloader's record. Freshness rests on the nonce. A core-level timing check from SRAM passed. A test inside its secure partition is not done.
+    status_note: The nested PSA token is signed with TF-M's published development attestation key, the same on every board, so anyone can forge it. Its boot seed is a constant. Only the ML-DSA-65 signature ties the evidence to the chip. The nested checks show that our logic parses and checks the token, not that it is authentic. The measurements are the bootloader's record. Freshness rests on the nonce. A core-level timing check from SRAM passed. A test inside its secure partition is not done.
     facts: {genuine_tokens: "12 of 12, and 2 of 2 after a reset", attacks: "18 of 18 rejected, 4 only by our claims logic", nested_token_attacks: "2 of 2 rejected only by our nested checks", measurements: "2 of 2 equal to the image files", token_time: "0.84 to 1.13 s"}
     learn: [roots-of-trust/r01-the-live-roots]
   - id: zynq
@@ -138,10 +138,10 @@ nodes:
   - id: gocose
     title: Stock go-cose (ML-DSA branch)
     label: go-cose
-    sub: pinned commit, Go 1.27
+    sub: commit b0d74ef, Go 1.27
     kind: verify
     parent: host
-    summary: The Veraison COSE library on the open pull-request branch that adds ML-DSA, pinned to one commit. It checks the COSE_Sign1 structure, takes the algorithm from the protected header and verifies the signature. It checks nothing about claims. The pull request is a draft and not merged. It accepted 12 of 12 live COSE tokens from the STM32 and 10 of 10 from the fabric root and, alone, rejects 14 of the 18 live attacks on each.
+    summary: The Veraison COSE library on the open pull-request branch that adds ML-DSA, pinned to commit b0d74ef. The branch has moved since and the results are tied to that commit. It checks the COSE_Sign1 structure, takes the algorithm from the protected header and verifies the signature. It checks nothing about claims. The pull request is a draft and not merged. It accepted 12 of 12 live COSE tokens from the STM32 and 10 of 10 from the fabric root and, alone, rejects 14 of the 18 live attacks on each.
     status: [formal, board]
     learn: [gates/g03-verifier-notes]
   - id: owner
@@ -192,12 +192,12 @@ nodes:
   - id: sb
     title: CI gates and evidence bundle
     label: CI gates
-    sub: 5 of 5 pass, 42 self tests
+    sub: 5 of 5 pass, 48 self tests
     kind: gate
-    summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 42 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
+    summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 48 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
     status: [formal]
-    status_note: The gates read stored evidence and do not show that a board is secure today. They run by hand on one PC, not in a hosted pipeline. The bundle is not published. The STM32 timing check is not in the timing gate yet.
-    facts: {gates: "5 of 5 pass", attack_cases: "129 rejected, 14 controls accepted", weakened_verifier: "accepts 117 of 129", self_tests: "42 of 42"}
+    status_note: The gates read stored evidence and do not show that a board is secure today. They run by hand on one PC, not in a hosted pipeline. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
+    facts: {gates: "5 of 5 pass", attack_cases: "129 rejected, 14 controls accepted", weakened_verifier: "accepts 117 of 129", self_tests: "48 of 48"}
     learn: [gates/g05-ci-gates]
   - id: tvla
     title: STM32H573 core-level timing check
@@ -206,7 +206,7 @@ nodes:
     kind: gate
     summary: The gate 2 method on the Cortex-M33 of the STM32H573. The endpoint's ML-DSA-65 signing code runs from secure SRAM with TF-M halted, 13 pre-registered runs of 1000 signatures. The gate is valid, the stock build passes and a planted branch is flagged in both runs.
     status: [board]
-    status_note: Core-level only. The deployed secure image with flash wait states, the cache and TF-M's library copies was not timed. A planted table lookup was not detected, as expected from SRAM without a cache. The two A/A runs on the branch build were underpowered.
+    status_note: Core-level only. The deployed secure image with flash wait states, the cache and TF-M's library copies was not timed. A planted table lookup was not detected, as expected from SRAM, which the instruction cache does not cover. The two A/A runs on the branch build were underpowered.
     facts: {stock_max_t: "1.34", planted_branch: "t 22.2 and 24.0", stock_fin_s: "3,395,267 to 3,395,269 cycles"}
     learn: [gates/g04-stm32-timing-check]
   - id: pf
@@ -229,7 +229,7 @@ edges:
   - {id: b-live, from: varB, to: live, kind: apb, label: "same protocol, not run", detail: "No live run of this variant is recorded.", status: [pending]}
   - {id: c-live, from: varC, to: live, kind: apb, label: "same protocol over the board UART", detail: "Live gate: 4 tokens, 6 requests, key stable, signatures for the same nonce differ because signing is hedged with the on-chip random source.", status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust]}
   - {id: vec-go, from: vec, to: gocose, kind: axi4, label: "evidence.cbor into the stock library", detail: "The unchanged token is decoded and its ML-DSA-65 signature verified. Wrong keys, truncated files, a downgraded algorithm and a removed algorithm fail here.", status: [formal], learn: [gates/g03-verifier-notes]}
-  - {id: go-claims, from: gocose, to: claims, kind: internal, label: "decoded token and signature verdict", detail: "A token is accepted only if the library and the claims logic both accept.", status: [formal], learn: [gates/g01-attack-matrix]}
+  - {id: go-claims, from: gocose, to: claims, kind: internal, label: "decoded token and signature verdict", detail: "A token is accepted only if the library and the claims logic both accept.", status: [formal, board], learn: [gates/g01-attack-matrix]}
   - {id: claims-g1, from: claims, to: g1, kind: internal, label: "verdict and the layer that decided", detail: "Each case records which layer rejected it. 21 are rejected by the signature layer, 18 by our claims logic.", status: [formal], learn: [gates/g01-attack-matrix]}
   - {id: owner-g1, from: owner, to: g1, kind: internal, label: "second opinion on every case", detail: "The owner's checker agrees with the expectation in all 45 cases. It accepts replays and re-signed claim changes by design, because it does not know reference values.", status: [formal], learn: [gates/g03-verifier-notes]}
   - {id: c-g2, from: varC, to: g2, kind: event, label: "cycle counts, one line per signature", detail: "Timing firmware is uploaded to RAM through the stock bootloader. A line carries the class, the attempt count and the cycle counts of the parts. Every 25th signature is verified on the board.", status: [board], learn: [gates/g02-timing-gate]}
@@ -282,9 +282,9 @@ walks:
     title: One live COSE token from the STM32
     steps:
       - {edge: stm-cose, status: [board], learn: [roots-of-trust/r01-the-live-roots], say: "The verifier sends PQEAT with a fresh random 32-byte nonce over the board's serial console. TF-M signs a COSE_Sign1 EAT with ML-DSA-65 that nests its own PSA token."}
-      - {node: gocose, status: [board], learn: [gates/g03-verifier-notes], say: "Stock go-cose checks the ML-DSA-65 signature and the structure, and the ES256 signature of the nested token under a reference key that we pin. 12 of 12 fresh tokens pass, and 2 of 2 after a reset."}
+      - {node: gocose, status: [board], learn: [gates/g03-verifier-notes], say: "Stock go-cose checks the ML-DSA-65 signature and the structure, and the ES256 signature of the nested token under a reference key that we pin. That key is TF-M's published development key, so this check shows parsing, not authenticity. 12 of 12 fresh tokens pass, and 2 of 2 after a reset."}
       - {node: claims, status: [board], learn: [roots-of-trust/r01-the-live-roots], say: "Our claims logic checks the nonce, the key binding, the profile, the replay cache and the two measurements against the image files. Of 18 attacks on the saved tokens, 4 with a valid signature are rejected only here."}
-      - {node: stm32, status: [board], learn: [roots-of-trust/r01-the-live-roots], say: "Limit: the key of the nested PSA token was not shown to be unique to the chip, so only the ML-DSA-65 key is treated as tying the evidence to this chip. The measurements are the bootloader's record."}
+      - {node: stm32, status: [board], learn: [roots-of-trust/r01-the-live-roots], say: "Limit: the nested PSA token is signed with TF-M's published development key, the same on every board, so anyone can forge it. Only the ML-DSA-65 signature ties the evidence to this chip. The measurements are the bootloader's record."}
   - id: zynq
     title: A live quote from the Zynq UltraScale+
     steps:
@@ -326,16 +326,16 @@ walks:
       - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "A pilot of 200 signatures sets the trace count. Then the plan is frozen by checksum: 13 runs of 1000 signatures, stock, planted branch, loop leak and table builds, in a shuffled order."}
       - {edge: stm-tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "The harness runs the endpoint's signing code from secure SRAM with TF-M halted. The core's cycle counter counts in the Secure state. Nothing is written to the flash and the board is reset at the end."}
       - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "Gate valid, stock pass: the gated part stays within one or two cycles, largest t 1.34. The planted branch is flagged with t 22.2 and 24.0, in both halves of each run."}
-      - {node: tvla, status: [undecided], learn: [gates/g04-stm32-timing-check], say: "Limits: core-level only, not the deployed image inside the TF-M partition. The table lookup plant was not detected, as expected without a cache. The A/A runs on the branch build were underpowered."}
+      - {node: tvla, status: [undecided], learn: [gates/g04-stm32-timing-check], say: "Limits: core-level only, not the deployed image inside the TF-M partition. The table lookup plant was not detected, as expected from SRAM, which the instruction cache does not cover. The A/A runs on the branch build were underpowered."}
   - id: ci
     title: The CI gates
     steps:
       - {node: sb, status: [formal], learn: [gates/g05-ci-gates], say: "Integrity: 192 files match the manifest and its pinned root. Acceptance: stock go-cose and our claims logic accept 12 of 12 STM32 and 10 of 10 soft-core tokens, and the older quotes pass 4 of 4 each."}
       - {edge: sb-g1, status: [formal], learn: [gates/g05-ci-gates], say: "129 attack cases are rejected and 14 controls accepted. With one check switched off at a time, 117 of the attacks are accepted, so each rejection is tied to a check."}
       - {edge: sb-g2, status: [formal], learn: [gates/g05-ci-gates], say: "The pre-registered timing result of the soft core is recomputed from the raw cycle counts."}
-      - {node: sb, status: [formal], learn: [gates/g05-ci-gates, roots-of-trust/r02-fabric-root-of-trust], say: "The leak gate scans the bundle. Its first run found the FPGA's device identifier inside the signed soft-core tokens. The tokens were made again without it on the board, and all five gates passed with no exception. 42 of 42 self tests show that each gate can fail."}
+      - {node: sb, status: [formal], learn: [gates/g05-ci-gates, roots-of-trust/r02-fabric-root-of-trust], say: "The leak gate scans the bundle. Its first run found the FPGA's device identifier inside the signed soft-core tokens. The tokens were made again without it on the board, and all five gates passed with no exception. 48 of 48 self tests show that each gate can fail."}
   - id: planned
-    title: What is not built
+    title: What is not on silicon or not done
     steps:
       - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "A signer inside the PolarFire fabric would make the PolarFire SoC a hardware root. Today it is a gateway with a software key and signs no evidence here. The signer is simulated and builds into the full design with timing met, but it is not on the board."}
       - {node: tvla, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The timing test inside the STM32 secure partition, with a timing image in the secure slot, is not done. Only the core-level check from SRAM ran."}

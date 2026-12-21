@@ -25,7 +25,8 @@ and the public parts are recorded but not gated.
 ## Pre-registration
 
 A pilot of 200 signatures, excluded from the results, set the trace count: the gated `fin_s` had a spread of 0.21
-cycles. Then the plan was frozen by checksum before any real data: 13 runs of 1000 signatures, 13,000 in total, in a
+cycles. Then the plan was frozen by checksum before any real data. The checksum was recorded
+locally, not deposited with a third party, so the date of the plan rests on the author's word. The plan: 13 runs of 1000 signatures, 13,000 in total, in a
 shuffled order, classes drawn per sample by an on-board generator. The first 8 records of each run are dropped. The
 flag rule is the one from gate 2 (largest |t| above 4.5, or a Kolmogorov-Smirnov or Mann-Whitney p below 1e-5), and
 a leak must show in the full run and in both halves of it. A run without a flag that cannot see an 8-cycle shift is
@@ -64,8 +65,8 @@ build varies by about 32 cycles from signature to signature. Its `fin_s` spread 
 about 8.3 cycles, just above the 8-cycle target. They did not flag, which is what the validity rule asks of them, but
 they are weaker controls than on the soft core.
 
-**The planted table lookup was not detected.** It is one load from a 256-word table indexed by a secret byte. From
-SRAM without a cache, a load takes the same time for every address, so no timing difference was expected here. It was
+**The planted table lookup was not detected.** It is one load from a 256-word table indexed by a secret byte. The
+instruction cache was on but does not cover SRAM, and from SRAM a load takes the same time for every address, so no timing difference was expected here. It was
 run for information only. It does not show that table lookups are safe in the deployed image, which runs from flash
 with the instruction cache on.
 
