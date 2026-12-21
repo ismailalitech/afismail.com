@@ -192,9 +192,9 @@ nodes:
   - id: sb
     title: CI gates and evidence bundle
     label: CI gates
-    sub: 5 of 5 pass, 48 self tests
+    sub: 5 of 5 pass, 55 self tests
     kind: gate
-    summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 48 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
+    summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 55 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
     status: [formal]
     status_note: The gates read stored evidence and do not show that a board is secure today. A workflow and a Docker build pass the gates in a local container, but the workflow has not run on a hosted service. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
     facts: {gates: "5 of 5 pass", attack_cases: "155 rejected, 16 controls accepted", weakened_verifier: "accepts 141 of 155", self_tests: "55 of 55"}
