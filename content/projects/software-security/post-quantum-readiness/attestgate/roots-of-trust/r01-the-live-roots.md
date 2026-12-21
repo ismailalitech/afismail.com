@@ -2,7 +2,7 @@
 title = "The live roots of trust"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "Four boards signed ML-DSA-65 evidence live: an STM32H573 with COSE evidence checked by a stock library, an RW612 and a Zynq UltraScale+ in the older quote format, and the FPGA soft core. What each run showed and where the trust stops."
+description = "Five roots signed ML-DSA-65 evidence live: an STM32H573 with COSE evidence checked by a stock library, an RW612 and a Zynq UltraScale+ in the older quote format, the Nexys 4 soft core and the PolarFire fabric signer (one board, one run, on its own page). What each run showed and where the trust stops."
 weight = 10
 +++
 

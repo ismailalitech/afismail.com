@@ -84,7 +84,7 @@ The runs of the prover under QEMU and on x86, and of the Linux bridge over a reg
 ## CI gates, host only
 
     make -C ci all                       # the five gates and the evidence bundle. Exit 0 means all passed
-    make -C ci selftest                  # 48 tests: deleted inputs and planted bugs must turn gates red
+    make -C ci selftest                  # 55 tests: deleted inputs and planted bugs must turn gates red
 
 ## Figures
 

@@ -197,7 +197,7 @@ nodes:
     summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 48 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
     status: [formal]
     status_note: The gates read stored evidence and do not show that a board is secure today. They run by hand on one PC, not in a hosted pipeline. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
-    facts: {gates: "5 of 5 pass", attack_cases: "129 rejected, 14 controls accepted", weakened_verifier: "accepts 117 of 129", self_tests: "48 of 48"}
+    facts: {gates: "5 of 5 pass", attack_cases: "155 rejected, 16 controls accepted", weakened_verifier: "accepts 141 of 155", self_tests: "55 of 55"}
     learn: [gates/g05-ci-gates]
   - id: tvla
     title: STM32H573 core-level timing check
@@ -233,7 +233,7 @@ edges:
   - {id: claims-g1, from: claims, to: g1, kind: internal, label: "verdict and the layer that decided", detail: "Each case records which layer rejected it. 21 are rejected by the signature layer, 18 by our claims logic.", status: [formal], learn: [gates/g01-attack-matrix]}
   - {id: owner-g1, from: owner, to: g1, kind: internal, label: "second opinion on every case", detail: "The owner's checker agrees with the expectation in all 45 cases. It accepts replays and re-signed claim changes by design, because it does not know reference values.", status: [formal], learn: [gates/g03-verifier-notes]}
   - {id: c-g2, from: varC, to: g2, kind: event, label: "cycle counts, one line per signature", detail: "Timing firmware is uploaded to RAM through the stock bootloader. A line carries the class, the attempt count and the cycle counts of the parts. Every 25th signature is verified on the board.", status: [board], learn: [gates/g02-timing-gate]}
-  - {id: sb-g1, from: sb, to: g1, kind: internal, label: "attack cases re-run from stored tokens", detail: "129 attack cases rejected and 14 controls accepted. Each rejected attack runs again against a verifier with one check switched off and must then be accepted.", status: [formal], learn: [gates/g05-ci-gates]}
+  - {id: sb-g1, from: sb, to: g1, kind: internal, label: "attack cases re-run from stored tokens", detail: "155 attack cases rejected and 16 controls accepted. Each rejected attack runs again against a verifier with one check switched off and must then be accepted.", status: [formal], learn: [gates/g05-ci-gates]}
   - {id: sb-g2, from: sb, to: g2, kind: internal, label: "timing gate recomputed from raw cycle counts", detail: "The frozen thresholds are applied again. Leak data in the stock slot turns it red.", status: [formal], learn: [gates/g05-ci-gates]}
   - {id: stm-tvla, from: stm32, to: tvla, kind: event, label: "cycle counts from secure SRAM", detail: "A harness loaded over the debug port into secure SRAM, TF-M halted, flash not written, reset at the end. Test-seed keys only.", status: [board], learn: [gates/g04-stm32-timing-check]}
   - {id: go-ver, from: gocose, to: ver, kind: rpmsg, label: "planned appraisal", detail: "Needs the ML-DSA pull request merged and a custom scheme or profile. Not done.", status: [pending], learn: [gates/g03-verifier-notes]}
@@ -330,10 +330,10 @@ walks:
   - id: ci
     title: The CI gates
     steps:
-      - {node: sb, status: [formal], learn: [gates/g05-ci-gates], say: "Integrity: 192 files match the manifest and its pinned root. Acceptance: stock go-cose and our claims logic accept 12 of 12 STM32 and 10 of 10 soft-core tokens, and the older quotes pass 4 of 4 each."}
-      - {edge: sb-g1, status: [formal], learn: [gates/g05-ci-gates], say: "129 attack cases are rejected and 14 controls accepted. With one check switched off at a time, 117 of the attacks are accepted, so each rejection is tied to a check."}
+      - {node: sb, status: [formal], learn: [gates/g05-ci-gates], say: "Integrity: 215 files match the manifest and its pinned root. Acceptance: stock go-cose and our claims logic accept 12 of 12 STM32, 10 of 10 soft-core and 10 of 10 PolarFire tokens (one board, one run), and the older quotes pass 4 of 4 each."}
+      - {edge: sb-g1, status: [formal], learn: [gates/g05-ci-gates], say: "155 attack cases are rejected and 16 controls accepted. With one check switched off at a time, 141 of the attacks are accepted, so each rejection is tied to a check."}
       - {edge: sb-g2, status: [formal], learn: [gates/g05-ci-gates], say: "The pre-registered timing result of the soft core is recomputed from the raw cycle counts."}
-      - {node: sb, status: [formal], learn: [gates/g05-ci-gates, roots-of-trust/r02-fabric-root-of-trust], say: "The leak gate scans the bundle. Its first run found the FPGA's device identifier inside the signed soft-core tokens. The tokens were made again without it on the board, and all five gates passed with no exception. 48 of 48 self tests show that each gate can fail."}
+      - {node: sb, status: [formal], learn: [gates/g05-ci-gates, roots-of-trust/r02-fabric-root-of-trust], say: "The leak gate scans the bundle. Its first run found the FPGA's device identifier inside the signed soft-core tokens. The tokens were made again without it on the board, and all five gates passed with no exception. 55 of 55 self tests show that each gate can fail."}
   - id: planned
     title: What is not on silicon or not done
     steps:
