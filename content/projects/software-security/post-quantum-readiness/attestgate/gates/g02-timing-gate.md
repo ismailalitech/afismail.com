@@ -87,8 +87,8 @@ It cannot say:
 
 - Anything about power or electromagnetic leakage, other cores, caches or flash wait states, the RW612, an STM32
   target, other compiler flags or another bitstream (a slow shifter would add data-dependent latency). The same method
-  ran later as a [core-level check on the STM32H573](/projects/software-security/post-quantum-readiness/attestgate/gates/g04-stm32-timing-check/). A test inside the
-  STM32 secure partition is not done.
+  ran later as a [core-level check on the STM32H573](/projects/software-security/post-quantum-readiness/attestgate/gates/g04-stm32-timing-check/). A later in-partition
+  check (option B2) is described on that page, with its limits.
 - That the by-design variable parts are harmless. The split relies on the declassification points in mldsa-native, which
   the gate takes as correct.
 - That rejected attempts are constant. They are not gated.
