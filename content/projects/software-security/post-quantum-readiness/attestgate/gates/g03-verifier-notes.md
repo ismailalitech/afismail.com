@@ -13,7 +13,8 @@ Evidence level: **V**. Notes from 20 December 2026, host only, with the live res
 - COSE identifiers from RFC 9964: ML-DSA-44 is -48, ML-DSA-65 is -49, ML-DSA-87 is -50. The key type for a public key
   is AKP (7).
 - go-cose pull request 235 ("add support for RFC 9964") is a draft, stacked on a pull request that moves to Go 1.27,
-  and uses the Go 1.27 standard library ML-DSA. It is not merged, so the result is pinned to one commit. Verification
+  and uses the Go 1.27 standard library ML-DSA. It is not merged, so the results are pinned to commit b0d74ef. The branch has
+  moved since, and the results are tied to b0d74ef. Verification
   is pure ML-DSA with an empty context, which matches the Aegis tokens.
 - With that branch an unchanged Aegis evidence token (tagged COSE_Sign1, algorithm -49, key id, type header) decoded and
   verified: the library reads the algorithm from the protected header, builds a verifier from the key and verifies.
@@ -23,12 +24,13 @@ Evidence level: **V**. Notes from 20 December 2026, host only, with the live res
 
 ## On the live tokens
 
-Label **L**. The same stock library, with the same pinned commit and an empty context, accepted 12 of 12 COSE_Sign1
+Label **L**. The same stock library, with the same commit b0d74ef and an empty context, accepted 12 of 12 COSE_Sign1
 tokens from the STM32H573 (and 2 more after a reset) and 10 of 10 from the fabric root of trust on the Nexys 4. On each
 board it rejected 14 of 18 attacks on its own (signature and structure level). The other four, which have a valid
 signature, were rejected only by our claims logic: a re-sign with the attacker's own key and key id, the algorithm in
 the unprotected header, a stale nonce and a replay. For the STM32 the same library also checked the ES256 signature of
-the nested PSA token, under a reference key that we pin. Details and limits are on
+the nested PSA token, under a reference key that we pin. That key is TF-M's published development key, so anyone can
+forge the nested token (see [the limits](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/)). Details and limits are on
 [the live roots](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r01-the-live-roots/) and
 [the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).
 
@@ -62,11 +64,13 @@ What happened next, all public on the same day:
 - The author of pull request 235 updated the branch and said the review points were incorporated. The re-run at commit
   7923d55 showed that the generic `crypto.Signer` path now works and that the Aegis vectors and the negative cases
   (wrong key, changed signature, changed payload and header, swapped algorithm) pass. The FIPS point was deferred by
-  the author.
+  the author. The branch head later moved to a475a9d, which this project has not re-tested.
 - The author asked for the vectors in the library's own conformance format. They were sent as
   [go-cose pull request 238](https://github.com/veraison/go-cose/pull/238): three verify-only ML-DSA-65 vectors with
   public keys only and three negative vectors (wrong key, a flipped signature bit, a flipped payload bit), with no
-  library code change. It is open, and its sign-off check passes. The author of 235 wrote that they would likely
+  library code change. It was approved in review and is not merged. Its sign-off check passes. The author of 235 wrote that they would likely
   cherry-pick it into his pull request.
+- Tests for the error paths of the signer, the verifier and the AKP keys were sent as
+  [go-cose pull request 239](https://github.com/veraison/go-cose/pull/239). It is open.
 
-Neither pull request is merged. Whether the tests end up in the library is up to the maintainers.
+None of the three pull requests is merged. Whether the tests end up in the library is up to the maintainers.

@@ -15,7 +15,7 @@ AttestGate combines: live ML-DSA evidence from four boards with different roots 
 them), a verifier that uses a library the author did
 not write for the signature check, a fixed list of attacks that the verifier must reject, and a pre-registered,
 on-board timing test of the signing code with a planted leak and A/A controls, run on a soft core and on a Cortex-M33,
-and gates that re-run all of it from stored evidence and are shown to fail. The combination, measured on the
+and gates that re-run the acceptance, attack and soft-core timing results from stored evidence and are shown to fail. The combination, measured on the
 author's boards, is what this project offers. No single element is new.
 
 ## What is not new
@@ -27,7 +27,7 @@ author's boards, is what this project offers. No single element is new.
 | Attack matrices for post-quantum attestation | Two recent papers on PLC attestation (arXiv 2612.06716) and checkpointed attestation (arXiv 2611.07476) test replay, rollback, downgrade and malformed input. |
 | ML-DSA in COSE and EAT | RFC 9964 defines ML-DSA for COSE. WolfCOSE (wolfSSL) implements ML-DSA COSE with EAT and PSA token handling in C. |
 | ML-DSA in a root of trust | Caliptra 2.x signs its DICE certificates with ML-DSA-87 in silicon. Its ML-DSA hardware has a published power-analysis attack (ePrint 2025/009). |
-| ML-DSA in the Veraison toolchain | The go-cose pull request 235 adds it and is still a draft. Veraison cannot verify ML-DSA until it merges. This project uses the branch, posted a review with tests on it and sent its vectors as a separate pull request (238, open). It does not claim authorship of pull request 235. |
+| ML-DSA in the Veraison toolchain | The go-cose pull request 235 adds it and is still a draft. Veraison cannot verify ML-DSA until it merges. This project uses the branch, posted a review with tests on it and sent its vectors as a separate pull request (238, approved, not merged) and tests of the error paths as another (239, open). It does not claim authorship of pull request 235. |
 | The token format and the prover | The earlier [Aegis project](/projects/fpga-soc/microchip-polarfire-soc/aegis/) published ML-DSA-65 evidence as EAT in COSE_Sign1, the Prover SDK, a verifier and a red-team harness. The same SDK core runs here. Its own checker is the author's code, so it is a cross-check and not an independent verifier. |
 
 ## What this project does not claim

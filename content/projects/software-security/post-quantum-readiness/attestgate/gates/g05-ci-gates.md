@@ -2,7 +2,7 @@
 title = "CI gates and the evidence bundle"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "Five gates that re-run from stored evidence on a PC with one command: integrity, acceptance, attacks, timing and leak. All five pass, 42 of 42 self tests show that each can fail, and the run is packed into an evidence bundle with a tested recipe."
+description = "Five gates that re-run from stored evidence on a PC with one command: integrity, acceptance, attacks, timing and leak. All five pass, 48 of 48 self tests show that each can fail, and the run is packed into an evidence bundle with a tested recipe."
 weight = 40
 +++
 
@@ -15,20 +15,25 @@ One command runs five gates over the stored evidence and prints a table. The exi
 fails. The same run copies the evidence, the tools, the pre-registration and a checksum list into a dated bundle, and
 the leak gate scans that bundle before it may be shared. The bundle itself is not published on this site.
 
+What is re-run from stored evidence: the acceptance of the stored live tokens, the attack cases built from them and
+from the synthetic packs, and the pre-registered timing result of the soft core. What is not re-run: the STM32 timing
+check, the 17 RW612 and 20 Zynq UltraScale+ offline cases of the live runs (the acceptance gate uses 4 of 4 stored
+quotes of each), the PolarFire work and anything live on a board.
+
 ## The five gates
 
 | Gate | Result | What it proves | What it does not prove |
 |---|---|---|---|
-| integrity | PASS, 192 files | Every evidence, tool and test file has the SHA-256 in the manifest, and the manifest matches its pinned root. You are looking at the same bytes the gates looked at | That the bytes came from the boards |
-| acceptance | PASS | Stock go-cose at a pinned commit and our claims logic accept the stored COSE tokens: STM32H573 12 of 12, soft core 10 of 10. The older RW612 and Zynq UltraScale+ quotes, 4 of 4 each, pass the ML-DSA-65 signature check and our claims logic | That the claims logic is complete, or that anyone else has reviewed it |
-| attacks | PASS | 129 attack cases rejected and 14 positive controls accepted. Classes: replay 14, stale 7, forgery 6, downgrade 5, rollback 3, truncation 14, modified claims 30, flipped signature bits 15, wrong domain label 4 | That the list of attacks is complete. Attacks that need a valid signature are signed with test keys. Rollback is only meaningful on the synthetic vectors, because the live tokens carry no version floor |
+| integrity | PASS, 192 files | Every evidence, tool and test file has the SHA-256 in the manifest, and the manifest matches its pinned root. The bundle is internally consistent with its manifest | That the bytes came from the boards. That they are the bytes the gates looked at, unless the manifest root or the bundle checksum is compared with a copy from another channel. Neither is published yet |
+| acceptance | PASS | Stock go-cose at commit b0d74ef and our claims logic accept the stored COSE tokens: STM32H573 12 of 12, soft core 10 of 10. The older RW612 and Zynq UltraScale+ quotes, 4 of 4 each, pass the ML-DSA-65 signature check and our claims logic | That the claims logic is complete, or that anyone else has reviewed it |
+| attacks | PASS | 129 attack cases rejected and 14 positive controls accepted. Among them: replay 14, stale 7, forgery 6, downgrade 5, rollback 3, truncation 14, modified claims 30, flipped signature bits 15, wrong domain label 4. The other 31 (wrong key, algorithm none, trailing bytes, expiry and similar) are in no listed class | That the list of attacks is complete. Attacks that need a valid signature are signed with test keys. Rollback is only meaningful on the synthetic vectors, because the live tokens carry no version floor |
 | timing | PASS | The pre-registered gate 2 result is recomputed from the raw cycle counts of the soft core with the frozen thresholds. The planted leak must be flagged and the stock build must stay clean | Anything beyond one in-order core without caches. The STM32 timing check is not in this gate yet |
-| leak | PASS, 198 files, 0 hits | The bundle holds no private keys, serial numbers, network addresses, home paths or other private identifiers from a list of 17 patterns plus a deny-list | Anything it has no pattern for |
+| leak | PASS, 200 files, 0 hits | The bundle holds no private keys, serial numbers, network addresses, home paths or other private identifiers from a list of 19 patterns plus a local deny-list. It also scans its own two source files, except the block that defines its patterns | Anything it has no pattern for. The local deny-list is not shipped in the bundle, because it would list what it hides |
 
 ## Each gate is shown to fail
 
 A gate that cannot fail proves nothing. The self tests delete an input or plant a bug and check that the right gate
-turns red: **42 of 42 pass**. Two of them in detail:
+turns red: **48 of 48 pass**. Two of them in detail:
 
 - **Attacks.** Every rejected attack is run again against a deliberately weakened verifier, with one check switched
   off at a time. 117 of the 129 attacks are then accepted, which shows that the check that was switched off is the one
@@ -44,6 +49,11 @@ board with the same gate: 10 of 10 accepted and 18 of 18 attacks rejected (see
 [the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/)).
 After that all five gates passed, with no exception added to the leak gate. The old tokens are kept privately and are
 not in the bundle.
+
+A later audit found what the gate had missed: local folder paths written with a tilde, a temporary folder whose name
+held the user name, and the gate's own two source files, which it skipped. Two patterns were added, the gate now scans
+its own files except the block that defines its patterns, and the bundle copies carry `<project>` in place of the local
+folder. The frozen pre-registration is among them. The bundle lists the checksum of the original and of its copy.
 
 ## Rebuilding it
 

@@ -18,7 +18,7 @@ This page is the same content as text.
 | Zynq UltraScale+ prover | Trenz TE0807 with the Aegis trusted application under OP-TEE. Six measured boot components | L |
 | Nexys 4 soft root of trust | NEORV32 RISC-V core in the XC7A100T fabric running the same SDK core, variants A, B, C, variant A also emits COSE evidence | A and C: L, B: P |
 | Live verifier | Script that asks a board for quotes and checks them with OpenSSL ML-DSA-65 and its own claims checks | L |
-| Stock go-cose | Veraison COSE library, ML-DSA branch, pinned commit, signature and structure only | V, L for the live STM32 and fabric tokens |
+| Stock go-cose | Veraison COSE library, ML-DSA branch at commit b0d74ef, signature and structure only | V, L for the live STM32 and fabric tokens |
 | Claims logic | Our code: algorithm, type, key id, profile, nonce, binding, expiry, measurements, versions, nested token, replay cache | V, L on live tokens |
 | Owner's checker | Earlier Aegis evidence checker, run unmodified as a cross-check | V |
 | Synthetic vector packs | Three packs of COSE_Sign1 evidence with a public test seed | V |
