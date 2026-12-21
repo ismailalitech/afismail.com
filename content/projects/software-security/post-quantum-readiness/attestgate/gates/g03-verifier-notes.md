@@ -21,11 +21,19 @@ Evidence level: **V**. Notes from 20 December 2026; host only.
 - Veraison's `ear` library, with the branch substituted, verified the signature of an Aegis attestation result and
   parsed on until the expiry check, where it stopped because the vector was stale.
 
+## On the live fabric tokens
+
+Label **L**. The same stock library, with the same pinned commit and an empty context, accepted 10 of 10 COSE_Sign1
+tokens produced by the fabric root of trust on the Nexys 4. It rejected 14 of 18 live attacks on its own (signature
+and structure level). The other four, which have a valid signature, were rejected only by our claims logic: a re-sign
+with the attacker's own key and key id, the algorithm in the unprotected header, a stale nonce and a replay. Details
+and limits are on [the fabric root page](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).
+
 ## What the claims logic adds
 
 Everything that a valid signature does not guarantee: which algorithm is allowed, that the key id is the thumbprint of
 the key, that the profile is the expected one, that the nonce is the challenge, the binding between instance id and
-key, expiry, measurements and versions against reference values, and replay. Gate 1 shows 18 cases where this is the
+key, expiry, measurements and versions against reference values, and replay. Gate 1 shows 18 cases, and the live fabric run 4, where this is the
 only layer that rejects. It is our own code, so it is the part that most needs review.
 
 ## What is not done

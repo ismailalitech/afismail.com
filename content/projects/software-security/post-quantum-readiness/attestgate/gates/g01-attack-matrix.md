@@ -36,6 +36,13 @@ The 15 cases per pack are: genuine, replay_duplicate, resign_control, neg_sig_bi
 claim_measurement_orig_sig, claim_measurement_resigned, wrong_key, alg_downgrade_es256, alg_none, stale_nonce,
 replay_new_challenge, expired_exp, rollback_version. The packs are `pq-eat`, `rw612-tfm-eat` and a third one.
 
+## The same split on live tokens
+
+Label **L**. The fabric root of trust emitted real COSE tokens, and an 18-attack set was run against them with the same
+two layers: 14 rejected by the stock library alone, 4 only by our claims logic, none accepted (10 genuine tokens
+accepted). This is separate from the 45 cases above, which use synthetic packs. See
+[the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).
+
 ## Caveats
 
 - The packs are synthetic golden vectors. The re-signing attacks use the golden device seed, which is public. This

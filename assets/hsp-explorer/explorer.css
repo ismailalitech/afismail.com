@@ -7,7 +7,7 @@
   --n-hart:#d9e8f5;--n-hart-b:#2f6f9f;--n-mss:#e4e9f3;--n-mss-b:#5470a0;--n-fabric:#e2f0e6;--n-fabric-b:#2f7a4b;--n-memory:#f1ece0;--n-memory-b:#8a7440;--n-test:#fcfbf8;--n-test-b:#6a6f6c;
   --n-group:#fcfbf8;--n-group-b:#8b887f;
   --c-apb:#4b6a8f;--c-axi4:#1d43b5;--c-internal:#55565a;--c-event:#c2410c;--c-rpmsg:#7b4fa0;--c-bypass:#b3261e;
-  --s-board:#1f6f43;--s-formal:#1d43b5;--s-sim:#5a5a55;--s-undecided:#8a5a00;--s-notsat:#b3261e;
+  --s-board:#1f6f43;--s-formal:#1d43b5;--s-sim:#5a5a55;--s-undecided:#8a5a00;--s-notsat:#b3261e;--s-pending:#9c2f78;
   --font-body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -16,7 +16,7 @@
   --n-hart:#1f3a52;--n-hart-b:#6aa8d6;--n-mss:#222c40;--n-mss-b:#8da6d4;--n-fabric:#1c3626;--n-fabric-b:#6cbf88;--n-memory:#33301f;--n-memory-b:#c0a95f;--n-test:#1c1d21;--n-test-b:#8a928e;
   --n-group:#1c1d21;--n-group-b:#76777c;
   --c-apb:#8fb0d8;--c-axi4:#7fb0ee;--c-internal:#b4b3ad;--c-event:#fb923c;--c-rpmsg:#c1a0e4;--c-bypass:#ff8a80;
-  --s-board:#7fd3a2;--s-formal:#9cb3ff;--s-sim:#a5a49e;--s-undecided:#e0b84f;--s-notsat:#ff8a80;
+  --s-board:#7fd3a2;--s-formal:#9cb3ff;--s-sim:#a5a49e;--s-undecided:#e0b84f;--s-notsat:#ff8a80;--s-pending:#f19bd6;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#16171a;--surface:#1c1d21;--sunken:#26282d;--ink:#eceae5;--muted:#a5a49e;--rule:#303238;--rule-strong:#76777c;
@@ -24,7 +24,7 @@
   --n-hart:#1f3a52;--n-hart-b:#6aa8d6;--n-mss:#222c40;--n-mss-b:#8da6d4;--n-fabric:#1c3626;--n-fabric-b:#6cbf88;--n-memory:#33301f;--n-memory-b:#c0a95f;--n-test:#1c1d21;--n-test-b:#8a928e;
   --n-group:#1c1d21;--n-group-b:#76777c;
   --c-apb:#8fb0d8;--c-axi4:#7fb0ee;--c-internal:#b4b3ad;--c-event:#fb923c;--c-rpmsg:#c1a0e4;--c-bypass:#ff8a80;
-  --s-board:#7fd3a2;--s-formal:#9cb3ff;--s-sim:#a5a49e;--s-undecided:#e0b84f;--s-notsat:#ff8a80;
+  --s-board:#7fd3a2;--s-formal:#9cb3ff;--s-sim:#a5a49e;--s-undecided:#e0b84f;--s-pending:#f19bd6;--s-notsat:#ff8a80;
   color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);
@@ -134,7 +134,7 @@ footer{margin-top:18px;color:var(--muted);font-size:.85rem}
 
 /* status labels: a letter, a colour and the words, never colour alone */
 .st{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;line-height:1.3;border:1px solid currentColor;border-radius:4px;padding:1px 6px;margin:0 6px 4px 0;font-weight:600;background:var(--surface)}
-.st-board{color:var(--s-board)}.st-formal{color:var(--s-formal)}.st-sim{color:var(--s-sim)}.st-undecided{color:var(--s-undecided)}.st-notsat{color:var(--s-notsat)}
+.st-board{color:var(--s-board)}.st-formal{color:var(--s-formal)}.st-sim{color:var(--s-sim)}.st-undecided{color:var(--s-undecided)}.st-notsat{color:var(--s-notsat)}.st-pending{color:var(--s-pending)}
 .sts{display:flex;flex-wrap:wrap;margin:0 0 6px}
 .st-note{color:var(--muted);font-size:.9rem}
 .st-list{margin:6px 0 0;padding:0;list-style:none}
@@ -142,5 +142,5 @@ footer{margin-top:18px;color:var(--muted);font-size:.85rem}
 .stm{pointer-events:none}
 .stm rect{stroke-width:1.2;fill:var(--surface);stroke:currentColor}
 .stm text{font-size:10.5px;font-weight:700;fill:currentColor!important}
-.stm.st-board{color:var(--s-board)}.stm.st-formal{color:var(--s-formal)}.stm.st-sim{color:var(--s-sim)}.stm.st-undecided{color:var(--s-undecided)}.stm.st-notsat{color:var(--s-notsat)}
+.stm.st-board{color:var(--s-board)}.stm.st-formal{color:var(--s-formal)}.stm.st-sim{color:var(--s-sim)}.stm.st-undecided{color:var(--s-undecided)}.stm.st-notsat{color:var(--s-notsat)}.stm.st-pending{color:var(--s-pending)}.st-pending{color:var(--s-pending)}
 .as-text .st-line{display:block;font-size:.875rem;color:var(--muted);margin-top:2px}

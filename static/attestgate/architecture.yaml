@@ -7,7 +7,7 @@
 schema: 1
 baseline:
   date: "2026-12-21"
-  state: Two live roots of trust, two gates passed; the verifier is a stock signature library plus our own claims logic; PolarFire, STM32 and CI wiring are not done
+  state: Two live roots of trust, two gates passed; the fabric root also emits live COSE evidence checked by a stock signature library plus our own claims logic; the RW612 still answers the legacy format; PolarFire, STM32 and CI wiring are not done
 
 status_kinds:
   board:
@@ -64,10 +64,10 @@ nodes:
     sub: boot ROM measures the image
     kind: rot
     parent: nexys
-    summary: A custom boot ROM hashes the uploaded image, derives the key from that measurement and locks the secret registers before it jumps to the application. A one-byte change of the image gives another measurement and another key. This is the variant that carries the measured-boot claim.
+    summary: A custom boot ROM hashes the uploaded image, derives the key from that measurement and locks the secret registers before it jumps to the application. A one-byte change of the image gives another measurement and another key. This is the variant that carries the measured-boot claim, and the one that emits COSE_Sign1 evidence with the same SDK encoder as the other Aegis builds.
     status: [board]
-    status_note: The secret is a development constant in the bitstream. Anyone with the bitstream, a flash dump or JTAG can compute the key of any image. Every measured start needs a CPU reset.
-    facts: {bitstream: "50 MHz build", live_gate: "all checks pass", one_byte_change: "another key"}
+    status_note: The secret is a development constant in the bitstream. Anyone with the bitstream, a flash dump or JTAG can compute the key of any image. Every measured start needs a CPU reset. The COSE claims are checked by our own logic; no independent party validates them.
+    facts: {bitstream: "50 MHz build", live_gate: "all checks pass", one_byte_change: "another measurement and another key", live_cose_tokens: "10 of 10 accepted", live_cose_attacks: "18 of 18 rejected", cose_signing_time: "1.4 to 11.4 s at 50 MHz"}
     learn: [roots-of-trust/r02-fabric-root-of-trust]
   - id: varB
     title: Variant B, register block, stock bootloader
@@ -102,7 +102,7 @@ nodes:
     sub: signature + claims, own code
     kind: verify
     parent: host
-    summary: The script that asks a real board for quotes and checks them with an ML-DSA-65 implementation that is not the device's. It checks the challenge, replay, the measurement, the profile and the key. It is the same code for both live roots.
+    summary: The script that asks a real board for quotes and checks them with an ML-DSA-65 implementation that is not the device's. It checks the challenge, replay, the measurement, the profile and the key. It is the same code for both live roots in the legacy format; for the fabric COSE tokens the signature goes through stock go-cose and the claims through our logic.
     status: [board]
     status_note: The replay, stale and challenge checks are our verifier logic, not device behaviour.
     learn: [roots-of-trust/r01-the-two-live-roots]
@@ -112,7 +112,7 @@ nodes:
     sub: nonce, ueid, versions, exp
     kind: verify
     parent: host
-    summary: "Our own code checks what a signature cannot: the algorithm policy, token type, key identifier, profile, nonce, instance binding, expiry, measurements and versions against reference values, and a replay cache. Gate 1 shows 18 attacks that carry a valid signature and are caught only here."
+    summary: "Our own code checks what a signature cannot: the algorithm policy, token type, key identifier, profile, nonce, instance binding, expiry, measurements and versions against reference values, and a replay cache. Gate 1 shows 18 attacks that carry a valid signature and are caught only here. On the live fabric COSE tokens, 4 of the 18 attacks are rejected only by this logic."
     status: [formal]
     learn: [gates/g01-attack-matrix, gates/g03-verifier-notes]
   - id: gocose
@@ -121,8 +121,8 @@ nodes:
     sub: pinned commit, Go 1.27
     kind: verify
     parent: host
-    summary: The Veraison COSE library on the open pull-request branch that adds ML-DSA, pinned to one commit. It checks the COSE_Sign1 structure, takes the algorithm from the protected header and verifies the signature. It checks nothing about claims. The pull request is a draft and not merged.
-    status: [formal]
+    summary: The Veraison COSE library on the open pull-request branch that adds ML-DSA, pinned to one commit. It checks the COSE_Sign1 structure, takes the algorithm from the protected header and verifies the signature. It checks nothing about claims. The pull request is a draft and not merged. It accepted 10 of 10 live COSE tokens from the fabric root and, alone, rejects 14 of the 18 live attacks.
+    status: [formal, board]
     learn: [gates/g03-verifier-notes]
   - id: owner
     title: Owner's evidence checker (cross-check)
@@ -197,6 +197,7 @@ nodes:
 edges:
   - {id: rw-live, from: rw612, to: live, kind: apb, label: "PQKEY and PQCHAL over a network bridge", detail: "Six valid requests with fresh random 32-byte nonces, one second apart. One nonce was used twice on purpose. Nothing malformed was sent to the device.", status: [board], learn: [roots-of-trust/r01-the-two-live-roots]}
   - {id: a-live, from: varA, to: live, kind: apb, label: "same protocol over the board UART", detail: "A serial-to-network bridge makes the Nexys 4 look like the RW612 to the verifier. The reference measurement is the one the boot ROM printed.", status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust]}
+  - {id: a-cose, from: varA, to: gocose, kind: apb, label: "live COSE_Sign1 EAT (PQEAT) into the stock library", detail: "10 of 10 fresh tokens from the board are accepted by stock go-cose plus our claims check. Of 18 attacks, 14 are rejected by the stock library alone and 4 only by our claims logic: a re-sign with the attacker's own key and key id, the algorithm in the unprotected header, a stale nonce and a replay.", status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust, gates/g03-verifier-notes]}
   - {id: b-live, from: varB, to: live, kind: apb, label: "same protocol, not run", detail: "No live run of this variant is recorded.", status: [pending]}
   - {id: c-live, from: varC, to: live, kind: apb, label: "same protocol over the board UART", detail: "Live gate: 4 tokens, 6 requests, key stable, signatures for the same nonce differ because signing is hedged with the on-chip random source.", status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust]}
   - {id: vec-go, from: vec, to: gocose, kind: axi4, label: "evidence.cbor into the stock library", detail: "The unchanged token is decoded and its ML-DSA-65 signature verified. Wrong keys, truncated files, a downgraded algorithm and a removed algorithm fail here.", status: [formal], learn: [gates/g03-verifier-notes]}
@@ -236,6 +237,7 @@ views:
     edges:
       rw-live: {via: [[290, 72]]}
       a-live: {via: [[300, 225], [300, 100]]}
+      a-cose: {via: [[290, 225], [290, 180]]}
       b-live: {via: [[310, 287], [310, 108]]}
       c-live: {via: [[320, 359], [320, 116]]}
       c-g2: {via: [[760, 395], [760, 240]]}
@@ -255,8 +257,9 @@ walks:
     title: Measured boot on the Nexys 4
     steps:
       - {node: varA, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "After a CPU reset the boot ROM receives the application image, hashes it, derives the key material from the secret constant and that hash, writes both to the register block and locks it. The application never reads the secret."}
-      - {edge: a-live, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "The prover answers the same protocol as the RW612. The live gate passes with the measurement the ROM printed as the reference: 6 requests, 4 tokens, the key stays stable and signatures for one nonce differ."}
+      - {edge: a-live, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "The prover answers the same line protocol as the RW612. The live gate passes with the measurement the ROM printed as the reference: 6 requests, 4 tokens, the key stays stable and signatures for one nonce differ."}
       - {node: varA, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "One byte of the image is changed (a version string). The ROM reports another measurement and the prover derives another key, so a quote from the modified image cannot match the enrolled key."}
+      - {edge: a-cose, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust, gates/g03-verifier-notes], say: "The same board answers PQEAT with a COSE_Sign1 EAT (algorithm -49, 3634 bytes) made by the Aegis SDK encoder. 10 of 10 fresh tokens are accepted by stock go-cose plus our claims check. 18 of 18 attacks are rejected: 14 by the stock library alone, 4 only by our claims logic. No independent party validates the claims."}
       - {node: varA, status: [undecided], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "Limit: the secret is a development constant in the bitstream. Someone with the bitstream, a flash dump or JTAG can compute the key of any image. A modified bitstream is not detected. This is measured boot, not a protected key."}
   - id: matrix
     title: A token through gate 1

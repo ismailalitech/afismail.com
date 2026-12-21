@@ -8,7 +8,7 @@ weight = 30
 
 | Next step | Why | Label today |
 |---|---|---|
-| Produce COSE evidence from both live roots and run it through gate 1 | Closes the encoding gap between the live runs and the matrix | P |
+| Produce COSE evidence from the RW612 and run it through the same live check | Done for the fabric core (10 of 10 tokens, 18 of 18 attacks); open for the RW612, which answers the legacy format only | P |
 | Appraise through Veraison once the ML-DSA library change merges, with a custom profile | Turns the stock signature library into stock appraisal | P |
 | Wire both gates into a release pipeline with the negative controls (SecureBench) | The gates run by hand today | P |
 | A signer inside the PolarFire fabric | A second hardware-bound root instead of a software key | D |
