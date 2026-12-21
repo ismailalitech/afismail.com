@@ -13,7 +13,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 |---|---|---|
 | STM32H573 live COSE evidence (stock go-cose, stock ES256 on the nested token, our claims check) | 12 of 12 tokens accepted, 2 of 2 after a reset. 0.84 to 1.13 s per token | L |
 | STM32H573 live COSE attacks | 18 of 18 rejected: 14 by the stock library alone, 4 only by our claims logic | L |
-| STM32H573 nested-token attacks under a key treated as enrolled | 2 of 2 rejected, only by our nested checks | L |
+| STM32H573 nested-token attacks under a key treated as enrolled | 2 of 2 rejected, only by our nested checks. The nested key is TF-M's public development key, so anyone can forge the nested token. This shows our parsing, not a protection | L |
 | STM32H573 measurements against the image files | 2 of 2 match, also after a reset | L |
 | STM32H573 key | stable across requests and a reset. Same as recorded before a full flash erase | L |
 | Zynq UltraScale+ live quote verified by OpenSSL ML-DSA-65 | all quotes. Stable key. Hedged signatures differ | L |
@@ -29,7 +29,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | Soft core, variant A live COSE evidence (stock go-cose plus our claims check), tokens made again without the FPGA device identifier | 10 of 10 tokens accepted. Sign 1.4 to 17.6 s at 50 MHz | L |
 | Soft core, variant A key with the new image | same key on a reload, another key for a one-byte change | L |
 | Soft core live COSE attacks | 18 of 18 rejected: 14 by the stock library alone, 4 only by our claims logic | L |
-| Soft core, ML-DSA-65 on the board (variant C, 100 MHz) | key generation 0.25 s. Signature average 0.84 s (0.33 to 2.0 s in 5). Verification 0.24 s | L |
+| Soft core, ML-DSA-65 on the board (variant C, 100 MHz) | key generation 0.25 s. Signature average of 5: 0.84 s (0.33 to 2.0 s). The 1,593 signatures of gate 2 give a mean of about 1.5 s. Verification 0.24 s | L |
 | Prover on the PC and under RISC-V emulation | 18 of 18 cases each, same key on both | V |
 | Gate 1 attack matrix | 45 of 45 as expected. 0 accepted attacks | V |
 | Of those, rejected only by our claims logic | 18 (valid signature, bad claims) | V |
@@ -41,15 +41,15 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | STM32H573 core-level timing check (13 runs of 1000 signatures, SRAM, TF-M halted) | gate valid, stock pass. Stock max abs t 1.34 | L |
 | STM32H573 planted branch | flagged 2 of 2 (t 22.2 and 24.0), in both halves | L |
 | STM32H573 A/A controls | 2 of 2 pass on the stock build. 2 on the branch build underpowered, not flagged | L |
-| STM32H573 planted table lookup (information only) | not detected (max abs t 2.57). No difference expected from SRAM without a cache | L |
+| STM32H573 planted table lookup (information only) | not detected (max abs t 2.57). No difference expected from SRAM, which the instruction cache (on during the runs) does not cover | L |
 | CI gates from stored evidence | 5 of 5 pass: integrity, acceptance, attacks, timing, leak | V |
-| CI attack cases | 129 rejected, 14 controls accepted. 117 of 129 accepted by a deliberately weakened verifier | V |
-| CI self tests | 42 of 42 (a deleted input or a planted bug turns the right gate red) | V |
+| CI attack cases | 129 rejected, 14 controls accepted. 98 fall in nine named classes, 31 in none. 117 of 129 accepted by a deliberately weakened verifier | V |
+| CI self tests | 48 of 48 (a deleted input or a planted bug turns the right gate red) | V |
 | PolarFire full design, Libero SoC 2026.1 on the PC | 52,345 of 93,516 4LUT (55.97 %), timing met in all corners, 54 min | V |
-| PolarFire security platform alone | 26,702 4LUT (28.55 %), timing met | V |
+| PolarFire security platform alone | 26,702 4LUT (28.55 %), timing met. The two bus clocks were treated as unrelated, so it is optimistic on the one crossing between them | V |
 | PolarFire signer boot ROM in GHDL on the real RTL, through the APB pipe | 26 of 26 checks | S |
-| PolarFire signer prover code under QEMU (RV32) and x86, COSE gate | same key and token on both. 4 of 4 tokens, 18 of 18 attacks rejected | S |
-| PolarFire signer Linux bridge over a register model | 4 of 4 tokens, 18 of 18 attacks rejected | S |
+| PolarFire signer prover code under QEMU (RV32) and x86, COSE gate. Host emulation, not the signer RTL | same key and token on both. 4 of 4 tokens, 18 of 18 attacks rejected | V |
+| PolarFire signer Linux bridge over a register model. Host emulation, not the signer RTL | 4 of 4 tokens, 18 of 18 attacks rejected | V |
 | PolarFire signer alone, Libero build | 11,108 4LUT (11.88 %), 102 LSRAM, timing met at 50 MHz | V |
 | PolarFire signer next to the security platform, Libero build | 63,590 of 93,516 4LUT (68.00 %), 131 of 308 LSRAM, timing met in all corners. Hold +0.001 ns at 125 MHz, thin | V |
 | PolarFire netlist boundary check | no net of the signer's CPU, memories, boot ROM or secret register block leaves the block | V |
@@ -57,8 +57,9 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | Veraison services appraisal | not done | P |
 | COSE evidence from the RW612 and the Zynq UltraScale+ | not done. They answer the older line protocol only | P |
 | Independent validation of the claims | none. Our own logic only | P |
-| Review and tests for go-cose pull request 235 | posted as a public comment. Re-tested on the updated branch: the generic signer path works | V |
-| Conformance vectors for go-cose | sent as pull request 238: 3 verify-only and 3 negative vectors. Open, not merged | V |
+| Review and tests for go-cose pull request 235 | posted as a public comment. Re-tested on the updated branch at 7923d55: the generic signer path works. The branch head has moved to a475a9d since, not re-tested. Results are tied to b0d74ef | V |
+| Conformance vectors for go-cose | sent as pull request 238: 3 verify-only and 3 negative vectors. Approved in review, not merged | V |
+| Error-path tests for go-cose | sent as pull request 239. Open, not merged | V |
 | PolarFire signer on the board | not programmed. The PolarFire SoC signs nothing here | D |
 | Timing test in the STM32 secure partition (deployed image) | not done | P |
 | Variant B live run | none | P |
