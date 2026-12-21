@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" width="760" height="230" role="img" aria-labelledby="t d">
+<title id="t">Live COSE attacks on the fabric root: which layer rejected them</title>
+<desc id="d">One bar of 18 attacks: 14 rejected by the stock go-cose signature check, 4 rejected only by our claims logic, 0 accepted. 10 of 10 genuine tokens were accepted.</desc>
+<rect width="760" height="230" fill="#f6f4ef"/>
+<text x="40" y="26" font-size="15" text-anchor="start" fill="#1b1c1f" font-weight="bold" font-family="DejaVu Sans, Verdana, sans-serif">Live COSE, Nexys 4 variant A: 18 attacks, 0 accepted</text>
+<text x="40" y="46" font-size="11" text-anchor="start" fill="#5b5d63" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">10 of 10 genuine tokens accepted. No independent party validates the claims.</text>
+<rect x="40" y="70" width="528.9" height="34" fill="#2f6f9f"/>
+<rect x="568.9" y="70" width="151.1" height="34" fill="#b5651d"/>
+<text x="304.44444444444446" y="92" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold" font-family="DejaVu Sans, Verdana, sans-serif">14 rejected by stock go-cose</text>
+<text x="644.4444444444445" y="92" font-size="12" text-anchor="middle" fill="#ffffff" font-weight="bold" font-family="DejaVu Sans, Verdana, sans-serif">4 claims only</text>
+<text x="40" y="134" font-size="11" text-anchor="start" fill="#1b1c1f" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">Claims logic only: attacker_resigned_attacker_key, alg_in_unprotected, stale_nonce, replay_same_token</text>
+<text x="40" y="152" font-size="11" text-anchor="start" fill="#5b5d63" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">A valid signature on a bad claim or a replay passes the stock library; only our own checks catch it.</text>
+<text x="40" y="190" font-size="11" text-anchor="start" fill="#5b5d63" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">Blue: stock go-cose (signature and structure). Orange: our claims logic.</text>
+</svg>
