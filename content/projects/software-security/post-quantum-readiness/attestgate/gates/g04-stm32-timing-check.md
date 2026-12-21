@@ -2,12 +2,12 @@
 title = "Timing check on the STM32H573 core"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "The gate 2 method on a Cortex-M33: 13 pre-registered runs of 1000 ML-DSA-65 signatures in the Secure state. The gate is valid, the stock build passes and the planted branch is flagged. It is a core-level check, not a test inside the TF-M partition."
+description = "The gate 2 method on a Cortex-M33: 13 pre-registered runs of 1000 ML-DSA-65 signatures in the Secure state. The gate is valid, the stock build passes and the planted branch is flagged. It is a core-level check. A second attempt inside the TF-M secure partition (option B) detected its planted leaks but was underpowered, so that gate is invalid."
 weight = 25
 +++
 
 Evidence level: **L**, measured on the STM32H573I-DK on 21 December 2026. Label: **core-level timing check**. The code
-ran from secure SRAM with TF-M halted, so this is not a measurement inside the TF-M partition.
+ran from secure SRAM with TF-M halted, so this is not a measurement inside the TF-M partition. Option B, described at the end of this page, tried that and did not give a valid gate.
 
 ## What ran
 
@@ -78,9 +78,24 @@ random keys and hedged signing, and that the same instrument flags a planted bra
 
 It does not show:
 
-- Anything about the deployed secure image. That image runs from flash, with wait states, the instruction cache and
-  TF-M's own library copies. A timing image in the secure slot (the in-partition test) was not run.
+- Anything valid about the deployed secure image. That image runs from flash, with wait states, the instruction cache and
+  TF-M's own library copies. The in-partition test (option B, below) ran but its gate is invalid.
 - Anything about power or electromagnetic leakage.
 - That the public parts are harmless. They are not judged, as in gate 2.
 - Hedged signing with the true random source. The hedged run used generator bytes.
 - Constant time in general. A pass is evidence at these classes and sample sizes, not a proof.
+
+## Option B: the same campaign inside the secure partition
+
+Label **L**, 21 December 2026. Gate **invalid**. The label of this page stays **core-level timing check**.
+
+Option B ran the same timing campaign inside the real secure partition image. It used a purpose-built timing image of
+the deployed TF-M secure image. The stock image ran 14,000 records. One deliberately leaky `branch` image ran 8,000
+records.
+
+- The planted leaks, the branch and the mask-dependent paths, were detected with very large t values.
+- The clean stock runs and the A/A runs came out underpowered. The smallest difference they could detect was 27 to 60
+  cycles, far above the 8-cycle target of the core-level check.
+- By the validity rule above, the gate is therefore invalid. No clean in-partition null result is claimed, and nothing
+  here says the deployed image is constant time.
+- The secure slot was restored byte for byte from a backup afterwards, and the live gate passed 10 of 10 again.

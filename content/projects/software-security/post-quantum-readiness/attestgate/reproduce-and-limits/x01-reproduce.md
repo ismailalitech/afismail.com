@@ -73,13 +73,13 @@ board is reset at the end. Take a read-only flash backup first.
 
 `run_s2.sh --dry` runs the same pipeline on synthetic data without a board.
 
-## PolarFire signer, host only
+## PolarFire signer, host side
 
     hsp-work/signer/sim/run_sim.sh rom   # boot ROM scenario in GHDL on the real RTL, through the APB pipe: 26 checks
     hsp-work/run/p2-build.sh             # full design with the signer in Libero SoC, about 54 minutes, no programming
 
 The runs of the prover under QEMU and on x86, and of the Linux bridge over a register model, are in
-`hsp-work/signer/fw` and `hsp-work/signer/linux`. Nothing here programs the board.
+`hsp-work/signer/fw` and `hsp-work/signer/linux`. Nothing here programs the board. The board run of 21 December 2026 used Libero SoC 2026.1 and a FlashPro5 for the fabric and the live gate of the other roots. Its steps are not scripted here.
 
 ## CI gates, host only
 
