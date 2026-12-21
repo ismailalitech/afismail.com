@@ -24,7 +24,7 @@ This page is the same content as text.
 | Synthetic vector packs | Three packs of COSE_Sign1 evidence with a public test seed | V |
 | Gate 1 | The 45-case attack matrix | V |
 | Gate 2 | The timing gate on the soft core | L |
-| STM32 timing check | The gate 2 method on the Cortex-M33, from SRAM with TF-M halted | L, core level |
+| STM32 timing checks | The gate 2 method on the Cortex-M33, first from SRAM with TF-M halted (core level), then inside the secure partition with the instruction cache invalidated before each measured window (option B2) | L |
 | CI gates and evidence bundle | Five gates re-run from stored evidence with one command, with self tests | V |
 | Veraison services | Appraisal | P |
 | PolarFire SoC Linux gateway | Gateway of the earlier Aegis project with a software key. Signs no evidence here | not a root |

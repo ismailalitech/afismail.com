@@ -43,9 +43,9 @@ weight = 20
   classes are coarse and the planted leak is synthetic.
 - **No power or electromagnetic test.** A timing gate says nothing about them.
 - **One STM32 board of three.** Only one of the three STM32H573 boards on the bench could be used.
-- **The STM32 timing result is core-level only.** It ran from SRAM with TF-M halted. A second run (option B) put the
+- **The STM32 timing results have narrow scope.** The first ran from SRAM with TF-M halted. A second run (option B) put the
   timing campaign inside the deployed secure image. Its planted leaks were detected, but its clean runs were
-  underpowered, so that gate is invalid and no clean in-partition result is claimed. A planted table lookup was not
+  underpowered, so that gate was invalid. A third run (option B2, pre-registered) invalidated the instruction cache before each measured window and gave a valid gate with a stock pass. It says nothing about cache-state timing channels across calls, because each window starts from an invalidated cache. It covers the ML-DSA signing secret-dependent windows on one board, one build and fixed seeds. It is not a full side-channel evaluation. In the SRAM run a planted table lookup was not
   detected, as expected from SRAM, which the instruction cache (on during the runs) does not cover, and the A/A runs on the branch build were underpowered.
 - **The CI gates read stored evidence.** They re-run the acceptance of the stored live tokens, the attack cases and the
   soft-core timing result. They do not re-run the STM32 timing check, the 17 RW612 and 20 Zynq UltraScale+ offline
@@ -61,6 +61,5 @@ weight = 20
 - A protected or tamper-resistant key, secure boot, or equivalence to a silicon root of trust.
 - That a stock verifier appraises the evidence, or authorship of the go-cose pull request.
 - Anything beyond one board for the PolarFire fabric signer, or a side-channel or timing result for it.
-- A clean timing result for TF-M's secure partition, the deployed STM32 image or any other Cortex-M. The option B
-  gate was invalid.
+- A timing result for any other Cortex-M, or a result for the deployed STM32 image that holds across cache states. Option B was invalid, and option B2 starts every measured window from an invalidated instruction cache.
 - Any result of the earlier Aegis project as an AttestGate result.
