@@ -49,7 +49,7 @@ weight = 20
   detected, as expected from SRAM, which the instruction cache (on during the runs) does not cover, and the A/A runs on the branch build were underpowered.
 - **The CI gates read stored evidence.** They re-run the acceptance of the stored live tokens, the attack cases and the
   soft-core timing result. They do not re-run the STM32 timing check, the 17 RW612 and 20 Zynq UltraScale+ offline
-  cases (the acceptance gate uses 4 of 4 stored quotes of each), the PolarFire work or anything live. They run by hand
+  cases (the acceptance gate uses 4 of 4 stored quotes of each), the PolarFire simulation and build or anything live. They run by hand
   on one PC, not in a hosted pipeline, and they do not show that a board is secure today. The evidence bundle is not published.
 - **Statements about other people's work** come from abstracts, papers or READMEs read on 20 December 2026 and may
   change.

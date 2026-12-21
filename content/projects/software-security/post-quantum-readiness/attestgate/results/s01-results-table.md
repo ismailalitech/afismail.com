@@ -42,9 +42,9 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | STM32H573 planted branch | flagged 2 of 2 (t 22.2 and 24.0), in both halves | L |
 | STM32H573 A/A controls | 2 of 2 pass on the stock build. 2 on the branch build underpowered, not flagged | L |
 | STM32H573 planted table lookup (information only) | not detected (max abs t 2.57). No difference expected from SRAM, which the instruction cache (on during the runs) does not cover | L |
-| CI gates from stored evidence | 5 of 5 pass: integrity, acceptance, attacks, timing, leak | V |
-| CI attack cases | 129 rejected, 14 controls accepted. 98 fall in nine named classes, 31 in none. 117 of 129 accepted by a deliberately weakened verifier | V |
-| CI self tests | 48 of 48 (a deleted input or a planted bug turns the right gate red) | V |
+| CI gates from stored evidence | 5 of 5 pass: integrity, acceptance, attacks, timing, leak. Stored tokens from five boards, the PolarFire ones 10 of 10 (one board, one run) | V |
+| CI attack cases | 155 rejected, 16 controls accepted. 117 fall in nine named classes, 38 in none. 141 of 155 accepted by a deliberately weakened verifier | V |
+| CI self tests | 55 of 55 (a deleted input or a planted bug turns the right gate red) | V |
 | PolarFire full design, Libero SoC 2026.1 on the PC, before the board run | 52,345 of 93,516 4LUT (55.97 %), timing met in all corners, 54 min | V |
 | PolarFire security platform alone | 26,702 4LUT (28.55 %), timing met. The two bus clocks were treated as unrelated, so it is optimistic on the one crossing between them | V |
 | PolarFire signer boot ROM in GHDL on the real RTL, through the APB pipe | 26 of 26 checks | S |
@@ -66,7 +66,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | Conformance vectors for go-cose | sent as pull request 238: 3 verify-only and 3 negative vectors. Approved in review, not merged | V |
 | Error-path tests for go-cose | sent as pull request 239. Open, not merged | V |
 | PolarFire signer, further checks | no side-channel or timing evaluation. The BYPASS reset step was not run. The register page needed a runtime device-tree overlay on the vendor SD image, not persistent. The Linux gateway on the same board still uses its own software key | not claimed |
-| STM32H573 timing test inside the secure partition, option B (timing image of the deployed TF-M secure image, stock 14,000 records, one leaky branch image 8,000 records) | planted leaks (branch, mask-dependent paths) detected with very large t values. Clean stock and A/A runs underpowered, minimum detectable difference 27 to 60 cycles. Gate invalid, no clean in-partition null claimed. Secure slot restored byte for byte, live gate 10 of 10 afterwards | L |
+| STM32H573 timing test inside the secure partition, option B (timing image of the deployed TF-M secure image, stock 14,000 records, one leaky branch image 8,000 records) | planted leaks (branch, mask-dependent paths) detected with very large t values. Clean stock and A/A runs underpowered, minimum detectable difference 27 to 60 cycles. Gate invalid, no clean in-partition null claimed. The live COSE gate for the STM32 root passed 10 of 10 afterwards (secure slot restored byte for byte) | L |
 | Variant B live run | none | P |
 | Timing test on the RW612 or any other Cortex-M besides the STM32H573 core | none | P |
 | Protected key on the FPGA | not provided. The secret is a development constant | not claimed |
