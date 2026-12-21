@@ -7,7 +7,7 @@
 schema: 1
 baseline:
   date: "2026-12-21"
-  state: Four boards sign ML-DSA-65 evidence live and two gates passed. The STM32H573 and the fabric root emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The PolarFire signer, a timing test on the STM32 and CI wiring are not done
+  state: Four boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573 and the fabric root emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run everything from stored evidence. The PolarFire signer is designed but not on silicon, and no timing test ran inside the STM32 secure partition
 
 status_kinds:
   board:
@@ -49,7 +49,7 @@ nodes:
     kind: prover
     summary: An STM32H573 discovery board running the Aegis TF-M images of the earlier project. The ML-DSA-65 key is derived in the chip, and the board answers PQEAT with a 4048-byte COSE_Sign1 EAT that nests the TF-M PSA token signed with ES256.
     status: [board]
-    status_note: The ES256 key of the nested PSA token is a reference value we pin and was not shown to be unique to the chip, so only the ML-DSA-65 key is treated as tying the evidence to the chip. The measurements are the bootloader's record. Freshness rests on the nonce. A timing test in its secure partition is not done.
+    status_note: The ES256 key of the nested PSA token is a reference value we pin and was not shown to be unique to the chip, so only the ML-DSA-65 key is treated as tying the evidence to the chip. The measurements are the bootloader's record. Freshness rests on the nonce. A core-level timing check from SRAM passed. A test inside its secure partition is not done.
     facts: {genuine_tokens: "12 of 12, and 2 of 2 after a reset", attacks: "18 of 18 rejected, 4 only by our claims logic", nested_token_attacks: "2 of 2 rejected only by our nested checks", measurements: "2 of 2 equal to the image files", token_time: "0.84 to 1.13 s"}
     learn: [roots-of-trust/r01-the-live-roots]
   - id: zynq
@@ -87,7 +87,7 @@ nodes:
     summary: A custom boot ROM hashes the uploaded image, derives the key from that measurement and locks the secret registers before it jumps to the application. A one-byte change of the image gives another measurement and another key. This is the variant that carries the measured-boot claim, and the one that emits COSE_Sign1 evidence with the same SDK encoder as the other Aegis builds.
     status: [board]
     status_note: The secret is a development constant in the bitstream. Anyone with the bitstream, a flash dump or JTAG can compute the key of any image. Every measured start needs a CPU reset. The COSE claims are checked by our own logic. No independent party validates them.
-    facts: {bitstream: "50 MHz build", live_gate: "all checks pass", one_byte_change: "another measurement and another key", live_cose_tokens: "10 of 10 accepted", live_cose_attacks: "18 of 18 rejected", cose_signing_time: "1.4 to 11.4 s at 50 MHz"}
+    facts: {bitstream: "50 MHz build", live_gate: "all checks pass", one_byte_change: "another measurement and another key", live_cose_tokens: "10 of 10 accepted", live_cose_attacks: "18 of 18 rejected", cose_signing_time: "1.4 to 17.6 s at 50 MHz", device_identifier_in_tokens: "removed, tokens made again"}
     learn: [roots-of-trust/r02-fabric-root-of-trust]
   - id: varB
     title: Variant B, register block, stock bootloader
@@ -190,21 +190,34 @@ nodes:
     facts: {stock_signatures: "2800, zero variance", planted_leak: "flagged 2 of 2, max t 14.1 and 14.6", aa_controls: "4 of 4 pass"}
     learn: [gates/g02-timing-gate]
   - id: sb
-    title: CI wiring and evidence bundle
+    title: CI gates and evidence bundle
     label: CI gates
-    sub: planned
-    kind: planned
-    summary: Running both gates on every release in a reproducible container with the negative controls, and publishing an evidence bundle per release. The gates run by hand today.
-    status: [pending]
-    learn: [reproduce-and-limits/x03-roadmap]
+    sub: 5 of 5 pass, 42 self tests
+    kind: gate
+    summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 42 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
+    status: [formal]
+    status_note: The gates read stored evidence and do not show that a board is secure today. They run by hand on one PC, not in a hosted pipeline. The bundle is not published. The STM32 timing check is not in the timing gate yet.
+    facts: {gates: "5 of 5 pass", attack_cases: "129 rejected, 14 controls accepted", weakened_verifier: "accepts 117 of 129", self_tests: "42 of 42"}
+    learn: [gates/g05-ci-gates]
+  - id: tvla
+    title: STM32H573 core-level timing check
+    label: STM32 timing
+    sub: 13,000 signatures, from SRAM
+    kind: gate
+    summary: The gate 2 method on the Cortex-M33 of the STM32H573. The endpoint's ML-DSA-65 signing code runs from secure SRAM with TF-M halted, 13 pre-registered runs of 1000 signatures. The gate is valid, the stock build passes and a planted branch is flagged in both runs.
+    status: [board]
+    status_note: Core-level only. The deployed secure image with flash wait states, the cache and TF-M's library copies was not timed. A planted table lookup was not detected, as expected from SRAM without a cache. The two A/A runs on the branch build were underpowered.
+    facts: {stock_max_t: "1.34", planted_branch: "t 22.2 and 24.0", stock_fin_s: "3,395,267 to 3,395,269 cycles"}
+    learn: [gates/g04-stm32-timing-check]
   - id: pf
     title: PolarFire SoC signer inside the fabric
     label: PolarFire signer
-    sub: planned, not a root today
+    sub: designed, not on silicon
     kind: planned
-    summary: A signer inside the PolarFire fabric, so that the PolarFire SoC becomes a hardware root. Today it is only the gateway of the earlier Aegis project, with a software key, and signs no evidence in AttestGate. No signer design is built and nothing is simulated yet.
+    summary: A signer inside the PolarFire fabric, so that the PolarFire SoC becomes a hardware root. Today it is only the gateway of the earlier Aegis project, with a software key, and signs no evidence in AttestGate. The full design with the security platform builds on the PC with Libero SoC 2026.1 (55.97 % of the 4LUT, timing met). The signer reuses the Nexys 4 core, boot ROM and prover. Its size and speed are estimates.
     status: [undecided]
-    learn: [reproduce-and-limits/x03-roadmap]
+    status_note: Not on silicon. The secret would be a constant in the bitstream, and JTAG and the programming file are outside the boundary.
+    learn: [roots-of-trust/r03-polarfire-signer, reproduce-and-limits/x03-roadmap]
 
 edges:
   - {id: stm-cose, from: stm32, to: gocose, kind: apb, label: "live COSE_Sign1 EAT (PQEAT) over the serial console", detail: "12 of 12 fresh tokens, and 2 of 2 after a reset, are accepted by stock go-cose, a stock ES256 check of the nested PSA token and our claims check. Of 18 attacks, 14 are rejected by the stock library alone and 4 only by our claims logic.", status: [board], learn: [roots-of-trust/r01-the-live-roots, gates/g03-verifier-notes]}
@@ -219,8 +232,9 @@ edges:
   - {id: claims-g1, from: claims, to: g1, kind: internal, label: "verdict and the layer that decided", detail: "Each case records which layer rejected it. 21 are rejected by the signature layer, 18 by our claims logic.", status: [formal], learn: [gates/g01-attack-matrix]}
   - {id: owner-g1, from: owner, to: g1, kind: internal, label: "second opinion on every case", detail: "The owner's checker agrees with the expectation in all 45 cases. It accepts replays and re-signed claim changes by design, because it does not know reference values.", status: [formal], learn: [gates/g03-verifier-notes]}
   - {id: c-g2, from: varC, to: g2, kind: event, label: "cycle counts, one line per signature", detail: "Timing firmware is uploaded to RAM through the stock bootloader. A line carries the class, the attempt count and the cycle counts of the parts. Every 25th signature is verified on the board.", status: [board], learn: [gates/g02-timing-gate]}
-  - {id: sb-g1, from: sb, to: g1, kind: rpmsg, label: "planned CI run", detail: "Not wired.", status: [pending]}
-  - {id: sb-g2, from: sb, to: g2, kind: rpmsg, label: "planned CI run", detail: "Not wired.", status: [pending]}
+  - {id: sb-g1, from: sb, to: g1, kind: internal, label: "attack cases re-run from stored tokens", detail: "129 attack cases rejected and 14 controls accepted. Each rejected attack runs again against a verifier with one check switched off and must then be accepted.", status: [formal], learn: [gates/g05-ci-gates]}
+  - {id: sb-g2, from: sb, to: g2, kind: internal, label: "timing gate recomputed from raw cycle counts", detail: "The frozen thresholds are applied again. Leak data in the stock slot turns it red.", status: [formal], learn: [gates/g05-ci-gates]}
+  - {id: stm-tvla, from: stm32, to: tvla, kind: event, label: "cycle counts from secure SRAM", detail: "A harness loaded over the debug port into secure SRAM, TF-M halted, flash not written, reset at the end. Test-seed keys only.", status: [board], learn: [gates/g04-stm32-timing-check]}
   - {id: go-ver, from: gocose, to: ver, kind: rpmsg, label: "planned appraisal", detail: "Needs the ML-DSA pull request merged and a custom scheme or profile. Not done.", status: [pending], learn: [gates/g03-verifier-notes]}
   - {id: pf-live, from: pf, to: live, kind: rpmsg, label: "planned PolarFire root", detail: "Would be checked by the same verifier and gates.", status: [undecided]}
 
@@ -247,6 +261,7 @@ views:
       g1: [780, 54, 200, 64]
       g2: [780, 178, 200, 64]
       sb: [780, 302, 200, 64]
+      tvla: [780, 420, 200, 64]
       pf: [330, 520, 220, 64]
     edges:
       stm-cose: {via: [[285, 48], [285, 170]]}
@@ -258,6 +273,7 @@ views:
       c-live: {via: [[315, 428], [315, 108]]}
       c-g2: {via: [[300, 490], [760, 490], [760, 240]]}
       sb-g1: {via: [[760, 330], [765, 100]]}
+      stm-tvla: {via: [[140, 8], [990, 8], [990, 450]]}
       pf-live: {via: [[320, 552], [320, 114]]}
 
 walks:
@@ -287,7 +303,7 @@ walks:
       - {node: varA, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "After a CPU reset the boot ROM receives the application image, hashes it, derives the key material from the secret constant and that hash, writes both to the register block and locks it. The application never reads the secret."}
       - {edge: a-live, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "The prover answers the same line protocol as the RW612. The live gate passes with the measurement the ROM printed as the reference: 6 requests, 4 tokens, the key stays stable and signatures for one nonce differ."}
       - {node: varA, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "One byte of the image is changed (a version string). The ROM reports another measurement and the prover derives another key, so a quote from the modified image cannot match the enrolled key."}
-      - {edge: a-cose, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust, gates/g03-verifier-notes], say: "The same board answers PQEAT with a COSE_Sign1 EAT (algorithm -49, 3634 bytes) made by the Aegis SDK encoder. 10 of 10 fresh tokens are accepted by stock go-cose plus our claims check. 18 of 18 attacks are rejected: 14 by the stock library alone, 4 only by our claims logic. No independent party validates the claims."}
+      - {edge: a-cose, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust, gates/g03-verifier-notes], say: "The same board answers PQEAT with a COSE_Sign1 EAT (algorithm -49, 3612 bytes) made by the Aegis SDK encoder, in a build that no longer puts the FPGA's device identifier into the token. 10 of 10 fresh tokens are accepted by stock go-cose plus our claims check. 18 of 18 attacks are rejected: 14 by the stock library alone, 4 only by our claims logic. No independent party validates the claims."}
       - {node: varA, status: [undecided], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "Limit: the secret is a development constant in the bitstream. Someone with the bitstream, a flash dump or JTAG can compute the key of any image. A modified bitstream is not detected. This is measured boot, not a protected key."}
   - id: matrix
     title: A token through gate 1
@@ -302,11 +318,25 @@ walks:
       - {node: g2, status: [board], learn: [gates/g02-timing-gate], say: "The plan is written first and fixed by a checksum: classes, run list, statistics and the rule for a valid gate."}
       - {edge: c-g2, status: [board], learn: [gates/g02-timing-gate], say: "Two smoke captures found two bugs in the measurement code before any real data: the on-board verification ran inside the timed window, and a branch in the hook added a constant 36 cycles to multi-attempt signatures. Both were fixed and the pre-registered runs started."}
       - {node: g2, status: [board], learn: [gates/g02-timing-gate], say: "Stock build: the secret-dependent part took the same number of cycles in all 2800 signatures. A build with a planted leak was flagged in both repetitions (max t 14.1 and 14.6). The A/A controls on it passed."}
-      - {node: g2, status: [undecided], learn: [gates/g02-timing-gate], say: "This covers one in-order core without caches and one compiled image. It is not a proof, says nothing about power or EM, and does not apply to the RW612 or to a Cortex-M target. The test on the STM32 is planned."}
+      - {node: g2, status: [undecided], learn: [gates/g02-timing-gate], say: "This covers one in-order core without caches and one compiled image. It is not a proof, says nothing about power or EM, and does not apply to the RW612. The same method ran as a core-level check on the STM32H573, see the next walk."}
+  - id: stm32timing
+    title: The timing check on the STM32 core
+    steps:
+      - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "A pilot of 200 signatures sets the trace count. Then the plan is frozen by checksum: 13 runs of 1000 signatures, stock, planted branch, loop leak and table builds, in a shuffled order."}
+      - {edge: stm-tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "The harness runs the endpoint's signing code from secure SRAM with TF-M halted. The core's cycle counter counts in the Secure state. Nothing is written to the flash and the board is reset at the end."}
+      - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "Gate valid, stock pass: the gated part stays within one or two cycles, largest t 1.34. The planted branch is flagged with t 22.2 and 24.0, in both halves of each run."}
+      - {node: tvla, status: [undecided], learn: [gates/g04-stm32-timing-check], say: "Limits: core-level only, not the deployed image inside the TF-M partition. The table lookup plant was not detected, as expected without a cache. The A/A runs on the branch build were underpowered."}
+  - id: ci
+    title: The CI gates
+    steps:
+      - {node: sb, status: [formal], learn: [gates/g05-ci-gates], say: "Integrity: 192 files match the manifest and its pinned root. Acceptance: stock go-cose and our claims logic accept 12 of 12 STM32 and 10 of 10 soft-core tokens, and the older quotes pass 4 of 4 each."}
+      - {edge: sb-g1, status: [formal], learn: [gates/g05-ci-gates], say: "129 attack cases are rejected and 14 controls accepted. With one check switched off at a time, 117 of the attacks are accepted, so each rejection is tied to a check."}
+      - {edge: sb-g2, status: [formal], learn: [gates/g05-ci-gates], say: "The pre-registered timing result of the soft core is recomputed from the raw cycle counts."}
+      - {node: sb, status: [formal], learn: [gates/g05-ci-gates, roots-of-trust/r02-fabric-root-of-trust], say: "The leak gate scans the bundle. Its first run found the FPGA's device identifier inside the signed soft-core tokens. The tokens were made again without it on the board, and all five gates passed with no exception. 42 of 42 self tests show that each gate can fail."}
   - id: planned
     title: What is not built
     steps:
-      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "A signer inside the PolarFire fabric would make the PolarFire SoC a hardware root. Today it is a gateway with a software key and signs no evidence here. No signer design exists yet."}
-      - {node: g2, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The timing gate inside the STM32 secure partition, with its own pre-registration and planted leak, is not done."}
+      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "A signer inside the PolarFire fabric would make the PolarFire SoC a hardware root. Today it is a gateway with a software key and signs no evidence here. The full design builds on the PC and the signer is designed, but it is not on silicon."}
+      - {node: tvla, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The timing test inside the STM32 secure partition, with a timing image in the secure slot, is not done. Only the core-level check from SRAM ran."}
       - {node: ver, status: [pending], learn: [gates/g03-verifier-notes], say: "Appraisal by Veraison needs the ML-DSA pull request merged and a custom scheme. Until then the stock part is a signature library."}
-      - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "Both gates run by hand. Wiring them into a release pipeline with an evidence bundle per release is not done."}
+      - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The CI gates run by hand on one PC. A hosted pipeline on every change is not set up, and the STM32 timing check is not in the timing gate yet."}

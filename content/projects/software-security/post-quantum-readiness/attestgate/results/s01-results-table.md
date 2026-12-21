@@ -26,7 +26,8 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | Soft core, variant A: live gate with the ROM measurement | pass. One-byte image change gives another key | L |
 | Soft core, variant A boot ROM in simulation | 26 of 26 checks | S |
 | Soft core, variant A measured boot on the board | ROM measures the image, CDI derived and locked. One changed byte gives another measurement and key | L |
-| Soft core, variant A live COSE evidence (stock go-cose plus our claims check) | 10 of 10 tokens accepted. Sign 1.4 to 11.4 s at 50 MHz | L |
+| Soft core, variant A live COSE evidence (stock go-cose plus our claims check), tokens made again without the FPGA device identifier | 10 of 10 tokens accepted. Sign 1.4 to 17.6 s at 50 MHz | L |
+| Soft core, variant A key with the new image | same key on a reload, another key for a one-byte change | L |
 | Soft core live COSE attacks | 18 of 18 rejected: 14 by the stock library alone, 4 only by our claims logic | L |
 | Soft core, ML-DSA-65 on the board (variant C, 100 MHz) | key generation 0.25 s. Signature average 0.84 s (0.33 to 2.0 s in 5). Verification 0.24 s | L |
 | Prover on the PC and under RISC-V emulation | 18 of 18 cases each, same key on both | V |
@@ -37,15 +38,25 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | Gate 2 planted leak | flagged 2 of 2 (max t 14.1 and 14.6) | L |
 | Gate 2 A/A controls | 4 of 4 pass (stock t = 0, leak build 2.0 and 0.6) | L |
 | Gate 2 attempt count | mean 5.10 (FIPS 204: 5.1). Geometric fit p = 0.11 | L |
+| STM32H573 core-level timing check (13 runs of 1000 signatures, SRAM, TF-M halted) | gate valid, stock pass. Stock max abs t 1.34 | L |
+| STM32H573 planted branch | flagged 2 of 2 (t 22.2 and 24.0), in both halves | L |
+| STM32H573 A/A controls | 2 of 2 pass on the stock build. 2 on the branch build underpowered, not flagged | L |
+| STM32H573 planted table lookup (information only) | not detected (max abs t 2.57). No difference expected from SRAM without a cache | L |
+| CI gates from stored evidence | 5 of 5 pass: integrity, acceptance, attacks, timing, leak | V |
+| CI attack cases | 129 rejected, 14 controls accepted. 117 of 129 accepted by a deliberately weakened verifier | V |
+| CI self tests | 42 of 42 (a deleted input or a planted bug turns the right gate red) | V |
+| PolarFire full design, Libero SoC 2026.1 on the PC | 52,345 of 93,516 4LUT (55.97 %), timing met in all corners, 54 min | V |
+| PolarFire security platform alone | 26,702 4LUT (28.55 %), timing met | V |
+| PolarFire signer size and speed | 6,500 to 9,500 4LUT, about 100 LSRAM, about 3 s per signature at 50 MHz. Estimates | D |
 | Veraison services appraisal | not done | P |
 | COSE evidence from the RW612 and the Zynq UltraScale+ | not done. They answer the older line protocol only | P |
 | Independent validation of the claims | none. Our own logic only | P |
-| Review and tests for go-cose pull request 235 | posted as a public comment. No pull request opened | V |
-| Gates in CI and a release evidence bundle | not done | P |
-| PolarFire signer in the fabric | not built. The PolarFire SoC signs nothing here | D |
-| Timing test in the STM32 secure partition | not done | P |
+| Review and tests for go-cose pull request 235 | posted as a public comment. Re-tested on the updated branch: the generic signer path works | V |
+| Conformance vectors for go-cose | sent as pull request 238: 3 verify-only and 3 negative vectors. Open, not merged | V |
+| PolarFire signer in the fabric | designed, not on silicon. The PolarFire SoC signs nothing here | D |
+| Timing test in the STM32 secure partition (deployed image) | not done | P |
 | Variant B live run | none | P |
-| Timing test on the RW612 or any other Cortex-M | none | P |
+| Timing test on the RW612 or any other Cortex-M besides the STM32H573 core | none | P |
 | Protected key on the FPGA | not provided. The secret is a development constant | not claimed |
 
 Figures: [attack matrix](/attestgate/attack-matrix.svg), [live COSE attack split](/attestgate/live-cose-split.svg), [timing t-values](/attestgate/timing-t.svg) and

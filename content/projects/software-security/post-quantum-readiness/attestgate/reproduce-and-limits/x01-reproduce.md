@@ -2,7 +2,7 @@
 title = "Reproduce"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "The commands for the host-only gate, the board timing gate, the live gates on the boards and the figures. No secret keys are needed."
+description = "The commands for the host-only gate, the two timing gates, the live gates on the boards, the CI gates and the figures. No secret keys are needed."
 weight = 10
 +++
 
@@ -37,7 +37,7 @@ before every upload.
 ## Live COSE evidence from the fabric core
 
 Variant A bitstream loaded into SRAM, then the COSE build of the prover (the SDK's own encoder, switched on with
-`AEGIS_EAT_COSE=1`). The script `gates/live-fabric-cose/run_board.sh` loads, uploads and runs the gate with 10 tokens
+`AEGIS_EAT_COSE=1`, built without the device identifier). The script `gates/live-fabric-cose-nodna/run_board.sh` loads, uploads and runs the gate with 10 tokens
 and the 18 attacks, each checked by the stock go-cose and by our claims check. `./verify_saved.sh board` re-verifies the
 saved tokens offline. A host-only run with the x86 build of the prover needs no board.
 
@@ -58,6 +58,22 @@ measurements, and the Zynq script the boot image of the card.
     make                                 # checks the pre-registration, analyses. Exit 0 means valid gate and stock pass
 
 Exit status 1 means a leak was flagged in the stock build, 2 means the gate is invalid or inconclusive.
+
+## Timing check on the STM32H573 core
+
+Needs an Arm GCC, pyOCD and the STM32H573I-DK with the debug probe. The harness runs from secure SRAM only and the
+board is reset at the end. Take a read-only flash backup first.
+
+    make -C gates/tvla-stm32/fw          # stock, branch, leak and table harness images
+    gates/tvla-stm32/host/run_s2.sh      # the 13 pre-registered runs, about 30 minutes, refuses if the plan changed
+    gates/tvla-stm32/host/run_s3.sh      # analysis, REPORT.md and gate-result.json
+
+`run_s2.sh --dry` runs the same pipeline on synthetic data without a board.
+
+## CI gates, host only
+
+    make -C ci all                       # the five gates and the evidence bundle. Exit 0 means all passed
+    make -C ci selftest                  # 42 tests: deleted inputs and planted bugs must turn gates red
 
 ## Figures
 

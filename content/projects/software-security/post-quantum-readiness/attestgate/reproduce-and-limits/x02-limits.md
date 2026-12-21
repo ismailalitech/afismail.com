@@ -23,7 +23,8 @@ weight = 20
   image, but how the key is bound to the chip was not tested in this project. It measures no programmable logic,
   kernel or root file system.
 - **The PolarFire SoC is not a root here.** It was the gateway of the earlier project with a software key and signs
-  no evidence in AttestGate.
+  no evidence in AttestGate. The full design builds on the PC and the signer is designed, but the signer is not on
+  silicon. Its signer numbers are estimates.
 - **Synthetic vectors.** The re-signing attacks use a public test seed. They test claims logic, not a device.
 - **The firmware reports its own measurement.** On the STM32 it is the bootloader's record, not proof of the running
   code.
@@ -36,8 +37,11 @@ weight = 20
   classes are coarse and the planted leak is synthetic.
 - **No power or electromagnetic test.** A timing gate says nothing about them.
 - **One STM32 board of three.** Only one of the three STM32H573 boards on the bench could be used.
-- **No timing test on the STM32, no CI.** The cycle-count test in the STM32 secure partition, the CI gates and a
-  release evidence bundle are not done.
+- **The STM32 timing result is core-level only.** It ran from SRAM with TF-M halted. The deployed secure image, with
+  flash wait states, the instruction cache and TF-M's library copies, was not timed. A planted table lookup was not
+  detected, as expected without a cache, and the A/A runs on the branch build were underpowered.
+- **The CI gates read stored evidence.** They run by hand on one PC, not in a hosted pipeline, and they do not show
+  that a board is secure today. The evidence bundle is not published.
 - **Statements about other people's work** come from abstracts, papers or READMEs read on 20 December 2026 and may
   change.
 
@@ -47,6 +51,6 @@ weight = 20
 - That ML-DSA signing is constant-time, or that the stock build is side-channel secure.
 - A protected or tamper-resistant key, secure boot, or equivalence to a silicon root of trust.
 - That a stock verifier appraises the evidence, or authorship of the go-cose pull request.
-- Anything about a PolarFire root of trust: the signer in its fabric is not built.
-- A timing result for the STM32 or any Cortex-M: not measured.
+- Anything about a PolarFire root of trust: the signer in its fabric is not on silicon.
+- A timing result for TF-M's secure partition, the deployed STM32 image or any other Cortex-M: not measured.
 - Any result of the earlier Aegis project as an AttestGate result.
