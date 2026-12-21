@@ -7,7 +7,7 @@
 schema: 1
 baseline:
   date: "2026-12-21"
-  state: Four boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573 and the fabric root emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run everything from stored evidence. The PolarFire signer is designed but not on silicon, and no timing test ran inside the STM32 secure partition
+  state: Four boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573 and the fabric root emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run everything from stored evidence. The PolarFire signer is simulated and built on a PC but not on the board, and no timing test ran inside the STM32 secure partition
 
 status_kinds:
   board:
@@ -212,11 +212,12 @@ nodes:
   - id: pf
     title: PolarFire SoC signer inside the fabric
     label: PolarFire signer
-    sub: designed, not on silicon
+    sub: simulated and built, not on the board
     kind: planned
-    summary: A signer inside the PolarFire fabric, so that the PolarFire SoC becomes a hardware root. Today it is only the gateway of the earlier Aegis project, with a software key, and signs no evidence in AttestGate. The full design with the security platform builds on the PC with Libero SoC 2026.1 (55.97 % of the 4LUT, timing met). The signer reuses the Nexys 4 core, boot ROM and prover. Its size and speed are estimates.
-    status: [undecided]
-    status_note: Not on silicon. The secret would be a constant in the bitstream, and JTAG and the programming file are outside the boundary.
+    summary: A NEORV32 signer with the Nexys 4 boot ROM and prover, next to the security platform in the PolarFire fabric and reached only by an APB byte pipe. The boot ROM passes 26 of 26 checks in GHDL on the real RTL. It builds alone at 11,108 4LUT and next to the platform at 68.00 % of the 4LUT, timing met. No net of its CPU, memories or secret register block leaves the block. Today the PolarFire SoC is still only the Aegis gateway with a software key and signs no evidence in AttestGate.
+    status: [sim, formal, undecided]
+    status_note: Not on the board. The secret would be a constant in the bitstream, and JTAG, SmartDebug and the programming file are outside the boundary. Signing time is an estimate. The hold margin at 125 MHz is thin (+0.001 ns, a platform path).
+    facts: {signer_alone: "11,108 4LUT, 102 LSRAM", integrated: "63,590 of 93,516 4LUT, 131 LSRAM", rom_sim: "26 of 26 checks", qemu_cose_gate: "4 of 4 tokens, 18 of 18 attacks"}
     learn: [roots-of-trust/r03-polarfire-signer, reproduce-and-limits/x03-roadmap]
 
 edges:
@@ -336,7 +337,7 @@ walks:
   - id: planned
     title: What is not built
     steps:
-      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "A signer inside the PolarFire fabric would make the PolarFire SoC a hardware root. Today it is a gateway with a software key and signs no evidence here. The full design builds on the PC and the signer is designed, but it is not on silicon."}
+      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "A signer inside the PolarFire fabric would make the PolarFire SoC a hardware root. Today it is a gateway with a software key and signs no evidence here. The signer is simulated and builds into the full design with timing met, but it is not on the board."}
       - {node: tvla, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The timing test inside the STM32 secure partition, with a timing image in the secure slot, is not done. Only the core-level check from SRAM ran."}
       - {node: ver, status: [pending], learn: [gates/g03-verifier-notes], say: "Appraisal by Veraison needs the ML-DSA pull request merged and a custom scheme. Until then the stock part is a signature library."}
       - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The CI gates run by hand on one PC. A hosted pipeline on every change is not set up, and the STM32 timing check is not in the timing gate yet."}

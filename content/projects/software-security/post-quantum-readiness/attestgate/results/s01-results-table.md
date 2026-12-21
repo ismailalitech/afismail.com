@@ -47,13 +47,19 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | CI self tests | 42 of 42 (a deleted input or a planted bug turns the right gate red) | V |
 | PolarFire full design, Libero SoC 2026.1 on the PC | 52,345 of 93,516 4LUT (55.97 %), timing met in all corners, 54 min | V |
 | PolarFire security platform alone | 26,702 4LUT (28.55 %), timing met | V |
-| PolarFire signer size and speed | 6,500 to 9,500 4LUT, about 100 LSRAM, about 3 s per signature at 50 MHz. Estimates | D |
+| PolarFire signer boot ROM in GHDL on the real RTL, through the APB pipe | 26 of 26 checks | S |
+| PolarFire signer prover code under QEMU (RV32) and x86, COSE gate | same key and token on both. 4 of 4 tokens, 18 of 18 attacks rejected | S |
+| PolarFire signer Linux bridge over a register model | 4 of 4 tokens, 18 of 18 attacks rejected | S |
+| PolarFire signer alone, Libero build | 11,108 4LUT (11.88 %), 102 LSRAM, timing met at 50 MHz | V |
+| PolarFire signer next to the security platform, Libero build | 63,590 of 93,516 4LUT (68.00 %), 131 of 308 LSRAM, timing met in all corners. Hold +0.001 ns at 125 MHz, thin | V |
+| PolarFire netlist boundary check | no net of the signer's CPU, memories, boot ROM or secret register block leaves the block | V |
+| PolarFire signing time | about 3 s per signature at 50 MHz. Estimate from the Nexys 4 cycle counts | D |
 | Veraison services appraisal | not done | P |
 | COSE evidence from the RW612 and the Zynq UltraScale+ | not done. They answer the older line protocol only | P |
 | Independent validation of the claims | none. Our own logic only | P |
 | Review and tests for go-cose pull request 235 | posted as a public comment. Re-tested on the updated branch: the generic signer path works | V |
 | Conformance vectors for go-cose | sent as pull request 238: 3 verify-only and 3 negative vectors. Open, not merged | V |
-| PolarFire signer in the fabric | designed, not on silicon. The PolarFire SoC signs nothing here | D |
+| PolarFire signer on the board | not programmed. The PolarFire SoC signs nothing here | D |
 | Timing test in the STM32 secure partition (deployed image) | not done | P |
 | Variant B live run | none | P |
 | Timing test on the RW612 or any other Cortex-M besides the STM32H573 core | none | P |

@@ -28,7 +28,7 @@ This page is the same content as text.
 | CI gates and evidence bundle | Five gates re-run from stored evidence with one command, with self tests | V |
 | Veraison services | Appraisal | P |
 | PolarFire SoC | Gateway of the earlier Aegis project with a software key. Signs no evidence here | not a root |
-| PolarFire fabric signer | A signer inside the PolarFire fabric. The full design builds on the PC, the signer is designed, not on silicon | D |
+| PolarFire fabric signer | NEORV32 with the Nexys 4 boot ROM and prover next to the security platform, reached by an APB byte pipe. Simulated and built on a PC, not on the board | S, V, D on silicon |
 
 ## Two kinds of token
 
@@ -57,5 +57,5 @@ The STM32H573 and the RW612 derive their key in the chip, but their firmware or 
 measurement. The Zynq UltraScale+ reports six boot components measured during boot. How its key is bound to the
 chip was not checked here. On the soft core, variant A makes the boot ROM measure the image and derive the key from the
 measurement, so a changed image gets another key. The secret it starts from is a development constant. The PolarFire
-SoC signs nothing in this project ([the signer plan](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r03-polarfire-signer/)). See
+SoC signs nothing in this project ([the signer](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r03-polarfire-signer/)). See
 [the live roots](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r01-the-live-roots/).
