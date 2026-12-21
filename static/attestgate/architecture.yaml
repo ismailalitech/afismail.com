@@ -1,0 +1,281 @@
+# AttestGate architecture: the single source for the explorer at /attestgate/explorer/.
+# Hugo reads this file when the site is built (layouts/attestgate-explorer.html). Every fact comes from the
+# project's own reports as of 21 December 2026. Each component, connection and step carries an evidence label
+# (status_kinds) and may name pages of this site ("learn", paths under
+# /projects/software-security/post-quantum-readiness/attestgate/; the build fails on a missing page).
+# The label keys reuse the colours of the shared explorer stylesheet: board = L, formal = V, sim = S, undecided = D.
+schema: 1
+baseline:
+  date: "2026-12-21"
+  state: Two live roots of trust, two gates passed; the verifier is a stock signature library plus our own claims logic; PolarFire, STM32 and CI wiring are not done
+
+status_kinds:
+  board:
+    letter: L
+    title: Live on hardware
+  formal:
+    letter: V
+    title: Vectors or offline check
+  sim:
+    letter: S
+    title: Simulation
+  undecided:
+    letter: D
+    title: Design intent, not built
+  pending:
+    letter: P
+    title: Pending, no result yet
+
+node_kinds:
+  group: Group
+  prover: Prover on a board
+  rot: Root-of-trust variant on the Nexys 4
+  verify: Verifier component
+  gate: Gate
+  planned: Planned component
+
+edge_kinds:
+  apb: Line protocol (serial or network)
+  axi4: Token or vector data
+  internal: Check inside the host verifier
+  event: Loaded or measured on the board
+  rpmsg: Planned, not built
+
+nodes:
+  - id: rw612
+    title: NXP FRDM-RW612 prover
+    label: RW612 prover
+    sub: Aegis SDK, device key
+    kind: prover
+    summary: A board that runs the Aegis Prover SDK and signs a quote with ML-DSA-65 over a fresh challenge. Its key sits in the vendor secure element and the firmware measures itself, so this is the weaker of the two roots. The quote is the older detached-signature format, not COSE.
+    status: [board]
+    status_note: Real quotes from the board were verified by an independent ML-DSA implementation (OpenSSL). The device does not detect replays; it signs any nonce.
+    facts: {tokens_checked: "4 saved, 6 requests", offline_verifier_cases: "17 of 17 as expected", key: "one stable public key"}
+    learn: [roots-of-trust/r01-the-two-live-roots]
+  - id: nexys
+    title: Nexys 4 board (XC7A100T)
+    kind: group
+    summary: The FPGA board that holds the soft root of trust. A RISC-V core (NEORV32 v1.13.9) in the fabric runs the same Aegis prover. Bitstreams are loaded into SRAM only; the flash is not written.
+    status: [board]
+    learn: [roots-of-trust/r02-fabric-root-of-trust]
+  - id: varA
+    title: Variant A, measured boot
+    label: Variant A
+    sub: boot ROM measures the image
+    kind: rot
+    parent: nexys
+    summary: A custom boot ROM hashes the uploaded image, derives the key from that measurement and locks the secret registers before it jumps to the application. A one-byte change of the image gives another measurement and another key. This is the variant that carries the measured-boot claim.
+    status: [board]
+    status_note: The secret is a development constant in the bitstream. Anyone with the bitstream, a flash dump or JTAG can compute the key of any image. Every measured start needs a CPU reset.
+    facts: {bitstream: "50 MHz build", live_gate: "all checks pass", one_byte_change: "another key"}
+    learn: [roots-of-trust/r02-fabric-root-of-trust]
+  - id: varB
+    title: Variant B, register block, stock bootloader
+    label: Variant B
+    sub: no immutable measurer
+    kind: rot
+    parent: nexys
+    summary: "Variant C plus the secret-register block, but with the stock bootloader, so the first code to run after it is mutable flash code. It is the same trust level as the RW612: the firmware measures itself."
+    status: [pending]
+    status_note: This build misses its 100 MHz timing by 170 ps. No live run is recorded.
+    learn: [roots-of-trust/r02-fabric-root-of-trust]
+  - id: varC
+    title: Variant C, stock bootloader, no register block
+    label: Variant C
+    sub: dev constant, 100 MHz build
+    kind: rot
+    parent: nexys
+    summary: The stock NEORV32 and its bootloader with no root-of-trust block. The key comes from a constant that is public in the firmware image. It carries the protocol work and the timing gate. The first live gate and gate 2 ran on it.
+    status: [board]
+    status_note: The 100 MHz build misses setup timing by 35 ps. It ran anyway for these tests; timing closure is not claimed.
+    facts: {keygen: "24.3 million cycles, 0.25 s", sign_average: "83.5 million cycles, 0.84 s at 100 MHz", sign_range: "33.0 to 201.9 million cycles", verify: "23.7 million cycles"}
+    learn: [roots-of-trust/r02-fabric-root-of-trust]
+  - id: host
+    title: Host verifier
+    kind: group
+    summary: Everything on the PC that decides whether a token is accepted. The signature check is a stock library; the claims logic is ours.
+    status: [formal]
+    learn: [gates/g03-verifier-notes]
+  - id: live
+    title: Live verifier (OpenSSL ML-DSA)
+    label: Live verifier
+    sub: signature + claims, own code
+    kind: verify
+    parent: host
+    summary: The script that asks a real board for quotes and checks them with an ML-DSA-65 implementation that is not the device's. It checks the challenge, replay, the measurement, the profile and the key. It is the same code for both live roots.
+    status: [board]
+    status_note: The replay, stale and challenge checks are our verifier logic, not device behaviour.
+    learn: [roots-of-trust/r01-the-two-live-roots]
+  - id: claims
+    title: Claims logic (ours)
+    label: Claims logic
+    sub: nonce, ueid, versions, exp
+    kind: verify
+    parent: host
+    summary: "Our own code checks what a signature cannot: the algorithm policy, token type, key identifier, profile, nonce, instance binding, expiry, measurements and versions against reference values, and a replay cache. Gate 1 shows 18 attacks that carry a valid signature and are caught only here."
+    status: [formal]
+    learn: [gates/g01-attack-matrix, gates/g03-verifier-notes]
+  - id: gocose
+    title: Stock go-cose (ML-DSA branch)
+    label: go-cose
+    sub: pinned commit, Go 1.27
+    kind: verify
+    parent: host
+    summary: The Veraison COSE library on the open pull-request branch that adds ML-DSA, pinned to one commit. It checks the COSE_Sign1 structure, takes the algorithm from the protected header and verifies the signature. It checks nothing about claims. The pull request is a draft and not merged.
+    status: [formal]
+    learn: [gates/g03-verifier-notes]
+  - id: owner
+    title: Owner's evidence checker (cross-check)
+    label: Own checker
+    sub: not independent
+    kind: verify
+    parent: host
+    summary: The checker written for the earlier Aegis project, run unmodified as a second opinion. It is the author's own code, so it is a cross-check and not an independent verifier. It is stateless and accepts replays.
+    status: [formal]
+    learn: [gates/g03-verifier-notes]
+  - id: vec
+    title: Synthetic vector packs
+    label: Vector packs
+    sub: 3 packs, public test seed
+    kind: verify
+    parent: host
+    summary: Three packs of ML-DSA-65 COSE_Sign1 evidence tokens. They are synthetic golden vectors; the re-signing attacks use a published test seed, so they exercise the claims logic and not any real device.
+    status: [formal]
+    learn: [gates/g01-attack-matrix]
+  - id: ver
+    title: Veraison services (appraisal)
+    label: Veraison services
+    sub: not used
+    kind: planned
+    parent: host
+    summary: The Veraison appraisal service and its policy and reference-value store are not used. Its PSA scheme is not an ML-DSA scheme today, so a custom profile would be needed. Nothing here claims appraisal by Veraison.
+    status: [pending]
+    learn: [gates/g03-verifier-notes]
+  - id: g1
+    title: Gate 1, attack matrix
+    label: Gate 1
+    sub: 45 cases, 0 accepted attacks
+    kind: gate
+    summary: "15 cases for each of three packs: controls, bit flips, truncation, algorithm downgrade, wrong key, stale and replayed tokens, re-signed claim changes, expiry and rollback. All 45 decided as expected; run twice with the same verdicts."
+    status: [formal]
+    facts: {cases: "45", accepted_attacks: "0", valid_signature_attacks_caught_by_claims_logic: "18"}
+    learn: [gates/g01-attack-matrix]
+  - id: g2
+    title: Gate 2, timing
+    label: Gate 2
+    sub: pre-registered, planted leak 2 of 2
+    kind: gate
+    summary: A pre-registered dudect-style test of ML-DSA-65 signing on the soft core, with the by-design variable time separated out. The secret-dependent part took the same number of cycles in all 2800 stock signatures. A planted leak was flagged in both repetitions and the four A/A controls passed.
+    status: [board]
+    facts: {stock_signatures: "2800, zero variance", planted_leak: "flagged 2 of 2, max t 14.1 and 14.6", aa_controls: "4 of 4 pass"}
+    learn: [gates/g02-timing-gate]
+  - id: sb
+    title: SecureBench CI wiring
+    label: SecureBench
+    sub: gates in CI, planned
+    kind: planned
+    summary: Running both gates on every release in a reproducible container with the negative controls. The gates run by hand today.
+    status: [pending]
+    learn: [reproduce-and-limits/x03-roadmap]
+  - id: pf
+    title: PolarFire SoC signer inside the fabric
+    label: PolarFire signer
+    sub: planned second root
+    kind: planned
+    summary: A signer inside the PolarFire fabric, so the gateway key is no longer a file. No design is built and nothing is simulated yet. Until then the PolarFire side is only a gateway.
+    status: [undecided]
+    learn: [reproduce-and-limits/x03-roadmap]
+  - id: stm
+    title: STM32 TF-M prover
+    label: STM32 prover
+    sub: planned
+    kind: planned
+    summary: A TF-M secure-partition prover on an STM32 board, measured by the same two gates. It has no result in this project. One STM32 board could not be used.
+    status: [undecided]
+    learn: [reproduce-and-limits/x03-roadmap]
+
+edges:
+  - {id: rw-live, from: rw612, to: live, kind: apb, label: "PQKEY and PQCHAL over a network bridge", detail: "Six valid requests with fresh random 32-byte nonces, one second apart. One nonce was used twice on purpose. Nothing malformed was sent to the device.", status: [board], learn: [roots-of-trust/r01-the-two-live-roots]}
+  - {id: a-live, from: varA, to: live, kind: apb, label: "same protocol over the board UART", detail: "A serial-to-network bridge makes the Nexys 4 look like the RW612 to the verifier. The reference measurement is the one the boot ROM printed.", status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust]}
+  - {id: b-live, from: varB, to: live, kind: apb, label: "same protocol, not run", detail: "No live run of this variant is recorded.", status: [pending]}
+  - {id: c-live, from: varC, to: live, kind: apb, label: "same protocol over the board UART", detail: "Live gate: 4 tokens, 6 requests, key stable, signatures for the same nonce differ because signing is hedged with the on-chip random source.", status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust]}
+  - {id: vec-go, from: vec, to: gocose, kind: axi4, label: "evidence.cbor into the stock library", detail: "The unchanged token is decoded and its ML-DSA-65 signature verified. Wrong keys, truncated files, a downgraded algorithm and a removed algorithm fail here.", status: [formal], learn: [gates/g03-verifier-notes]}
+  - {id: go-claims, from: gocose, to: claims, kind: internal, label: "decoded token and signature verdict", detail: "A token is accepted only if the library and the claims logic both accept.", status: [formal], learn: [gates/g01-attack-matrix]}
+  - {id: claims-g1, from: claims, to: g1, kind: internal, label: "verdict and the layer that decided", detail: "Each case records which layer rejected it. 21 are rejected by the signature layer, 18 by our claims logic.", status: [formal], learn: [gates/g01-attack-matrix]}
+  - {id: owner-g1, from: owner, to: g1, kind: internal, label: "second opinion on every case", detail: "The owner's checker agrees with the expectation in all 45 cases. It accepts replays and re-signed claim changes by design, because it does not know reference values.", status: [formal], learn: [gates/g03-verifier-notes]}
+  - {id: c-g2, from: varC, to: g2, kind: event, label: "cycle counts, one line per signature", detail: "Timing firmware is uploaded to RAM through the stock bootloader. A line carries the class, the attempt count and the cycle counts of the parts. Every 25th signature is verified on the board.", status: [board], learn: [gates/g02-timing-gate]}
+  - {id: sb-g1, from: sb, to: g1, kind: rpmsg, label: "planned CI run", detail: "Not wired.", status: [pending]}
+  - {id: sb-g2, from: sb, to: g2, kind: rpmsg, label: "planned CI run", detail: "Not wired.", status: [pending]}
+  - {id: go-ver, from: gocose, to: ver, kind: rpmsg, label: "planned appraisal", detail: "Needs the ML-DSA pull request merged and a custom scheme or profile. Not done.", status: [pending], learn: [gates/g03-verifier-notes]}
+  - {id: pf-live, from: pf, to: live, kind: rpmsg, label: "planned second root", detail: "Would be checked by the same verifier and gates.", status: [undecided]}
+  - {id: stm-live, from: stm, to: live, kind: rpmsg, label: "planned third prover", detail: "Would be checked by the same verifier and gates.", status: [undecided]}
+
+views:
+  - id: system
+    title: Components and connections
+    width: 1000
+    height: 560
+    nodes:
+      rw612: [20, 40, 230, 64]
+      nexys: [20, 160, 250, 250]
+      varA: [35, 200, 220, 50]
+      varB: [35, 262, 220, 50]
+      varC: [35, 324, 220, 70]
+      host: [330, 14, 400, 330]
+      live: [345, 54, 180, 64]
+      claims: [535, 54, 180, 64]
+      gocose: [345, 148, 180, 64]
+      owner: [535, 148, 180, 64]
+      vec: [345, 242, 180, 64]
+      ver: [535, 242, 180, 64]
+      g1: [780, 54, 200, 64]
+      g2: [780, 178, 200, 64]
+      sb: [780, 302, 200, 64]
+      pf: [330, 440, 200, 64]
+      stm: [560, 440, 200, 64]
+    edges:
+      rw-live: {via: [[290, 72]]}
+      a-live: {via: [[300, 225], [300, 100]]}
+      b-live: {via: [[310, 287], [310, 108]]}
+      c-live: {via: [[320, 359], [320, 116]]}
+      c-g2: {via: [[760, 395], [760, 240]]}
+      sb-g1: {via: [[760, 330], [765, 100]]}
+      pf-live: {via: [[300, 472], [300, 124]]}
+      stm-live: {via: [[790, 472], [790, 420], [740, 420], [740, 20], [335, 20]]}
+
+walks:
+  - id: rw612
+    title: One live quote from the RW612
+    steps:
+      - {edge: rw-live, status: [board], learn: [roots-of-trust/r01-the-two-live-roots], say: "The verifier sends PQCHAL with a fresh random 32-byte nonce. The board signs a quote over a domain label and its claims with ML-DSA-65."}
+      - {node: live, status: [board], learn: [roots-of-trust/r01-the-two-live-roots], say: "The signature verifies with an ML-DSA implementation that is not the device's. The challenge in the claims equals the nonce, the profile is the expected one and the public key matches the published fingerprint."}
+      - {node: live, status: [formal], learn: [roots-of-trust/r01-the-two-live-roots], say: "17 offline checks on the saved real tokens give the expected verdicts: replay, another challenge, a stale token, three flipped signature bits, a zeroed measurement, a changed profile, one flipped claim bit, a missing domain label, the release hash and a wrong key are rejected; fresh quotes are accepted."}
+      - {node: rw612, status: [board], learn: [roots-of-trust/r01-the-two-live-roots], say: "Finding: the measurement the device reports is the hash of the flash image, not the hash of the release file. The two differ only in the first 1024 bytes (0x00 in the file, 0xFF in flash). It is not tampering, but a reference value taken from the release would have rejected this board."}
+  - id: boot
+    title: Measured boot on the Nexys 4
+    steps:
+      - {node: varA, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "After a CPU reset the boot ROM receives the application image, hashes it, derives the key material from the secret constant and that hash, writes both to the register block and locks it. The application never reads the secret."}
+      - {edge: a-live, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "The prover answers the same protocol as the RW612. The live gate passes with the measurement the ROM printed as the reference: 6 requests, 4 tokens, the key stays stable and signatures for one nonce differ."}
+      - {node: varA, status: [board], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "One byte of the image is changed (a version string). The ROM reports another measurement and the prover derives another key, so a quote from the modified image cannot match the enrolled key."}
+      - {node: varA, status: [undecided], learn: [roots-of-trust/r02-fabric-root-of-trust], say: "Limit: the secret is a development constant in the bitstream. Someone with the bitstream, a flash dump or JTAG can compute the key of any image. A modified bitstream is not detected. This is measured boot, not a protected key."}
+  - id: matrix
+    title: A token through gate 1
+    steps:
+      - {edge: vec-go, status: [formal], learn: [gates/g01-attack-matrix], say: "A synthetic token, genuine or attacked, goes into the stock library. Bit flips, truncation, a wrong key and a changed algorithm are rejected here."}
+      - {edge: go-claims, status: [formal], learn: [gates/g03-verifier-notes], say: "A token that re-signs a changed measurement, an older version, a stale nonce or an added expiry still has a valid signature. The library accepts it."}
+      - {node: claims, status: [formal], learn: [gates/g01-attack-matrix], say: "Our claims logic rejects all 18 of these cases; the replay of an already used nonce is one of the six kinds. If this code were wrong, the stock library alone would accept them."}
+      - {edge: owner-g1, status: [formal], learn: [gates/g03-verifier-notes], say: "The owner's checker is run as a cross-check and agrees with the expectation in all 45 cases. The result: 45 of 45 as expected, no accepted attack."}
+  - id: timing
+    title: The timing gate
+    steps:
+      - {node: g2, status: [board], learn: [gates/g02-timing-gate], say: "The plan is written first and fixed by a checksum: classes, run list, statistics and the rule for a valid gate."}
+      - {edge: c-g2, status: [board], learn: [gates/g02-timing-gate], say: "Two smoke captures found two bugs in the measurement code before any real data: the on-board verification ran inside the timed window, and a branch in the hook added a constant 36 cycles to multi-attempt signatures. Both were fixed and the pre-registered runs started."}
+      - {node: g2, status: [board], learn: [gates/g02-timing-gate], say: "Stock build: the secret-dependent part took the same number of cycles in all 2800 signatures. A build with a planted leak was flagged in both repetitions (max t 14.1 and 14.6); the A/A controls on it passed."}
+      - {node: g2, status: [undecided], learn: [gates/g02-timing-gate], say: "This covers one in-order core without caches and one compiled image. It is not a proof, says nothing about power or EM, and does not apply to the RW612 or to a Cortex-M target."}
+  - id: planned
+    title: What is not built
+    steps:
+      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "A PolarFire signer inside the fabric would make a second hardware-bound root. No design exists yet."}
+      - {node: stm, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "An STM32 TF-M prover would add a third kind of root and a Cortex-M timing test. Not part of the results."}
+      - {node: ver, status: [pending], learn: [gates/g03-verifier-notes], say: "Appraisal by Veraison needs the ML-DSA pull request merged and a custom scheme. Until then the stock part is a signature library."}
+      - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "Both gates run by hand. Wiring them into a release pipeline is not done."}
