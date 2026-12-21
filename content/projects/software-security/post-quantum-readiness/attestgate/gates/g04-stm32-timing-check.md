@@ -2,12 +2,12 @@
 title = "Timing check on the STM32H573 core"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "The gate 2 method on a Cortex-M33: 13 pre-registered runs of 1000 ML-DSA-65 signatures in the Secure state. The gate is valid, the stock build passes and the planted branch is flagged. It is a core-level check. A second attempt inside the TF-M secure partition (option B) detected its planted leaks but was underpowered, so that gate is invalid."
+description = "The gate 2 method on a Cortex-M33: 13 pre-registered runs of 1000 ML-DSA-65 signatures in the Secure state. The gate is valid, the stock build passes and the planted branch is flagged. It is a core-level check. A first attempt inside the TF-M secure partition (option B) was invalid because its clean runs were underpowered. A second, pre-registered attempt (option B2) with the instruction cache invalidated before each measured window gave a valid gate and a stock pass. That is an in-partition timing check, with limits stated on the page."
 weight = 25
 +++
 
-Evidence level: **L**, measured on the STM32H573I-DK on 21 December 2026. Label: **core-level timing check**. The code
-ran from secure SRAM with TF-M halted, so this is not a measurement inside the TF-M partition. Option B, described at the end of this page, tried that and did not give a valid gate.
+Evidence level: **L**, measured on the STM32H573I-DK on 21 December 2026. Label: **core-level timing check** for the first campaign on this page. The code
+ran from secure SRAM with TF-M halted, so it is not a measurement inside the TF-M partition. Two later campaigns, described at the end of this page, ran inside the partition. Option B did not give a valid gate. Option B2 did, and its label is **in-partition timing check**.
 
 ## What ran
 
@@ -79,7 +79,7 @@ random keys and hedged signing, and that the same instrument flags a planted bra
 It does not show:
 
 - Anything valid about the deployed secure image. That image runs from flash, with wait states, the instruction cache and
-  TF-M's own library copies. The in-partition test (option B, below) ran but its gate is invalid.
+  TF-M's own library copies. The in-partition test (option B2, below) covers that image only under the condition stated there.
 - Anything about power or electromagnetic leakage.
 - That the public parts are harmless. They are not judged, as in gate 2.
 - Hedged signing with the true random source. The hedged run used generator bytes.
@@ -99,3 +99,26 @@ records.
 - By the validity rule above, the gate is therefore invalid. No clean in-partition null result is claimed, and nothing
   here says the deployed image is constant time.
 - The secure slot was restored byte for byte from a backup afterwards, and the live gate passed 10 of 10 again.
+
+## Option B2: a pre-registered second attempt in the secure partition
+
+Label **L**, 21 December 2026. Gate **valid**, stock verdict **pass**. Label: **in-partition timing check**. The mission control record is TEST-186.
+
+**Diagnosis of option B.** The spread was not random noise. It came from a few fixed instruction-cache states left by code that ran just before each measured window. `pre_s` had two values 356 cycles apart, and `fin_s` took a few values after rejected attempts. On top of that, harness cache state gave a constant offset of 7 to 11 cycles between the fixed input and the random inputs.
+
+**What changed.** The plan, called PREREG-B2, was frozen with a checksum before any board step. Only the harness firmware changed. The instruction cache is invalidated right before each measured window starts, outside the window, and both classes sign from one message buffer. The ML-DSA code, the seeds, n = 2000 per run and the run order are unchanged. The frozen statistics script is unchanged. A small extra gate script adds three rules: the minimum detectable difference is at most 3 cycles, a planted leak must be detected, and the invalidation error counter must be 0.
+
+**Board run.** It ran in the real secure partition. Only the secure slot was written, after a backup, and it was restored byte for byte afterwards. The live COSE gate then passed 10 of 10.
+
+| Build | Result |
+|---|---|
+| Stock, 13,944 analysed records | `pre_s` 36,665 and `fin_s` 2,939,272 cycles in every record, both classes and every mode. Standard deviation 0, minimum detectable difference 0, all abs t 0. Gate valid, verdict pass |
+| Planted branch (24 cycles), two runs | Flagged on `fin_s` only, abs t 31.0 and 30.8 |
+| A/A runs on the branch build | Pass |
+
+**What it does not show.**
+
+- Each measured window starts from an invalidated instruction cache. Cache-state effects carried in from earlier code are excluded by design, so this test says nothing about cache-state timing channels across calls.
+- It covers the ML-DSA signing secret-dependent windows on one board, with one build and fixed seeds.
+- It is not a full side-channel evaluation. There was no power or electromagnetic measurement.
+- With zero variance the test can only fail by a shift. The planted leak shows that it can detect one.

@@ -7,7 +7,7 @@
 schema: 1
 baseline:
   date: "2026-12-21"
-  state: Five boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573, the fabric root and the PolarFire fabric signer emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run the acceptance, attack and soft-core timing results from stored evidence. The PolarFire signer ran live on one board, with repeat runs, and the timing test inside the STM32 secure partition gave an invalid gate
+  state: Five boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573, the fabric root and the PolarFire fabric signer emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed on the STM32H573, as a core-level check and as an in-partition check with the instruction cache invalidated before each measured window, and five CI gates re-run the acceptance, attack and soft-core timing results from stored evidence. The PolarFire signer ran live on one board, with repeat runs, and the first try of a timing test inside the STM32 secure partition gave an invalid gate that option B2 later replaced with a valid one
 
 status_kinds:
   board:
@@ -49,7 +49,7 @@ nodes:
     kind: prover
     summary: An STM32H573 discovery board running the Aegis TF-M images of the earlier project. The ML-DSA-65 key is derived in the chip, and the board answers PQEAT with a 4048-byte COSE_Sign1 EAT that nests the TF-M PSA token signed with ES256.
     status: [board]
-    status_note: The nested PSA token is signed with TF-M's published development attestation key, the same on every board, so anyone can forge it. Its boot seed is a constant. Only the ML-DSA-65 signature ties the evidence to the chip. The nested checks show that our logic parses and checks the token, not that it is authentic. The measurements are the bootloader's record. Freshness rests on the nonce. A core-level timing check from SRAM passed. A test inside its secure partition is not done.
+    status_note: The nested PSA token is signed with TF-M's published development attestation key, the same on every board, so anyone can forge it. Its boot seed is a constant. Only the ML-DSA-65 signature ties the evidence to the chip. The nested checks show that our logic parses and checks the token, not that it is authentic. The measurements are the bootloader's record. Freshness rests on the nonce. A core-level timing check from SRAM passed, and an in-partition timing check passed with the instruction cache invalidated before each measured window.
     facts: {genuine_tokens: "12 of 12, and 2 of 2 after a reset", attacks: "18 of 18 rejected, 4 only by our claims logic", nested_token_attacks: "2 of 2 rejected only by our nested checks", measurements: "2 of 2 equal to the image files", token_time: "0.84 to 1.13 s"}
     learn: [roots-of-trust/r01-the-live-roots]
   - id: zynq
@@ -200,13 +200,13 @@ nodes:
     facts: {gates: "5 of 5 pass", attack_cases: "155 rejected, 16 controls accepted", weakened_verifier: "accepts 141 of 155", self_tests: "55 of 55"}
     learn: [gates/g05-ci-gates]
   - id: tvla
-    title: STM32H573 core-level timing check
+    title: STM32H573 timing checks
     label: STM32 timing
-    sub: 13,000 signatures, from SRAM
+    sub: from SRAM, then in the partition
     kind: gate
     summary: The gate 2 method on the Cortex-M33 of the STM32H573. The endpoint's ML-DSA-65 signing code runs from secure SRAM with TF-M halted, 13 pre-registered runs of 1000 signatures. The gate is valid, the stock build passes and a planted branch is flagged in both runs.
     status: [board]
-    status_note: Core-level only. The deployed secure image with flash wait states, the cache and TF-M's library copies was not timed. A planted table lookup was not detected, as expected from SRAM, which the instruction cache does not cover. The two A/A runs on the branch build were underpowered.
+    status_note: The SRAM run is core-level only. The option B2 in-partition check ran in the deployed secure image, but each measured window starts from an invalidated instruction cache, so cache-state channels across calls are not covered. One board, one build, fixed seeds, no power or EM measurement. A planted table lookup was not detected, as expected from SRAM, which the instruction cache does not cover. The two A/A runs on the branch build were underpowered.
     facts: {stock_max_t: "1.34", planted_branch: "t 22.2 and 24.0", stock_fin_s: "3,395,267 to 3,395,269 cycles"}
     learn: [gates/g04-stm32-timing-check]
   - id: pf
@@ -326,7 +326,7 @@ walks:
       - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "A pilot of 200 signatures sets the trace count. Then the plan is frozen by checksum: 13 runs of 1000 signatures, stock, planted branch, loop leak and table builds, in a shuffled order."}
       - {edge: stm-tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "The harness runs the endpoint's signing code from secure SRAM with TF-M halted. The core's cycle counter counts in the Secure state. Nothing is written to the flash and the board is reset at the end."}
       - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "Gate valid, stock pass: the gated part stays within one or two cycles, largest t 1.34. The planted branch is flagged with t 22.2 and 24.0, in both halves of each run."}
-      - {node: tvla, status: [undecided], learn: [gates/g04-stm32-timing-check], say: "Limits: core-level only, not the deployed image inside the TF-M partition. The table lookup plant was not detected, as expected from SRAM, which the instruction cache does not cover. The A/A runs on the branch build were underpowered."}
+      - {node: tvla, status: [undecided], learn: [gates/g04-stm32-timing-check], say: "Limits of the SRAM run: core-level only, not the deployed image inside the TF-M partition. The table lookup plant was not detected, as expected from SRAM, which the instruction cache does not cover. The A/A runs on the branch build were underpowered."}
   - id: ci
     title: The CI gates
     steps:
@@ -338,6 +338,6 @@ walks:
     title: What is not on silicon or not done
     steps:
       - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "The PolarFire fabric signer ran on one board and booted again with the same key. It has had no side-channel or timing evaluation, its persistent register page needs an edited unsigned boot image, and the BYPASS reset step was not run. The Linux gateway on the same board still uses its own software key."}
-      - {node: tvla, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The timing test inside the STM32 secure partition (option B) detected its planted leaks, but its clean runs were underpowered by 27 to 60 cycles, so the gate is invalid. Only the core-level check from SRAM is valid."}
+      - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "Option B inside the STM32 secure partition was invalid, its clean runs were underpowered. Option B2 was pre-registered and invalidated the instruction cache before each measured window. Stock: 13,944 records with identical secret-dependent window values (pre_s 36665, fin_s 2939272 cycles, standard deviation 0), planted 24-cycle branch detected in two runs (abs t 31.0 and 30.8). Gate valid, stock pass. It says nothing about cache-state channels across calls, covers one board and build, and is not a full side-channel evaluation."}
       - {node: ver, status: [pending], learn: [gates/g03-verifier-notes], say: "Appraisal by Veraison needs the ML-DSA pull request merged and a custom scheme. Until then the stock part is a signature library."}
       - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The CI gates run by hand on one PC. A workflow exists and passes in a local container, but it has not run on a hosted service, and the STM32 timing check is not in the timing gate yet."}
