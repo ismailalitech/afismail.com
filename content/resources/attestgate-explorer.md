@@ -1,6 +1,6 @@
 +++
 title = "AttestGate architecture explorer"
-description = "Every component and connection of AttestGate: select a block or a line, or play seven walks step by step, each step labelled with where its claim comes from."
+description = "Every component and connection of AttestGate: select a block or a line, or play nine walks step by step, each step labelled with where its claim comes from."
 weight = 78
 
 [params]
@@ -9,9 +9,9 @@ weight = 78
 +++
 
 An interactive map of [AttestGate](/projects/software-security/post-quantum-readiness/attestgate/), a chain that
-combines post-quantum attestation from four live boards, a verifier built on a stock signature library and two
-gates, as documented on 21 December 2026. Select a box to see what it does and how far it has been checked.
-Select a line to see what it carries. Seven walks play one case at a time. It runs in the browser and sends nothing.
+combines post-quantum attestation from four live boards, a verifier built on a stock signature library, an attack
+gate, two timing checks and five CI gates, as documented on 21 December 2026. Select a box to see what it does and how far it has been checked.
+Select a line to see what it carries. Nine walks play one case at a time. It runs in the browser and sends nothing.
 
 **[Open the explorer](/attestgate/explorer/)**
 

@@ -55,5 +55,18 @@ posted on [go-cose pull request 235](https://github.com/veraison/go-cose/pull/23
 reports tests against the branch, including three public-key-only ML-DSA-65 vectors from the Aegis project, and one
 open point: the signer still accepts only the standard library's ML-DSA private key type and not a generic
 `crypto.Signer`, as used by hardware keys. The tests and a suggested fix are on a public fork branch,
-[mldsa-review-tests](https://github.com/ismailalitech/go-cose/tree/mldsa-review-tests). No pull request was opened.
-Whether the maintainers take the tests or the fix is up to them.
+[mldsa-review-tests](https://github.com/ismailalitech/go-cose/tree/mldsa-review-tests).
+
+What happened next, all public on the same day:
+
+- The author of pull request 235 updated the branch and said the review points were incorporated. The re-run at commit
+  7923d55 showed that the generic `crypto.Signer` path now works and that the Aegis vectors and the negative cases
+  (wrong key, changed signature, changed payload and header, swapped algorithm) pass. The FIPS point was deferred by
+  the author.
+- The author asked for the vectors in the library's own conformance format. They were sent as
+  [go-cose pull request 238](https://github.com/veraison/go-cose/pull/238): three verify-only ML-DSA-65 vectors with
+  public keys only and three negative vectors (wrong key, a flipped signature bit, a flipped payload bit), with no
+  library code change. It is open, and its sign-off check passes. The author of 235 wrote that they would likely
+  cherry-pick it into his pull request.
+
+Neither pull request is merged. Whether the tests end up in the library is up to the maintainers.

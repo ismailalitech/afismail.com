@@ -46,16 +46,19 @@ derived value.
 ## Live COSE evidence from variant A
 
 Label **L**. Nexys 4, variant A bitstream at 50 MHz, loaded into SRAM only, the flash never written, 21 December 2026.
+The tokens were made twice that day. The results below are from the second run, after the firmware stopped putting
+the FPGA's device identifier into the tokens (see [why](#the-tokens-were-made-again)).
 
 The prover firmware has a command `PQEAT <nonce>`. It is not new code: it is the Aegis SDK core's own COSE and EAT
-encoder, switched on at build time. The reply is a COSE_Sign1 of 3,634 bytes: algorithm -49 (ML-DSA-65, pure, empty
+encoder, switched on at build time. The reply is a COSE_Sign1 of 3,612 bytes: algorithm -49 (ML-DSA-65, pure, empty
 context, hedged), a key id that is the SHA-256 thumbprint of the public key, the nonce, a UEID bound to the key, the
 profile, one measured component and an intended-use claim. One text field carries the root-of-trust mode, so that the
-mode is under the signature. The image is 63.8 KB of the 128 KB instruction memory and used 17.1 KB of stack. Signing
-took 1.4 to 11.4 s at 50 MHz, the spread being the rejection loop.
+mode is under the signature. The image is 63.3 KB of the 128 KB instruction memory. Signing took 1.4 to 17.6 s at
+50 MHz, the spread being the rejection loop.
 
 **Result: 10 of 10 fresh tokens accepted, 18 of 18 attacks rejected**, in 13 requests. The saved tokens re-verify offline
-10 of 10. The same checks also passed on the PC and under RISC-V emulation (4 of 4 tokens, 18 of 18 attacks each).
+10 of 10. For the first build the same checks also passed on the PC and under RISC-V emulation (4 of 4 tokens,
+18 of 18 attacks each).
 With the stock library alone and a trusted key, the split of the 18 attacks is:
 
 ![Bar of 18 live attacks on the fabric COSE tokens: 14 rejected by the stock go-cose signature check, 4 only by our claims logic](/attestgate/live-cose-split.svg)
@@ -71,10 +74,30 @@ party.** The owner's earlier checker was run as a cross-check. It is the same au
 
 Limits of this result: the root of trust is still the development constant, so a valid token proves the image that
 was measured and not a protected key. In variant A the key derives from the image measurement, so this image has a
-different key than the 0.1.0 image. The RISC-V emulation cannot run the derived-key mode, so that path ran on the PC
+different key than the 0.1.0 image and than the first COSE build. The RISC-V emulation cannot run the derived-key mode, so that path ran on the PC
 model and on the board. The token has no timestamp or expiry claim. Freshness rests on the nonce. Each measured
 start needs a reset. Of the other boards, the STM32H573 also emits COSE evidence. The RW612 and the Zynq UltraScale+ do
 not in this project.
+
+### The tokens were made again
+
+The first COSE tokens carried the FPGA's device identifier in the text claim with the root-of-trust mode. The
+[leak gate](/projects/software-security/post-quantum-readiness/attestgate/gates/g05-ci-gates/) flagged it, and since
+the claim is under the signature it could not be removed from the stored tokens. The firmware was changed so that it
+does not read the identifier at all. Nothing else changed, and the bitstream is the same. The new image has a new
+measurement and therefore a new key, and the gate was run again on the board with the result above.
+
+The key binding was checked again with the new image:
+
+| Step | Image | Key |
+|---|---|---|
+| First load, the gate run | the new image | key 1 |
+| Reload of the same image | same | key 1 |
+| A scratch copy with one text byte changed | different | another key |
+| Reload of the real image | same as the first | key 1 |
+
+The key is stable for the same image and different for a modified one. The hashes are not printed here, because they
+name the enrolled key of a live device.
 
 ## Measured numbers on the board (variant C, 100 MHz)
 
