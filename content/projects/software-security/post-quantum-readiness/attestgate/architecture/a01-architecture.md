@@ -2,7 +2,7 @@
 title = "Architecture"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "Four provers, one verifier harness, the gates, and the parts that are planned. Each is labelled by evidence level."
+description = "Five provers, one verifier harness, the gates, and the parts that are planned. Each is labelled by evidence level."
 weight = 10
 +++
 
@@ -27,14 +27,14 @@ This page is the same content as text.
 | STM32 timing check | The gate 2 method on the Cortex-M33, from SRAM with TF-M halted | L, core level |
 | CI gates and evidence bundle | Five gates re-run from stored evidence with one command, with self tests | V |
 | Veraison services | Appraisal | P |
-| PolarFire SoC | Gateway of the earlier Aegis project with a software key. Signs no evidence here | not a root |
-| PolarFire fabric signer | NEORV32 with the Nexys 4 boot ROM and prover next to the security platform, reached by an APB byte pipe. Simulated and built on a PC, not on the board | S, V, D on silicon |
+| PolarFire SoC Linux gateway | Gateway of the earlier Aegis project with a software key. Signs no evidence here | not a root |
+| PolarFire fabric signer | NEORV32 with the Nexys 4 boot ROM and prover next to the security platform, reached by an APB byte pipe. Simulated, built on a PC and run on the board on 21 December 2026: 10 of 10 tokens accepted, 18 of 18 attacks rejected, one board and one run | L, S, V |
 
 ## Two kinds of token
 
-Two boards emit COSE evidence. The STM32H573 and the variant A soft core answer `PQEAT <nonce>` with a COSE_Sign1 EAT
+Three roots emit COSE evidence. The STM32H573, the variant A soft core and the PolarFire fabric signer answer `PQEAT <nonce>` with a COSE_Sign1 EAT
 (algorithm -49, ML-DSA-65, deterministic CBOR), made by the Aegis SDK's own encoder. The STM32 token is 4048 bytes and
-nests a PSA token from TF-M. The soft-core token is 3,612 bytes. Both go through the stock library and our claims logic
+nests a PSA token from TF-M. The soft-core and PolarFire tokens are 3,612 bytes each. All go through the stock library and our claims logic
 (label L, see [the live roots](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r01-the-live-roots/)
 and [the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/)).
 
@@ -57,5 +57,5 @@ The STM32H573 and the RW612 derive their key in the chip, but their firmware or 
 measurement. The Zynq UltraScale+ reports six boot components measured during boot. How its key is bound to the
 chip was not checked here. On the soft core, variant A makes the boot ROM measure the image and derive the key from the
 measurement, so a changed image gets another key. The secret it starts from is a development constant. The PolarFire
-SoC signs nothing in this project ([the signer](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r03-polarfire-signer/)). See
+fabric signer binds its key to the measured image as well, and ran live once on one board ([the signer](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r03-polarfire-signer/)). See
 [the live roots](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r01-the-live-roots/).
