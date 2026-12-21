@@ -2,7 +2,7 @@
 title = "The live roots of trust"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "Five roots signed ML-DSA-65 evidence live: an STM32H573 with COSE evidence checked by a stock library, an RW612 and a Zynq UltraScale+ in the older quote format, the Nexys 4 soft core and the PolarFire fabric signer (one board, one run, on its own page). What each run showed and where the trust stops."
+description = "Five roots signed ML-DSA-65 evidence live: an STM32H573 with COSE evidence checked by a stock library, an RW612 and a Zynq UltraScale+ in the older quote format, the Nexys 4 soft core and the PolarFire fabric signer (one board, repeat runs, on its own page). What each run showed and where the trust stops."
 weight = 10
 +++
 
@@ -20,7 +20,7 @@ against saved real tokens.
 
 The PolarFire SoC Linux gateway is not in this table. It was the gateway of the Aegis project, with its signing key in
 software. A signer inside its fabric ran on the real board on 21 December 2026 and passed the same live gate: 10 of 10
-tokens accepted and 18 attacks rejected, one board and one run. Its page is separate because it was added later and
+tokens accepted and 18 attacks rejected, one board, with repeat runs. Its page is separate because it was added later and
 holds more detail, see
 [the PolarFire signer](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r03-polarfire-signer/). Every verdict on this page was computed on a Linux PC.
 

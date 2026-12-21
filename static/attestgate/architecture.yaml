@@ -7,7 +7,7 @@
 schema: 1
 baseline:
   date: "2026-12-21"
-  state: Five boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573, the fabric root and the PolarFire fabric signer emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run the acceptance, attack and soft-core timing results from stored evidence. The PolarFire signer ran live on one board in one run, and the timing test inside the STM32 secure partition gave an invalid gate
+  state: Five boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573, the fabric root and the PolarFire fabric signer emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed as a core-level check on the STM32H573, and five CI gates re-run the acceptance, attack and soft-core timing results from stored evidence. The PolarFire signer ran live on one board, with repeat runs, and the timing test inside the STM32 secure partition gave an invalid gate
 
 status_kinds:
   board:
@@ -196,7 +196,7 @@ nodes:
     kind: gate
     summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 48 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
     status: [formal]
-    status_note: The gates read stored evidence and do not show that a board is secure today. They run by hand on one PC, not in a hosted pipeline. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
+    status_note: The gates read stored evidence and do not show that a board is secure today. A workflow and a Docker build pass the gates in a local container, but the workflow has not run on a hosted service. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
     facts: {gates: "5 of 5 pass", attack_cases: "155 rejected, 16 controls accepted", weakened_verifier: "accepts 141 of 155", self_tests: "55 of 55"}
     learn: [gates/g05-ci-gates]
   - id: tvla
@@ -212,11 +212,11 @@ nodes:
   - id: pf
     title: PolarFire SoC signer inside the fabric
     label: PolarFire signer
-    sub: live on one board, one run
+    sub: live on one board, repeat runs
     kind: prover
     summary: A NEORV32 signer with the Nexys 4 boot ROM and prover, next to the security platform in the PolarFire fabric and reached only by an APB byte pipe. The boot ROM passes 26 of 26 checks in GHDL on the real RTL. It builds alone at 11,108 4LUT and next to the platform at 68.00 % of the 4LUT, timing met. No net of its CPU, memories or secret register block leaves the block. On 21 December 2026 it was programmed into the fabric of the Discovery Kit (fabric only) and passed the live gate. 10 of 10 tokens of 3,612 bytes were accepted by stock go-cose and our claims check, 18 attack cases rejected. The Linux gateway on the same board still uses its own software key.
     status: [board, sim, formal]
-    status_note: One board, one run. The key is derived from the image measurement, so a changed image is another identity by design. The secret is a constant in the bitstream, and JTAG, SmartDebug and the programming file are outside the boundary. No side-channel or timing evaluation. The register page needed a runtime device-tree overlay, not persistent. The BYPASS reset step was not run. Signing takes seconds over a 19200 baud pipe, no performance claim. The hold margin at 125 MHz is thin (+0.001 ns, a platform path).
+    status_note: One board. Repeat after a warm reboot and a run from a modified boot image gave the same measurement and key. The key is derived from the image measurement, so a changed image is another identity by design. The secret is a constant in the bitstream, and JTAG, SmartDebug and the programming file are outside the boundary. No side-channel or timing evaluation. The persistent register page needs an edited, unsigned boot image, and its CCACHE boot log lines are not compared with the original. The BYPASS reset step was not run. Signing takes seconds over a 19200 baud pipe, no performance claim. The hold margin at 125 MHz is thin (+0.001 ns, a platform path).
     facts: {signer_alone: "11,108 4LUT, 102 LSRAM", integrated: "63,590 of 93,516 4LUT, 131 LSRAM", rom_sim: "26 of 26 checks", qemu_cose_gate: "4 of 4 tokens, 18 of 18 attacks", live_gate: "10 of 10 tokens, 18 attacks rejected"}
     learn: [roots-of-trust/r03-polarfire-signer, reproduce-and-limits/x03-roadmap]
 
@@ -330,14 +330,14 @@ walks:
   - id: ci
     title: The CI gates
     steps:
-      - {node: sb, status: [formal], learn: [gates/g05-ci-gates], say: "Integrity: 215 files match the manifest and its pinned root. Acceptance: stock go-cose and our claims logic accept 12 of 12 STM32, 10 of 10 soft-core and 10 of 10 PolarFire tokens (one board, one run), and the older quotes pass 4 of 4 each."}
+      - {node: sb, status: [formal], learn: [gates/g05-ci-gates], say: "Integrity: 215 files match the manifest and its pinned root. Acceptance: stock go-cose and our claims logic accept 12 of 12 STM32, 10 of 10 soft-core and 10 of 10 PolarFire tokens (one board, repeat runs), and the older quotes pass 4 of 4 each."}
       - {edge: sb-g1, status: [formal], learn: [gates/g05-ci-gates], say: "155 attack cases are rejected and 16 controls accepted. With one check switched off at a time, 141 of the attacks are accepted, so each rejection is tied to a check."}
       - {edge: sb-g2, status: [formal], learn: [gates/g05-ci-gates], say: "The pre-registered timing result of the soft core is recomputed from the raw cycle counts."}
       - {node: sb, status: [formal], learn: [gates/g05-ci-gates, roots-of-trust/r02-fabric-root-of-trust], say: "The leak gate scans the bundle. Its first run found the FPGA's device identifier inside the signed soft-core tokens. The tokens were made again without it on the board, and all five gates passed with no exception. 55 of 55 self tests show that each gate can fail."}
   - id: planned
     title: What is not on silicon or not done
     steps:
-      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "The PolarFire fabric signer ran once on one board. It has had no side-channel or timing evaluation, its register page was a runtime overlay, and the BYPASS reset step was not run. The Linux gateway on the same board still uses its own software key."}
+      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "The PolarFire fabric signer ran on one board and booted again with the same key. It has had no side-channel or timing evaluation, its persistent register page needs an edited unsigned boot image, and the BYPASS reset step was not run. The Linux gateway on the same board still uses its own software key."}
       - {node: tvla, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The timing test inside the STM32 secure partition (option B) detected its planted leaks, but its clean runs were underpowered by 27 to 60 cycles, so the gate is invalid. Only the core-level check from SRAM is valid."}
       - {node: ver, status: [pending], learn: [gates/g03-verifier-notes], say: "Appraisal by Veraison needs the ML-DSA pull request merged and a custom scheme. Until then the stock part is a signature library."}
-      - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The CI gates run by hand on one PC. A hosted pipeline on every change is not set up, and the STM32 timing check is not in the timing gate yet."}
+      - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The CI gates run by hand on one PC. A workflow exists and passes in a local container, but it has not run on a hosted service, and the STM32 timing check is not in the timing gate yet."}

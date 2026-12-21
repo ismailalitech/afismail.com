@@ -42,7 +42,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | STM32H573 planted branch | flagged 2 of 2 (t 22.2 and 24.0), in both halves | L |
 | STM32H573 A/A controls | 2 of 2 pass on the stock build. 2 on the branch build underpowered, not flagged | L |
 | STM32H573 planted table lookup (information only) | not detected (max abs t 2.57). No difference expected from SRAM, which the instruction cache (on during the runs) does not cover | L |
-| CI gates from stored evidence | 5 of 5 pass: integrity, acceptance, attacks, timing, leak. Stored tokens from five boards, the PolarFire ones 10 of 10 (one board, one run) | V |
+| CI gates from stored evidence | 5 of 5 pass: integrity, acceptance, attacks, timing, leak. Stored tokens from five boards, the PolarFire ones 10 of 10 (one board, repeat runs) | V |
 | CI attack cases | 155 rejected, 16 controls accepted. 117 fall in nine named classes, 38 in none. 141 of 155 accepted by a deliberately weakened verifier | V |
 | CI self tests | 55 of 55 (a deleted input or a planted bug turns the right gate red) | V |
 | PolarFire full design, Libero SoC 2026.1 on the PC, before the board run | 52,345 of 93,516 4LUT (55.97 %), timing met in all corners, 54 min | V |
@@ -55,7 +55,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | PolarFire netlist boundary check | no net of the signer's CPU, memories, boot ROM or secret register block leaves the block | V |
 | PolarFire signer on the board: programming | fabric only, MPFS095T Discovery Kit, Libero SoC 2026.1 and FlashPro5. Fabric and sNVM init clients only, no eNVM, no security data, no fuses or lock bits. eNVM digest unchanged (55b85278...). Verify passed. Design version 88, checksum ADEB, fabric digest 55fdc386... | L |
 | PolarFire signer on the board: measured boot | ROM measured the 63,828 byte signer image. Measurement edf44e88... equals the SHA-256 of the 63,812 byte prover image. Key derived from it (CDI) and locked, `# ready`. Key fingerprint 234e5bb1... Init (key generation) 24.5 million cycles at 50 MHz | L |
-| PolarFire signer on the board: live COSE evidence (stock go-cose at b0d74ef plus our claims check), 13 requests | 10 of 10 genuine tokens of 3,612 bytes accepted. About 1 to 8 s per token over a 19200 baud APB pipe (1.3 to 7.9 s observed). One board, one run | L |
+| PolarFire signer on the board: live COSE evidence (stock go-cose at b0d74ef plus our claims check), 13 requests | 10 of 10 genuine tokens of 3,612 bytes accepted. About 1 to 8 s per token over a 19200 baud APB pipe (1.3 to 7.9 s observed). Repeat after a warm reboot: same measurement and key, 5 of 5 tokens accepted, 18 attacks rejected. From the modified boot image with a persistent register page: same measurement and key, 3 of 3 tokens accepted, 18 attacks rejected. One board | L |
 | PolarFire signer on the board: live attacks | 18 of 18 attack cases rejected | L |
 | PolarFire signer on the board: one-byte image change | other measurement (89e3960a...) and other key (331cbd4f...). Genuine tokens against the original reference rejected | L |
 | PolarFire signing time | about 3 s per signature at 50 MHz was the estimate from the Nexys 4 cycle counts. On the board 1 to 8 s per token through the 19200 baud pipe, no performance claim | L, D |
@@ -65,7 +65,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | Review and tests for go-cose pull request 235 | posted as a public comment. Re-tested on the updated branch at 7923d55: the generic signer path works. The branch head has moved to a475a9d since, not re-tested. Results are tied to b0d74ef | V |
 | Conformance vectors for go-cose | sent as pull request 238: 3 verify-only and 3 negative vectors. Approved in review, not merged | V |
 | Error-path tests for go-cose | sent as pull request 239. Open, not merged | V |
-| PolarFire signer, further checks | no side-channel or timing evaluation. The BYPASS reset step was not run. The register page needed a runtime device-tree overlay on the vendor SD image, not persistent. The Linux gateway on the same board still uses its own software key | not claimed |
+| PolarFire signer, further checks | no side-channel or timing evaluation. The BYPASS reset step was not run. The register page is persistent only through an edited, unsigned vendor boot image, and its CCACHE DataError and DataFail boot log lines are not compared with the original image. The Linux gateway on the same board still uses its own software key | not claimed |
 | STM32H573 timing test inside the secure partition, option B (timing image of the deployed TF-M secure image, stock 14,000 records, one leaky branch image 8,000 records) | planted leaks (branch, mask-dependent paths) detected with very large t values. Clean stock and A/A runs underpowered, minimum detectable difference 27 to 60 cycles. Gate invalid, no clean in-partition null claimed. The live COSE gate for the STM32 root passed 10 of 10 afterwards (secure slot restored byte for byte) | L |
 | Variant B live run | none | P |
 | Timing test on the RW612 or any other Cortex-M besides the STM32H573 core | none | P |
