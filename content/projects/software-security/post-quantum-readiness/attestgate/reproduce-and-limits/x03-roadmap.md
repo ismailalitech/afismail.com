@@ -9,8 +9,8 @@ weight = 30
 | Next step | Why | Label today |
 |---|---|---|
 | A valid timing test inside the STM32 secure partition | The core-level check from SRAM is done. Option B ran in the deployed image and detected its planted leaks, but its clean runs were underpowered (27 to 60 cycles), so the gate is invalid. It needs a clean run with enough power | P |
-| Run the CI gates in a hosted pipeline on every change, and add the STM32 timing check to the timing gate | The five gates and the bundle exist and pass, but run by hand on one PC | P |
-| More on the PolarFire fabric signer | Done once on one board: 10 of 10 tokens accepted, 18 of 18 attacks rejected. Open: a second board or run, a side-channel and timing evaluation, a persistent register page, the BYPASS reset step, and the full prover on the RTL in simulation | P |
+| Run the CI gates in a hosted pipeline on every change, and add the STM32 timing check to the timing gate | Workflow written and tested locally in a container, not yet run on a hosted service. Actions are not pinned by hash and the hosted leak scan uses only the generic patterns. The STM32 timing check is still not part of the timing gate | P |
+| More on the PolarFire fabric signer | Done on one board: 10 of 10 tokens accepted and 18 of 18 attacks rejected, then again after a warm reboot (5 of 5) and from a boot image with a persistent register page (3 of 3). Open: a second board, a side-channel and timing evaluation, the BYPASS reset step, the CCACHE boot log lines of the modified image, and the full prover on the RTL in simulation | P |
 | Produce COSE evidence from the RW612 and the Zynq UltraScale+ and run it through the same live check | Done for the STM32H573 and the fabric core. Open for these two, which answer the older format only | P |
 | Appraise through Veraison once the ML-DSA library change merges, with a custom profile | Turns the stock signature library into stock appraisal | P |
 | A real device-unique secret for the soft core | Removes the public development constant | D |

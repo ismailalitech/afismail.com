@@ -28,7 +28,7 @@ This page is the same content as text.
 | CI gates and evidence bundle | Five gates re-run from stored evidence with one command, with self tests | V |
 | Veraison services | Appraisal | P |
 | PolarFire SoC Linux gateway | Gateway of the earlier Aegis project with a software key. Signs no evidence here | not a root |
-| PolarFire fabric signer | NEORV32 with the Nexys 4 boot ROM and prover next to the security platform, reached by an APB byte pipe. Simulated, built on a PC and run on the board on 21 December 2026: 10 of 10 tokens accepted, 18 of 18 attacks rejected, one board and one run | L, S, V |
+| PolarFire fabric signer | NEORV32 with the Nexys 4 boot ROM and prover next to the security platform, reached by an APB byte pipe. Simulated, built on a PC and run on the board on 21 December 2026: 10 of 10 tokens accepted, 18 of 18 attacks rejected, one board, with repeat runs | L, S, V |
 
 ## Two kinds of token
 
