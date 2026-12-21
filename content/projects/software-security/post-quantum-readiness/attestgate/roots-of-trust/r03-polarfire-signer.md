@@ -1,23 +1,24 @@
 +++
-title = "The PolarFire signer: built and simulated, not on the board"
+title = "The PolarFire signer: simulated, built and run on the board"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "A signer inside the PolarFire fabric, ported from the Nexys 4 soft core: simulated on the real RTL, built alone and next to the security platform with Libero SoC 2026.1, timing met. It is not on the board, and the PolarFire SoC still signs nothing in AttestGate."
+description = "A signer inside the PolarFire fabric, ported from the Nexys 4 soft core: simulated on the real RTL, built with Libero SoC 2026.1, and on 21 December 2026 programmed into the fabric of the Discovery Kit, where 10 of 10 tokens passed the live gate and 18 attacks were rejected. One board, one run."
 weight = 30
 +++
 
-Evidence level: **S** for the simulation of the boot ROM in GHDL on the real RTL. **V** for the prover under emulation
-and the bridge host test, which do not run the signer RTL, and for the Libero builds, which ran on a PC with no board. **D** for everything on silicon.
-Nothing was programmed and no programming file exists.
+Evidence level: **L** for the run on the board (step 6). **S** for the simulation of the boot ROM in GHDL on the real RTL.
+**V** for the prover under emulation and the bridge host test, which do not run the signer RTL, and for the Libero builds
+of steps 1 to 5, which ran on a PC. Steps 1 to 5 describe the design as it was built, before the board run.
 
 ## Where it stands
 
 The PolarFire SoC Discovery Kit was the gateway of the earlier
-[Aegis project](/projects/fpga-soc/microchip-polarfire-soc/aegis/). It signs with a key in Linux software, so it is not
-a hardware root of trust, and it signs no evidence in AttestGate. The goal is a signer inside the fabric, so that the
-ML-DSA-65 key is derived and used only in the fabric and the Linux side only sees signed claims. The signer now exists
-as RTL, passes its simulation and builds into the full design with timing met. It is **not on the board**.
-Programming the kit needs a separate decision and a verified way back to the current bitstream.
+[Aegis project](/projects/fpga-soc/microchip-polarfire-soc/aegis/). Its Linux gateway signs with a key in software, so
+the gateway is not a hardware root of trust. The goal of this work is a signer inside the fabric, so that the
+ML-DSA-65 key is derived and used only in the fabric and the Linux side only sees signed claims. The signer exists
+as RTL, passes its simulation, builds into the full design with timing met, and **now runs on the board**: on
+21 December 2026 it was programmed into the fabric of the kit and passed the live gate (step 6). It is one board and
+one run. The Linux gateway on the same board still uses its own software key for the Aegis project.
 
 [![The top-level SmartDesign canvas in Libero SoC: CLOCKS_AND_RESETS_0, FIC_3_PERIPHERALS_0, FIC_0_PERIPHERALS_0, the large MSS_WRAPPER_0, the security platform block hsp_0 and the new signer_0 block](/attestgate/libero/libero-p2-smartdesign-top.png)](/attestgate/libero/libero-p2-smartdesign-top.png)
 
@@ -30,7 +31,7 @@ The signer is meant to sit next to the
 [hardware security platform](/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/) (firewall,
 secure mailbox, crypto block and monitor) in the fabric. Before adding anything, the whole design had to build on the
 Linux PC: the Microchip reference design, the data acquisition overlay and the security platform, with Libero SoC
-2026.1, synthesis, place and route and multi-corner timing. No programming file was produced.
+2026.1, synthesis, place and route and multi-corner timing. No programming file was produced in this step.
 
 | Item | Full design | Security platform alone |
 |---|---|---|
@@ -81,7 +82,7 @@ What changed against the Nexys 4 design:
 ## Step 3: simulation on the host
 
 Label **S** for the GHDL run on the real RTL. Label **V** for the runs under QEMU, on x86 and over a register model:
-they are host emulation and do not run the signer RTL. Nothing here ran on the PolarFire.
+they are host emulation and do not run the signer RTL. Nothing in this step ran on the PolarFire.
 
 | Run | Result |
 |---|---|
@@ -115,7 +116,7 @@ The estimate held for the logic itself. It missed the interface logic that the t
 ## Step 5: the signer next to the security platform
 
 Label **V**. The same full design as step 1 with the signer in a free APB slot, 50 MHz from the fabric clock, one
-interrupt line. The security platform RTL is unchanged. No programming file was produced.
+interrupt line. The security platform RTL is unchanged. No programming file was produced in this step.
 
 | Item | With the signer | Step 1, without it |
 |---|---|---|
@@ -142,37 +143,69 @@ reaches the signer's memories.
 [![Zoom on the SmartDesign canvas: signer_0 with PCLK, PRESETN, an APB_TARGET port and an IRQ output, hsp_0 with four APB targets, an AXI4 initiator and three interrupt outputs, and FIC_0_PERIPHERALS_0](/attestgate/libero/libero-p2-smartdesign-zoom.png)](/attestgate/libero/libero-p2-smartdesign-zoom.png)
 
 The signer has one APB target port on the FIC_3 APB fabric, a clock, a reset and one interrupt. Nothing else
-connects to it. Host build, not on the board.
+connects to it. Host build.
 
 [![The Libero Design Hierarchy: hsp_fic0 expanded to the firewall, APB clock crossing, crypto, mailbox, monitor, pulse sync and test master, and signer_top expanded to the NEORV32 core complex, bus gateway, code and data memories, UART and boot ROM](/attestgate/libero/libero-p2-hierarchy.png)](/attestgate/libero/libero-p2-hierarchy.png)
 
-The design hierarchy with both blocks expanded. Host build, not on the board.
+The design hierarchy with both blocks expanded. Host build.
 
 [![The Libero compile report Resource Usage table after synthesis: 4LUT 61571 of 93516 (65.84 %), DFF 36605, uSRAM 89 of 876, LSRAM 131 of 308 (42.53 %), Math 22 of 292](/attestgate/libero/libero-p2-resource-usage.png)](/attestgate/libero/libero-p2-resource-usage.png)
 
 [![The place and route log: four minimum-delay repair iterations (487, 398, 20 and 0 violating paths) and the final Resource Usage table: 4LUT 63590 of 93516 (68.00 %), DFF 36606, Logic Element 66805 (71.44 %), 58 locked I/O](/attestgate/libero/libero-p2-pnr-log-resources.png)](/attestgate/libero/libero-p2-pnr-log-resources.png)
 
 Two different shots on purpose. The first table is the compile report after synthesis, before the minimum-delay
-repair. The second is the place and route log, where the repair adds about 2,000 4LUT, and gives the final 63,590. Host build, not on the board.
+repair. The second is the place and route log, where the repair adds about 2,000 4LUT, and gives the final 63,590. Host build.
 
 [![The SmartTime multi-corner maximum-delay summary, post-layout: worst slack 0.864 ns on the 125 MHz clock and 1.007 ns on the 50 MHz clock, both in slow_lv_ht](/attestgate/libero/libero-p2-timing-summary.png)](/attestgate/libero/libero-p2-timing-summary.png)
 
 [![The SmartTime multi-corner minimum-delay summary, post-layout: worst slack 0.001 ns on the 125 MHz clock in fast_hv_lt and 0.070 ns on the 50 MHz clock in slow_lv_lt](/attestgate/libero/libero-p2-timing-hold.png)](/attestgate/libero/libero-p2-timing-hold.png)
 
-Setup and hold summaries over three corners. Both met. Host build, not on the board.
+Setup and hold summaries over three corners. Both met. Host build.
 
 [![The Libero Design Flow panel with green check marks on Implement Design, Synthesize, Place and Route and Verify Timing, and no mark on the programming steps](/attestgate/libero/libero-p2-design-flow.png)](/attestgate/libero/libero-p2-design-flow.png)
 
-The flow stops after timing. The programming steps were not run. Host build, not on the board.
+In this build the flow stops after timing. The programming steps were not run here. Host build.
+
+## Step 6: on the board
+
+Label **L**, 21 December 2026. One board, one run.
+
+**Programming.** The board is the Microchip PolarFire SoC Discovery Kit (MPFS095T). Only the fabric was programmed,
+with Libero SoC 2026.1 and a FlashPro5. The signer job holds the fabric and sNVM init clients only: no eNVM, no
+security data, no fuses and no lock bits. The eNVM digest is unchanged (55b85278...). Verify passed. Design version 88,
+checksum ADEB, fabric digest 55fdc386...
+
+**Boot.** The boot ROM measured the 63,828 byte signer image. The measurement (edf44e88...) equals the SHA-256 of the
+63,812 byte prover image. The key was derived from that measurement (the CDI) and locked, and the signer printed
+`# ready`. The ML-DSA-65 key fingerprint starts with 234e5bb1... The init (key generation) took 24.5 million cycles at the
+50 MHz clock.
+
+**Gate.** The same live gate as for the other roots, 13 requests. 10 of 10 genuine tokens, 3,612 bytes each, were
+accepted by the stock go-cose verifier (pinned commit b0d74ef) and by our claims logic. 18 attack cases were
+rejected. Signing took about 1 to 8 s per token (1.3 to 7.9 s observed), over an APB pipe at 19200 baud.
+
+**Tamper case.** A signer image with one byte changed gave a different measurement (89e3960a...) and a different key
+(331cbd4f...). Genuine tokens checked against the original reference were rejected.
+
+**Limits of this run.**
+
+- One board and one run.
+- The key is derived from the image measurement, so a changed image is a different identity by design.
+- It is not a side-channel or timing evaluation of the fabric signer.
+- The register page needed a runtime device-tree overlay on the vendor SD image. It is not persistent.
+- The BYPASS reset step was not run.
+- Signing takes seconds because of the 19200 baud pipe. No performance claim is made.
 
 ## Signing time
 
-Still an **estimate**: about 0.7 s for a one-attempt signature and about 3 s on average at 50 MHz, from the cycle
-counts of the same core and firmware on the Nexys 4. It has not been measured on the PolarFire.
+On the board the signer took about 1 to 8 s per token, seen through a 19200 baud pipe (1.3 to 7.9 s observed). That is
+not a performance figure. The earlier estimate of about 0.7 s for a one-attempt signature and about 3 s on average at
+50 MHz came from the cycle counts of the same core and firmware on the Nexys 4. It was not checked at the signer
+itself.
 
 ## Where the trust stops
 
-These limits hold for the built design and would still hold on the board:
+These limits hold for the design, including on the board:
 
 - **The secret is a constant in the bitstream.** No permanent security settings are used, by rule, so anyone with
   the programming file or a bitstream readback has it.
@@ -188,7 +221,8 @@ These limits hold for the built design and would still hold on the board:
 
 ## Not done
 
-- The signer on silicon, and any live token from the PolarFire SoC.
-- Programming the kit with this design. That needs a separate decision, the rollback files restored and checked,
-  and a way back tested on paper first.
-- Running the full prover on the RTL in simulation, and measuring the signing time on the PolarFire.
+- More than one board and one run, and a side-channel or timing evaluation of the fabric signer.
+- A persistent register page. The overlay was loaded at run time.
+- The BYPASS reset step on the board.
+- Running the full prover on the RTL in simulation.
+- A way for the Linux gateway of the earlier project to use this signer. It still uses its own software key.

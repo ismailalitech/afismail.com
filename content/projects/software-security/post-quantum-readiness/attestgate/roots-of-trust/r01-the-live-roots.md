@@ -18,8 +18,10 @@ against saved real tokens.
 | Zynq UltraScale+ (TE0807) | A trusted application under OP-TEE | Older quote format | 20 of 20 checks as expected |
 | Nexys 4 soft core | Derived from a development constant and the image measurement | COSE_Sign1 EAT and the older format | 10 of 10 accepted, 18 of 18 attacks rejected |
 
-The PolarFire SoC is not in this table. It was the gateway of the Aegis project, with its signing key in software, and
-it signs no evidence in AttestGate. A signer for its fabric is simulated and built on a PC but not on the board, see
+The PolarFire SoC Linux gateway is not in this table. It was the gateway of the Aegis project, with its signing key in
+software. A signer inside its fabric ran on the real board on 21 December 2026 and passed the same live gate: 10 of 10
+tokens accepted and 18 attacks rejected, one board and one run. Its page is separate because it was added later and
+holds more detail, see
 [the PolarFire signer](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r03-polarfire-signer/). Every verdict on this page was computed on a Linux PC.
 
 ## STM32H573I-DK: COSE evidence from TF-M

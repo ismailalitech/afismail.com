@@ -11,7 +11,7 @@ search snippets.
 
 ## The claim
 
-AttestGate combines: live ML-DSA evidence from four boards with different roots of trust (COSE evidence from two of
+AttestGate combines: live ML-DSA evidence from five boards with different roots of trust (COSE evidence from three of
 them), a verifier that uses a library the author did
 not write for the signature check, a fixed list of attacks that the verifier must reject, and a pre-registered,
 on-board timing test of the signing code with a planted leak and A/A controls, run on a soft core and on a Cortex-M33,
