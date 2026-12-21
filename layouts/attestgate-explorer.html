@@ -1,4 +1,4 @@
-{{- /* The Hardware Security Platform architecture explorer: one standalone page, drawn in the browser from
+{{- /* The AttestGate architecture explorer: one standalone page, drawn in the browser from
      static/attestgate/architecture.yaml, the same mechanism as the Aegis explorer. The same data is printed below as
      text, so the page is complete without scripts. A "learn" entry that is not a page, or an edge that names
      an unknown component, stops the build. */ -}}
@@ -66,7 +66,7 @@
 </div>
 <header>
   <h1>{{ .Title }}</h1>
-  <p class="sub">Post-quantum remote attestation on two hardware roots of trust, checked by two gates, as documented on {{ $d.baseline.date | time.Format "2 January 2006" }}. Select a component or a connection, or play a walk step by step. Every component, connection and step carries a label that says where the claim comes from: live on hardware, vectors or an offline check, simulation, design intent, or pending. The claim of the project is the combination of its parts; no single part is new.</p>
+  <p class="sub">Post-quantum remote attestation from four live boards, checked by two gates, as documented on {{ $d.baseline.date | time.Format "2 January 2006" }}. Select a component or a connection, or play a walk step by step. Every component, connection and step carries a label that says where the claim comes from: live on hardware, vectors or an offline check, simulation, design intent, or pending. The claim of the project is the combination of its parts. No single part is new.</p>
 </header>
 <noscript><p class="note">The interactive map needs JavaScript. Everything on it is listed below as text.</p></noscript>
 <div class="bar js-only" hidden>
