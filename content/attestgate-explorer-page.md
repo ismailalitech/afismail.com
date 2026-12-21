@@ -1,0 +1,9 @@
++++
+title = "AttestGate architecture explorer"
+description = "Every component and connection of AttestGate: select a block or a line, or play nine walks step by step, each labelled with where its claim comes from: live on hardware, vectors, simulation, design intent or pending."
+url = "/attestgate/explorer/"
+layout = "attestgate-explorer"
+
+[build]
+  list = "never"
++++
