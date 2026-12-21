@@ -2,7 +2,7 @@
 title = "The PolarFire signer: simulated, built and run on the board"
 date = '2026-12-21T00:00:00+01:00'
 draft = false
-description = "A signer inside the PolarFire fabric, ported from the Nexys 4 soft core: simulated on the real RTL, built with Libero SoC 2026.1, and on 21 December 2026 programmed into the fabric of the Discovery Kit, where 10 of 10 tokens passed the live gate and 18 attacks were rejected. One board, one run."
+description = "A signer inside the PolarFire fabric, ported from the Nexys 4 soft core: simulated on the real RTL, built with Libero SoC 2026.1, and on 21 December 2026 programmed into the fabric of the Discovery Kit, where 10 of 10 tokens passed the live gate and 18 attacks were rejected. A warm reboot and a boot image with a persistent register page gave the same measurement and key. Still one board."
 weight = 30
 +++
 
@@ -17,8 +17,7 @@ The PolarFire SoC Discovery Kit was the gateway of the earlier
 the gateway is not a hardware root of trust. The goal of this work is a signer inside the fabric, so that the
 ML-DSA-65 key is derived and used only in the fabric and the Linux side only sees signed claims. The signer exists
 as RTL, passes its simulation, builds into the full design with timing met, and **now runs on the board**: on
-21 December 2026 it was programmed into the fabric of the kit and passed the live gate (step 6). It is one board and
-one run. The Linux gateway on the same board still uses its own software key for the Aegis project.
+21 December 2026 it was programmed into the fabric of the kit and passed the live gate (step 6). It is one board, with a repeat run after a warm reboot and a run from a modified boot image (see below). The Linux gateway on the same board still uses its own software key for the Aegis project.
 
 [![The top-level SmartDesign canvas in Libero SoC: CLOCKS_AND_RESETS_0, FIC_3_PERIPHERALS_0, FIC_0_PERIPHERALS_0, the large MSS_WRAPPER_0, the security platform block hsp_0 and the new signer_0 block](/attestgate/libero/libero-p2-smartdesign-top.png)](/attestgate/libero/libero-p2-smartdesign-top.png)
 
@@ -168,7 +167,7 @@ In this build the flow stops after timing. The programming steps were not run he
 
 ## Step 6: on the board
 
-Label **L**, 21 December 2026. One board, one run.
+Label **L**, 21 December 2026. One board, three runs.
 
 **Programming.** The board is the Microchip PolarFire SoC Discovery Kit (MPFS095T). Only the fabric was programmed,
 with Libero SoC 2026.1 and a FlashPro5. The signer job holds the fabric and sNVM init clients only: no eNVM, no
@@ -187,13 +186,25 @@ rejected. Signing took about 1 to 8 s per token (1.3 to 7.9 s observed), over an
 **Tamper case.** A signer image with one byte changed gave a different measurement (89e3960a...) and a different key
 (331cbd4f...). Genuine tokens checked against the original reference were rejected.
 
-**Limits of this run.**
+**Repeat after a warm reboot.** After a warm Linux reboot the signer booted again with the same measurement (edf44e88...)
+and the same key (234e5bb1...). 5 of 5 tokens were accepted and 18 attacks were rejected, in 8 requests. The lab notes of the rerun hold the evidence.
 
-- One board and one run.
+**Persistent register page.** The device tree of the vendor SD boot image was modified. A UIO node was added for the
+signer's 4 KB register page at 0x4000_0000, and three vendor reference-design nodes (PWM, I2C and serial) that overlap
+the same page were disabled. The boot image is not signed (hash nodes only) and the original file is kept for rollback.
+After that the board boots with the register page visible and no runtime overlay. The firewall is enforcing and the counters are 0.
+The signer booted with the same measurement and key, 3 of 3 tokens were accepted and 18 attacks were rejected.
+The boot log shows CCACHE DataError and DataFail lines. They have not been compared with the log of the original image, so
+they are an open point.
+
+**Limits of these runs.**
+
+- One board. Two runs on the original image path and one from the modified boot image.
+- The CCACHE DataError and DataFail lines in the boot log of the modified image are not yet compared with the original image.
 - The key is derived from the image measurement, so a changed image is a different identity by design.
 - It is not a side-channel or timing evaluation of the fabric signer.
-- The register page needed a runtime device-tree overlay on the vendor SD image. It is not persistent.
-- The BYPASS reset step was not run.
+- The register page is now persistent only through an edited, unsigned boot image. The three vendor nodes it overlaps are disabled.
+- The BYPASS reset step was not run. The pipe script has no supported command for it.
 - Signing takes seconds because of the 19200 baud pipe. No performance claim is made.
 
 ## Signing time
@@ -221,8 +232,7 @@ These limits hold for the design, including on the board:
 
 ## Not done
 
-- More than one board and one run, and a side-channel or timing evaluation of the fabric signer.
-- A persistent register page. The overlay was loaded at run time.
+- More than one board, and a side-channel or timing evaluation of the fabric signer.
 - The BYPASS reset step on the board.
 - Running the full prover on the RTL in simulation.
 - A way for the Linux gateway of the earlier project to use this signer. It still uses its own software key.
