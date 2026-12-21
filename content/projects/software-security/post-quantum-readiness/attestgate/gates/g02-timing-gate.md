@@ -1,7 +1,7 @@
 +++
 title = "Gate 2: the timing gate"
 date = '2026-12-21T00:00:00+01:00'
-draft = true
+draft = false
 description = "A pre-registered test of ML-DSA-65 signing on the soft core: the secret part is cycle-exact in 2800 signatures, a planted leak is flagged 2 of 2 times, and a harness bug was caught before any data."
 weight = 20
 +++
@@ -34,11 +34,11 @@ on public data. Per signature it reports `pre_s` (from the call to the first att
 `fin_s` (the accepted attempt, minus public routines). These two are gated. The attempt count and the public parts are
 reported but not gated.
 
-![Bar chart of the largest absolute t-value for 11 runs; the stock runs and the A/A runs stay at or below 2.0, below the threshold of 4.5, and the two planted-leak runs reach 14.1 and 14.6](/attestgate/timing-t.svg)
+![Bar chart of the largest absolute t-value for 11 runs. The stock runs and the A/A runs stay at or below 2.0, below the threshold of 4.5, and the two planted-leak runs reach 14.1 and 14.6](/attestgate/timing-t.svg)
 
 ## Pre-registration
 
-The plan (classes, run list, statistics, rules) was written before any data and fixed by a checksum; the analysis
+The plan (classes, run list, statistics, rules) was written before any data and fixed by a checksum. The analysis
 refuses to run if it changed. Classes: fixed against random message (M), fixed against random key (K), random against
 random (N, the A/A control) and fixed against random message with hedged signing (H), drawn per sample by an on-board
 generator. 400 signatures per run. A run is flagged if the largest |t| (uncropped and at five percentile crops)
@@ -61,7 +61,7 @@ only if both planted-leak runs are flagged and all four A/A runs pass.
   verifications passed.
 - The planted leak is a loop of 0 to 15 iterations at 28 to 39 cycles each inside an attempt of 16.3 million cycles.
   Flagged both times (KS p about 1e-37). A single batch of 100 often stays below 4.5, so about 400 samples are needed.
-- Attempt count, not gated: mean 5.10 over 1593 signatures (FIPS 204 expects 5.1); a chi-square test against the
+- Attempt count, not gated: mean 5.10 over 1593 signatures (FIPS 204 expects 5.1). A chi-square test against the
   geometric distribution gives p = 0.11, and the count is independent of message and key. A signature takes from 33.5
   million cycles (one attempt) up to about 1043 million (36 attempts), 0.33 to 10.4 s at 100 MHz.
 
@@ -85,7 +85,8 @@ loop in 16 million cycles with 400 samples.
 It cannot say:
 
 - Anything about power or electromagnetic leakage, other cores, caches or flash wait states, the RW612, an STM32
-  target, other compiler flags or another bitstream (a slow shifter would add data-dependent latency).
+  target, other compiler flags or another bitstream (a slow shifter would add data-dependent latency). A cycle-count
+  test inside the STM32 secure partition is planned and not done.
 - That the by-design variable parts are harmless. The split relies on the declassification points in mldsa-native, which
   the gate takes as correct.
 - That rejected attempts are constant. They are not gated.

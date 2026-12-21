@@ -1,13 +1,13 @@
 +++
 title = "Reproduce"
 date = '2026-12-21T00:00:00+01:00'
-draft = true
-description = "The commands for the host-only gate, the board timing gate, the live gate on the soft core and the figures. No keys or addresses are needed."
+draft = false
+description = "The commands for the host-only gate, the board timing gate, the live gates on the boards and the figures. No secret keys are needed."
 weight = 10
 +++
 
-Paths are relative to the project folder. The host-only parts need no board. The board parts load bitstreams into SRAM
-only and never write the flash.
+Paths are relative to the project folder, which is not published yet: the commands record how each result was produced.
+The host-only parts need no board. The soft-core parts load bitstreams into SRAM only and never write the flash.
 
 ## Gate 1, host only
 
@@ -41,12 +41,21 @@ Variant A bitstream loaded into SRAM, then the COSE build of the prover (the SDK
 and the 18 attacks, each checked by the stock go-cose and by our claims check. `./verify_saved.sh board` re-verifies the
 saved tokens offline. A host-only run with the x86 build of the prover needs no board.
 
+## STM32H573 and Zynq UltraScale+ live gates
+
+    gates/live-stm32/run_board.sh        # STM32H573I-DK over the debug probe's serial port: 20 requests, then the 18 attacks
+    python3 gates/live-zynqmp/live_zynqmp.py   # Zynq UltraScale+ over the bench network: PQKEY and PQCHAL, then 20 cases
+
+Both need the board with the Aegis images of the earlier project. Each script sends only valid requests and runs every
+attack on the PC against the saved tokens. The STM32 script also needs the image files to compute the reference
+measurements, and the Zynq script the boot image of the card.
+
 ## Gate 2, timing
 
     make -C fabricrot/firmware-timing    # stock and planted-leak images
     cd gates/timing
     make board                           # about 1.5 hours on the board, volatile only
-    make                                 # checks the pre-registration, analyses; exit 0 means valid gate and stock pass
+    make                                 # checks the pre-registration, analyses. Exit 0 means valid gate and stock pass
 
 Exit status 1 means a leak was flagged in the stock build, 2 means the gate is invalid or inconclusive.
 
@@ -59,5 +68,5 @@ standard library.
 
 ## What you will not get
 
-The RW612 live run needs the board on a network and a fixed address in the script; it is not repeatable without the
-board. The key material of the vector packs is a public test seed. No real device key is part of any file here.
+The live runs of the RW612, the STM32H573 and the Zynq UltraScale+ need those boards with the Aegis images and are not
+repeatable without them. The RW612 and Zynq scripts need the board's address on the bench network. The key material of the vector packs is a public test seed. No real device key is part of any file here.

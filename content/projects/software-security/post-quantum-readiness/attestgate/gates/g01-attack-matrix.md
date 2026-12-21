@@ -1,7 +1,7 @@
 +++
 title = "Gate 1: the attack matrix"
 date = '2026-12-21T00:00:00+01:00'
-draft = true
+draft = false
 description = "45 cases on three synthetic packs, all decided as expected, no accepted attack, and the 18 cases that only our claims logic rejects."
 weight = 10
 +++
@@ -34,20 +34,30 @@ The figure is drawn by `docs/make_figures.py` from the gate result file.
 
 The 15 cases per pack are: genuine, replay_duplicate, resign_control, neg_sig_bitflip, truncated_100, truncated_half,
 claim_measurement_orig_sig, claim_measurement_resigned, wrong_key, alg_downgrade_es256, alg_none, stale_nonce,
-replay_new_challenge, expired_exp, rollback_version. The packs are `pq-eat`, `rw612-tfm-eat` and a third one.
+replay_new_challenge, expired_exp, rollback_version. The packs are `pq-eat`, `rw612-tfm-eat` and one for the Zynq UltraScale+ endpoint.
 
 ## The same split on live tokens
 
-Label **L**. The fabric root of trust emitted real COSE tokens, and an 18-attack set was run against them with the same
-two layers: 14 rejected by the stock library alone, 4 only by our claims logic, none accepted (10 genuine tokens
-accepted). This is separate from the 45 cases above, which use synthetic packs. See
-[the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).
+Label **L**. Two boards emitted real COSE tokens, and an 18-attack set was run on the PC against the saved tokens with
+the same two layers. On both the split is the same: 14 rejected by the stock library alone, 4 only by our claims logic,
+none accepted.
+
+| Board | Genuine tokens accepted | Attacks rejected |
+|---|---|---|
+| STM32H573 (TF-M, nested PSA token) | 12 of 12, and 2 of 2 after a reset | 18 of 18 |
+| Nexys 4 soft core, variant A | 10 of 10 | 18 of 18 |
+
+On the STM32 two more cases changed the nested token under a key treated as enrolled. Only our check of the nested
+signature rejected them. The two boards in the older quote format were checked with their own sets: 17 of 17 cases on
+the RW612 and 20 of 20 on the Zynq UltraScale+. All of this is separate from the 45 cases above, which use synthetic
+packs. See [the live roots](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r01-the-live-roots/)
+and [the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).
 
 ## Caveats
 
 - The packs are synthetic golden vectors. The re-signing attacks use the golden device seed, which is public. This
   tests the claims logic, not any real device.
-- Evidence tokens carry no expiry claim in the Aegis profile. The expiry attack adds one and re-signs; the owner's
+- Evidence tokens carry no expiry claim in the Aegis profile. The expiry attack adds one and re-signs. The owner's
   checker rejects it as an unknown claim. Expiry of the verifier-signed result is tested separately.
 - The packs have no security counter, so rollback is modelled as an older component version against a reference
   version. For `pq-eat` the version is in a nested token whose inner signature this gate does not check.

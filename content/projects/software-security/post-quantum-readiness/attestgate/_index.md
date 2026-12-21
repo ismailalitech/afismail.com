@@ -1,19 +1,19 @@
 +++
-title = "AttestGate: post-quantum attestation on two hardware roots, with two gates"
-description = "Evidence signed with ML-DSA-65 by an NXP RW612 board and by a RISC-V soft core in an FPGA, checked by a stock signature library plus our own claims logic, and gated by a 45-case attack matrix and a pre-registered timing test. The claim is the combination, not any single piece."
+title = "AttestGate: post-quantum attestation from four live boards, with two gates"
+description = "Evidence signed with ML-DSA-65 by an STM32H5, an NXP RW612, a Zynq UltraScale+ and a RISC-V soft core in an FPGA, checked by a stock signature library plus our own claims logic, and gated by an attack matrix and a pre-registered timing test. The claim is the combination, not any single piece."
 date = '2026-12-21T00:00:00+01:00'
-draft = true
+draft = false
 weight = 30
 
 [params]
   project = true
   status = "In progress"
-  platform = "NXP RW612 and Digilent Nexys 4 (Artix-7), checked on a Linux PC"
+  platform = "STMicroelectronics STM32H5, NXP RW612, AMD Zynq UltraScale+ and Digilent Nexys 4 (Artix-7), checked on a Linux PC"
   problem = "Post-quantum attestation papers show a token format or a benchmark. A release gate needs more: a verifier that does not share code with the prover, a list of attacks it must reject, and a timing test that can fail."
-  role = "Everything: the soft root of trust, the firmware port, the verifier harness, both gates, the figures and these pages."
-  result = "Two roots of trust run live: the RW612 and a NEORV32 soft core in the Nexys 4 fabric, whose measured-boot variant derives its key from the image. A live quote from the RW612 passes 17 of 17 offline checks. The fabric root also emits COSE_Sign1 evidence: 10 of 10 live tokens are accepted by the stock go-cose signature check plus our claims check, and 18 of 18 attacks are rejected, 4 of them only by our claims logic. The attack matrix decides all 45 cases as expected, with no accepted attack; 18 of them need our claims logic, which the stock library does not have. The timing gate found the secret-dependent part of ML-DSA-65 signing cycle-exact in 2800 signatures, flagged a planted leak 2 of 2 times and passed all four A/A controls. Limits: the fabric key is a development constant, the RW612 still answers only the legacy format, the claims are checked by our own logic and by no independent party, the timing result is for one in-order core, and nothing has been appraised by Veraison."
-  hardware = "NXP FRDM-RW612, Digilent Nexys 4 (XC7A100T)"
-  tools = "go-cose ML-DSA branch with Go 1.27, mldsa-native v2.0.0, NEORV32 v1.13.9, GHDL, openFPGALoader, Python with cryptography (OpenSSL ML-DSA) and cbor2, Vivado on a separate Windows machine"
+  role = "Everything: the soft root of trust, the firmware ports, the board bring-up, the verifier harness, both gates, the figures and these pages."
+  result = "Four boards sign ML-DSA-65 evidence live and pass their gates. The STM32H573 (TF-M) and the NEORV32 soft core in the Nexys 4 fabric emit COSE_Sign1 evidence: 12 of 12 and 10 of 10 fresh tokens are accepted by the stock go-cose signature check plus our claims check, and 18 of 18 attacks are rejected on each board, 4 of them only by our claims logic. The RW612 and the Zynq UltraScale+ answer the older Aegis quote format: 17 of 17 and 20 of 20 offline checks on their live quotes give the expected verdict. On the soft core, a measured boot derives the key from the image, so one changed byte gives another key. The attack matrix decides all 45 synthetic cases as expected, with no accepted attack. 18 of them need our claims logic. The timing gate found the secret-dependent part of ML-DSA-65 signing cycle-exact in 2800 signatures, flagged a planted leak 2 of 2 times and passed all four A/A controls. Limits: the claims are checked by our own logic and by no independent party, the soft-core secret is a development constant, two boards still answer only the older format, the timing result is for one in-order core, nothing has been appraised by Veraison, and the PolarFire signer, a timing test on the STM32 and the CI gates are not built yet."
+  hardware = "STM32H573I-DK, NXP FRDM-RW612, Trenz TE0807 (Zynq UltraScale+ XCZU4EG) on a TEBF0808 carrier, Digilent Nexys 4 (XC7A100T)"
+  tools = "go-cose ML-DSA branch with Go 1.27, TF-M, OP-TEE, mldsa-native v2.0.0, NEORV32 v1.13.9, GHDL, Vivado, openFPGALoader, pyOCD, STM32CubeProgrammer, Python with cryptography (OpenSSL ML-DSA) and cbor2"
   action = "/resources/attestgate-explorer/"
   action_text = "Explore the architecture"
   parts_note = "Each part states its evidence level: live on hardware, vectors or offline, simulation, design intent, or pending."
@@ -23,13 +23,18 @@ weight = 30
 ## Overview
 
 AttestGate is a chain of parts that together answer one question: when a device sends signed post-quantum evidence,
-how sure can a verifier be, and how do we know the checks themselves work? The parts are two roots of trust that sign
-with ML-DSA-65, a verifier made of a stock COSE library and our own claims logic, a matrix of 45 attacks, and a timing
-test of the signing code that is pre-registered and has a planted leak to prove that it can fail.
+how sure can a verifier be, and how do we know the checks themselves work? The parts are four boards that sign with
+ML-DSA-65, a verifier made of a stock COSE library and our own claims logic, a matrix of attacks, and a timing test of
+the signing code that is pre-registered and has a planted leak to prove that it can fail.
+
+The four boards are not equal roots of trust, and the pages say how each one holds its key. The STM32H573 and the
+RW612 keep the key in the chip. The Zynq UltraScale+ signs in a trusted application under OP-TEE. The soft core in the
+Nexys 4 binds its key to the measured image, but its secret is a development constant. The PolarFire SoC, the gateway
+of the earlier project, signs nothing here: a signer inside its fabric is on the roadmap.
 
 **The claim is the combination.** No single piece is new, and the pages say so by name: the timing method follows
 *Phantom Timing Leaks on Cortex-M4* (ePrint 2026/2744), the signing and encoding libraries and the attack-matrix idea
-are published by others, and the token format and the verifier are from the earlier
+are published by others, and the token format and the prover are from the earlier
 [Aegis project](/projects/fpga-soc/microchip-polarfire-soc/aegis/). See
 [what is new and what is not](/projects/software-security/post-quantum-readiness/attestgate/claim-and-prior-art/c01-what-is-new-and-what-is-not/).
 
@@ -43,13 +48,16 @@ same labels on every component and connection.
 
 | Part | State | Label |
 |---|---|---|
-| RW612 prover, live quote and verifier checks | 17 of 17 as expected | L |
-| FPGA soft root of trust, variants A and C | Live gate passes; variant A binds the key to the image | L |
-| Fabric root, variant A: measured boot | Boot ROM measures the image, key derived and locked; one changed byte gives another measurement and key | L |
-| Fabric root, variant A: live COSE evidence | 10 of 10 tokens accepted, 18 of 18 attacks rejected; 4 only by our claims logic | L |
-| RW612 COSE evidence | Not produced; legacy format only | P |
+| STM32H573 board, live COSE evidence | 12 of 12 tokens accepted, 18 of 18 attacks rejected, 4 only by our claims logic | L |
+| RW612, live quote and verifier checks | 17 of 17 as expected. Older quote format only | L |
+| Zynq UltraScale+, live quote and verifier checks | 20 of 20 as expected. 6 of 6 boot measurements match the boot image. Older quote format only | L |
+| Fabric root on the Nexys 4, variants A and C | Live gate passes. Variant A binds the key to the image | L |
+| Fabric root, variant A: live COSE evidence | 10 of 10 tokens accepted, 18 of 18 attacks rejected, 4 only by our claims logic | L |
+| COSE evidence from the RW612 and the Zynq UltraScale+ | Not produced | P |
 | Gate 1, attack matrix | 45 of 45 as expected, no accepted attack | V |
-| Gate 2, timing | Valid gate, stock build passes | L |
+| Gate 2, timing on the soft core | Valid gate, stock build passes | L |
+| Review and tests for the go-cose ML-DSA pull request | Tests run on the host, review posted as a public comment | V |
 | Appraisal by Veraison services | Not used | P |
-| PolarFire signer in the fabric, STM32 prover | Not built | D |
-| Gates in CI | Not wired | P |
+| Timing test inside the STM32 secure partition | Not done | P |
+| PolarFire signer in the fabric | Not built | D |
+| Gates in CI and a release evidence bundle | Not done | P |

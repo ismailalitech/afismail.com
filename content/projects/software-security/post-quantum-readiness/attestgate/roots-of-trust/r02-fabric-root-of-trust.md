@@ -1,7 +1,7 @@
 +++
 title = "The fabric root of trust and its limits"
 date = '2026-12-21T00:00:00+01:00'
-draft = true
+draft = false
 description = "A soft RISC-V root of trust on the Nexys 4. Variant A measures the image and derives the key from it. The secret is a development constant, so it is measured boot and not a protected key."
 weight = 20
 +++
@@ -16,8 +16,8 @@ one bad file could not cost the only build:
 
 | Variant | Content | Key from | Label |
 |---|---|---|---|
-| C | Stock core and stock bootloader, no root-of-trust block | A constant in the firmware image, public | Live; protocol and timing work |
-| B | C plus a register block for the secret, stock bootloader | The secret register; the first code to run is mutable | Not run live |
+| C | Stock core and stock bootloader, no root-of-trust block | A constant in the firmware image, public | Live. Protocol and timing work |
+| B | C plus a register block for the secret, stock bootloader | The secret register. The first code to run is mutable | Not run live |
 | A | B plus a custom boot ROM that measures the image and locks the secrets | The key derived from the secret and the image measurement | Live |
 
 Variant C built for 100 MHz misses setup timing by 35 ps and B by 170 ps. The variant A bitstream used for the live
@@ -38,7 +38,7 @@ derived value.
   different signatures for one nonce.
 - **L**: a one-byte change of the image (a version string, 0.1.0 to 0.1.1) gave another measurement and another key,
   so a quote from the modified image cannot match the enrolled key and measurement.
-- **L**: the ROM printed `RoT: CDI derived, locked` on every measured start; the secret and the derived value are
+- **L**: the ROM printed `RoT: CDI derived, locked` on every measured start. The secret and the derived value are
   never printed.
 - **S**: the ROM, in simulation on the real NEORV32 RTL, passed 26 of 26 checks, including that the application reads
   zero for the secret, ignores writes to the locked registers, and that a start without reset is refused.
@@ -62,18 +62,19 @@ With the stock library alone and a trusted key, the split of the 18 attacks is:
 
 | Who rejects | Attacks |
 |---|---|
-| Stock go-cose alone (14) | A flipped signature bit at three positions; truncation by one byte and by half; a trailing byte; an altered measurement, nonce or mode text with the old signature; verification with a wrong key; a re-sign under the enrolled key id by another key; algorithm ES256; algorithm ML-DSA-44; algorithm removed |
-| Our claims logic only (4) | A re-sign with the attacker's own key and key id; the algorithm placed in the unprotected header; a stale nonce; a replay of an accepted token |
+| Stock go-cose alone (14) | A flipped signature bit at three positions, truncation by one byte and by half, a trailing byte, an altered measurement, nonce or mode text with the old signature, verification with a wrong key, a re-sign under the enrolled key id by another key, algorithm ES256, algorithm ML-DSA-44, algorithm removed |
+| Our claims logic only (4) | A re-sign with the attacker's own key and key id, the algorithm placed in the unprotected header, a stale nonce, a replay of an accepted token |
 
 A token is accepted only if the stock library and our claims check both accept. The honest reading: the stock library is
 an independent check of the signature and structure. **The claims are validated by our own logic and by no independent
-party.** The owner's earlier checker was run as a cross-check; it is the same author's code and has no replay cache.
+party.** The owner's earlier checker was run as a cross-check. It is the same author's code and has no replay cache.
 
 Limits of this result: the root of trust is still the development constant, so a valid token proves the image that
 was measured and not a protected key. In variant A the key derives from the image measurement, so this image has a
 different key than the 0.1.0 image. The RISC-V emulation cannot run the derived-key mode, so that path ran on the PC
-model and on the board. The token has no timestamp or expiry claim; freshness rests on the nonce. Each measured
-start needs a reset. The RW612 does not produce COSE evidence in this project.
+model and on the board. The token has no timestamp or expiry claim. Freshness rests on the nonce. Each measured
+start needs a reset. Of the other boards, the STM32H573 also emits COSE evidence. The RW612 and the Zynq UltraScale+ do
+not in this project.
 
 ## Measured numbers on the board (variant C, 100 MHz)
 
@@ -90,8 +91,7 @@ memory and about 69 KB of the data memory, with 19.7 KB of stack used.
 
 ## Honest limits
 
-- Live COSE evidence is checked by our own claims logic; no independent party validates the claims.
-
+- Live COSE evidence is checked by our own claims logic. No independent party validates the claims.
 - **The secret is a development constant.** It sits in the bitstream source and in the plaintext bitstream. Anyone with
   the bitstream file, a flash dump or JTAG can compute the key of any image offline. The label is `fabric-devkey`.
 - Variant A adds a measured-boot chain and key binding. It does not protect against reprogramming over JTAG, a
@@ -99,7 +99,7 @@ memory and about 69 KB of the data memory, with 19.7 KB of stack used.
   software SHA-256 and HMAC in the ROM are not hardened.
 - It is not a secure boot, not tamper-resistant and not equivalent to a silicon root of trust.
 - Every measured start needs the CPU reset button.
-- The simulated ROM did not run the full prover behind it; that chain was checked against a model of the ROM.
+- The simulated ROM did not run the full prover behind it. That chain was checked against a model of the ROM.
 - The random source has simple health tests, not a full entropy assessment.
-- Variant B has no live run. The soft core is not a post-quantum protected key store; it shows that a measurement can
+- Variant B has no live run. The soft core is not a post-quantum protected key store. It shows that a measurement can
   decide a key, and the gates can check it.
