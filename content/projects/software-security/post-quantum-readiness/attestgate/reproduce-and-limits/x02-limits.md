@@ -23,8 +23,9 @@ weight = 20
   image, but how the key is bound to the chip was not tested in this project. It measures no programmable logic,
   kernel or root file system.
 - **The PolarFire SoC is not a root here.** It was the gateway of the earlier project with a software key and signs
-  no evidence in AttestGate. The full design builds on the PC and the signer is designed, but the signer is not on
-  silicon. Its signer numbers are estimates.
+  no evidence in AttestGate. The signer is simulated and builds into the full design on the PC, but it is not on the
+  board. Its secret would be a constant in the bitstream, with JTAG and the programming file outside the boundary.
+  Its signing time is an estimate.
 - **Synthetic vectors.** The re-signing attacks use a public test seed. They test claims logic, not a device.
 - **The firmware reports its own measurement.** On the STM32 it is the bootloader's record, not proof of the running
   code.
@@ -51,6 +52,6 @@ weight = 20
 - That ML-DSA signing is constant-time, or that the stock build is side-channel secure.
 - A protected or tamper-resistant key, secure boot, or equivalence to a silicon root of trust.
 - That a stock verifier appraises the evidence, or authorship of the go-cose pull request.
-- Anything about a PolarFire root of trust: the signer in its fabric is not on silicon.
+- Anything about a PolarFire root of trust: the signer in its fabric is simulated and built on a PC, not on the board.
 - A timing result for TF-M's secure partition, the deployed STM32 image or any other Cortex-M: not measured.
 - Any result of the earlier Aegis project as an AttestGate result.
