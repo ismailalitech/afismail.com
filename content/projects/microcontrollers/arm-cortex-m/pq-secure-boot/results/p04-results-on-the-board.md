@@ -13,35 +13,38 @@ weight = 40
 
 All results here are **measured on the board** unless a line says otherwise. Conditions: product state Open, dummy provisioning, throwaway test keys, the same hybrid-signed secure and non-secure images in all three runs, software crypto, no hardware acceleration. The baseline ignores the 0x00A1 TLV and the ML-DSA-65-only variant ignores the ECDSA TLV, so one image set works for all three.
 
-## Functional result
+## Step 1: the hybrid BL2 rejects images that lack the ML-DSA signature
 
-- The hybrid BL2 boots on the board and, with images that lack the 0x00A1 TLV, refuses to start: the console shows the primary image as not valid and no bootable image.
-- With the ML-DSA-65 signature appended to both images, BL2 validates image index 1 and then index 0, chain-loads and the existing firmware starts.
-- Reading the flash back under reset after the first boot showed no sector changed: images, counters and emulated OTP were identical to the backup.
+The hybrid BL2 was written to the board alone, with the images that were already there (ECDSA only, no 0x00A1 TLV). It starts, reports the signature type, finds the primary image magic good, and then refuses both image checks. The firmware does not start. This is the intended behaviour: in hybrid, a missing 0x00A1 TLV is a rejection. Console lines captured on the board (filtered lines only):
 
-## Boot cost, 10 boots per variant
+```
+[INF] Starting bootloader
+[INF] PSA Crypto init done, sig_type: HYBRID
+[INF] Primary image: magic=good, swap_type=0x1, copy_done=0x3, image_ok=0x3
+[INF] Boot source: primary slot
+[INF] Image index: 1, Swap type: none
+[ERR] Image in the primary slot is not valid!
+[ERR] Image in the primary slot is not valid!
+[ERR] Unable to find bootable image
+```
 
-The report line is printed by BL2 just before the jump. Cycles are counted from reset to the jump with the Cortex-M33 cycle counter. Spread is the minimum and maximum of 10 boots.
+Reading the flash back under reset after this boot showed no sector changed: images, counters and emulated OTP were identical to the backup.
 
-| Variant | Cycles to the jump | Spread (min to max) | Cycles in signature validation | ML-DSA-65 cycles (both images) | Stack high-water |
-|---|---|---|---|---|---|
-| baseline (ECDSA P-256) | 351.1 M (mean 351,147,272) | 351,139,455 to 351,152,982 | 336,227,372 | not applicable | 1,680 B |
-| ML-DSA-65 only | 83.1 M (mean 83,059,568) | 83,055,079 to 83,064,013 | 68,074,859 | 15,763,134 | 16,168 B |
-| hybrid | 366.7 M (mean 366,707,847) | 366,699,679 to 366,713,200 | 351,739,193 | 15,772,408 | 16,296 B |
+## Step 2: the hybrid BL2 accepts hybrid-signed images and boots the firmware
 
-The validation cycles, the ML-DSA-65 cycles and the stack mark were identical in all 10 boots of each variant. The whole boot-to-jump count includes the UART log lines printed on the way (the same lines in every variant, apart from the signature-type text).
+The ML-DSA-65 signature was then appended to both images (secure image with the secure test key, non-secure image with the non-secure test key, ECDSA TLV kept) and only the two flash sectors that change were rewritten, with verify. BL2 validates image index 1 and then index 0, chain-loads and the existing firmware (the Aegis prover) prints its ready line:
 
-## Derived figures (estimates)
+```
+[INF] PSA Crypto init done, sig_type: HYBRID
+[INF] Image index: 1, Swap type: none
+[INF] Image index: 0, Swap type: none
+[INF] Bootloader chainload address offset: 0x38000
+[INF] Image version: v2.3.0
+[INF] Jumping to the first image slot
+AEGIS-PROVER 0.6.0 ready
+```
 
-| Figure | Value | How it was obtained |
-|---|---|---|
-| BL2 clock | about 250 MHz | console wall time of 1.556 s for 366.7 M cycles, including about 0.09 s of UART logging |
-| ML-DSA-65 verify | about 7.9 M cycles per image, about 31.5 ms | 15.76 M cycles for two images, at the estimated clock |
-| Boot to the jump | about 1.40 s (baseline), about 0.33 s (ML-DSA-65 only), about 1.47 s (hybrid) | measured cycles at the estimated clock |
-
-The software ECDSA P-256 check (PSA with mbedTLS) takes about 150 M cycles per image in this build and dominates the baseline. For that reason the ML-DSA-65-only build reaches the jump faster than the stock one. That comparison holds for this build configuration only: another crypto backend or a hardware accelerator for ECDSA would change it.
-
-The static stack estimates (16,144 and 16,272 B) match the measured high-water marks (16,168 and 16,296 B) to within 24 B.
+This is a functional result on one board with test keys and dummy provisioning. It is not a secure-boot claim.
 
 ## On-target negative tests
 
@@ -53,6 +56,70 @@ Measured on the board by rewriting one sector of the secure image, resetting and
 | Secure image with one flipped signature bit | rejected, same message |
 | Secure image restored to the good hybrid image | chain-loads and the firmware starts |
 
+Wrong key (the images are validated, index 1 first, then the secure image fails):
+
+```
+[INF] PSA Crypto init done, sig_type: HYBRID
+[INF] Image index: 1, Swap type: none
+[INF] Image index: 0, Swap type: none
+[ERR] Image in the primary slot is not valid!
+[ERR] Image in the primary slot is not valid!
+[ERR] Unable to find bootable image
+```
+
+One flipped signature bit (the same two closing lines):
+
+```
+[ERR] Image in the primary slot is not valid!
+[ERR] Unable to find bootable image
+```
+
+## Boot cost, 10 boots per variant
+
+The report line is printed by BL2 just before the jump. Cycles are counted from reset to the jump with the Cortex-M33 cycle counter (DWT). The same hybrid-signed images were used for all three variants. Times in the last column are a **derived estimate** (cycles divided by about 250 MHz, see below), not a separate measurement.
+
+| Variant | Min cycles | Mean cycles | Max cycles | Time at about 250 MHz (derived estimate) | Cycles in signature validation | ML-DSA-65 cycles (both images) | Stack high-water |
+|---|---|---|---|---|---|---|---|
+| baseline (ECDSA P-256) | 351,139,455 | 351,147,272 | 351,152,982 | about 1.40 s | 336,227,372 | not applicable | 1,680 B |
+| ML-DSA-65 only | 83,055,079 | 83,059,568 | 83,064,013 | about 0.33 s | 68,074,859 | 15,763,134 | 16,168 B |
+| hybrid | 366,699,679 | 366,707,847 | 366,713,200 | about 1.47 s | 351,739,193 | 15,772,408 | 16,296 B |
+
+The validation cycles, the ML-DSA-65 cycles and the stack mark were identical in all 10 boots of each variant; only the whole-boot count varied, by at most 0.011 %.
+
+![Mean cycles from reset to the jump for the three BL2 variants: baseline 351.1 million, ML-DSA-65 only 83.1 million, hybrid 366.7 million, with minimum and maximum of 10 boots each.](/images/pqboot/boot-cycles.svg)
+
+*Figure: measured on the board, 10 boots per variant.*
+
+![Stack high-water mark per variant: baseline 1,680 bytes of 8 KB, ML-DSA-65 only 16,168 bytes of 24 KB, hybrid 16,296 bytes of 24 KB.](/images/pqboot/stack-high-water.svg)
+
+*Figure: measured on the board (high-water mark) against the configured BL2 stack sizes.*
+
+## Derived figures (estimates)
+
+| Figure | Value | How it was obtained |
+|---|---|---|
+| BL2 clock | about 250 MHz | console wall time of 1.556 s for 366.7 M cycles, including about 0.09 s of UART logging |
+| ML-DSA-65 verify | about 7.9 M cycles per image, about 31 ms | 15.76 M cycles for two images, at the estimated clock |
+| Boot to the jump | about 1.40 s (baseline), about 0.33 s (ML-DSA-65 only), about 1.47 s (hybrid) | measured cycles at the estimated clock |
+
+## Finding: ML-DSA-65 only boots about 4 times faster than the stock build
+
+ML-DSA-65 verification costs about 7.9 million cycles per image (about 31 ms at 250 MHz, derived). The stock software ECDSA P-256 check (PSA with mbedTLS) costs about 150 million cycles per image in this build and dominates the baseline. So the ML-DSA-65-only BL2 reaches the jump in 83.1 M cycles against 351.1 M for the stock build, a factor of about 4.2, and the hybrid build, which does both, is slightly slower than the baseline (366.7 M).
+
+Caveats, all of which matter:
+
+- **Software crypto.** ECDSA P-256 runs in software here. With a hardware accelerator or a faster library the baseline would be much quicker and the comparison would change. The result says "ML-DSA-65 is cheap next to slow software ECDSA", not "ML-DSA-65 is faster than ECDSA".
+- **This build configuration only**, on one board at one clock setting.
+- **UART logging is inside the cycle count.** The lines printed before the report line cost cycles in all variants alike, at roughly 1 ms per line.
+- **Test keys and dummy provisioning**, product state Open. No production key handling is measured.
+- The clock figure and all times in seconds are derived estimates from one wall-time check.
+
+The static stack estimates (16,144 and 16,272 B) match the measured high-water marks (16,168 and 16,296 B) to within 24 B.
+
 ## Flash, RAM and size
 
 Sizes are in [Build and tooling](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/build/p03-build-and-tooling/) (static estimate): BL2 flash use rises from 48.2 % to 56.9 % (ML-DSA-65 only) and 60.4 % (hybrid) of the 96 KB area, and RAM use from 39.8 % to about 65 % of the 63 KB region.
+
+![BL2 flash and SRAM2 use for the three variants.](/images/pqboot/bl2-memory.svg)
+
+*Figure: static estimate from the builds, not measured on the board.*

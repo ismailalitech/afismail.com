@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 414" role="img" aria-labelledby="t d" fill="none" stroke="currentColor" stroke-width="1.5" font-family="system-ui, sans-serif" font-size="14">
+  <style>svg{color:#17181a;--a:#1d43b5;--w:#b3261e}@media (prefers-color-scheme:dark){svg{color:#eceae5;--a:#9cb3ff;--w:#ff8a80}}.a{fill:var(--a);stroke:none}.m{opacity:.75}</style>
+  <title id="t">Image layout with the ML-DSA-65 signature TLV</title>
+  <desc id="d">An image is a header, a body, protected TLVs and unprotected TLVs. The hash covers the first three. The unprotected area holds the SHA-256 TLV 0x10, the public key TLV 0x02, the ECDSA signature TLV 0x22 in hybrid images, and the new ML-DSA-65 signature TLV 0x00A1 of 3,309 bytes.</desc>
+<text x="20" y="30" fill="currentColor" stroke="none" text-anchor="start" font-size="15" font-weight="600">Image layout in a slot (hybrid image)</text>
+<rect x="20" y="50" width="110" height="60" fill="currentColor" fill-opacity="0.1"/>
+<text x="75.0" y="80.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="14" font-weight="600">header</text>
+<text x="75.0" y="96.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" class="m">32 or 1,024 B</text>
+<rect x="130" y="50" width="300" height="60" fill="currentColor" fill-opacity="0.1"/>
+<text x="280.0" y="80.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="14" font-weight="600">body</text>
+<text x="280.0" y="96.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" class="m">image payload</text>
+<rect x="430" y="50" width="150" height="60" fill="currentColor" fill-opacity="0.1"/>
+<text x="505.0" y="80.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="14" font-weight="600">protected TLVs</text>
+<text x="505.0" y="96.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" class="m">security counter</text>
+<rect x="580" y="50" width="200" height="60" fill="currentColor" fill-opacity="0.22"/>
+<text x="680.0" y="80.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="14" font-weight="600">unprotected TLVs</text>
+<text x="680.0" y="96.0" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" class="m">not hashed</text>
+<path d="M20 124 H580 m-6 -5 l6 5 l-6 5 M580 124" /><line x1="20" y1="118" x2="20" y2="130"/><line x1="580" y1="118" x2="580" y2="130"/>
+<text x="300" y="148" fill="currentColor" stroke="none" text-anchor="middle" font-size="13" >SHA-256 over header, body and protected TLVs (the message that is signed)</text>
+<text x="580" y="185" fill="currentColor" stroke="none" text-anchor="start" font-size="14" font-weight="600">Unprotected TLV area (u16 0x6907, u16 total, then TLVs)</text>
+<rect x="20" y="200" width="760" height="32" fill="currentColor" fill-opacity="0.1"/>
+<text x="32" y="221" fill="currentColor" stroke="none" text-anchor="start" font-size="14" font-family="monospace" font-weight="600">0x10</text>
+<text x="130" y="221" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >SHA-256</text>
+<text x="770" y="221" fill="currentColor" stroke="none" text-anchor="end" font-size="12" class="m">32 B</text>
+<rect x="20" y="240" width="760" height="32" fill="currentColor" fill-opacity="0.1"/>
+<text x="32" y="261" fill="currentColor" stroke="none" text-anchor="start" font-size="14" font-family="monospace" font-weight="600">0x02</text>
+<text x="130" y="261" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >public key</text>
+<text x="770" y="261" fill="currentColor" stroke="none" text-anchor="end" font-size="12" class="m">stock; ignored for ML-DSA</text>
+<rect x="20" y="280" width="760" height="32" fill="currentColor" fill-opacity="0.1"/>
+<text x="32" y="301" fill="currentColor" stroke="none" text-anchor="start" font-size="14" font-family="monospace" font-weight="600">0x22</text>
+<text x="130" y="301" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >ECDSA P-256 signature</text>
+<text x="770" y="301" fill="currentColor" stroke="none" text-anchor="end" font-size="12" class="m">kept only in hybrid</text>
+<rect x="20" y="320" width="760" height="32" fill="currentColor" fill-opacity="0"/>
+<rect class="a" x="20" y="320" width="760" height="32" fill-opacity=".18"/><rect x="20" y="320" width="760" height="32" stroke="var(--a)" stroke-width="2"/>
+<text x="32" y="341" fill="currentColor" stroke="none" text-anchor="start" font-size="14" font-family="monospace" font-weight="600">0x00A1</text>
+<text x="130" y="341" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >ML-DSA-65 signature</text>
+<text x="770" y="341" fill="currentColor" stroke="none" text-anchor="end" font-size="12" class="m">3,309 B (3,313 B with the TLV header)</text>
+<text x="20" y="380" fill="currentColor" stroke="none" text-anchor="start" font-size="12" >A TLV is a u16 type, a u16 length and the data, little endian. 0x00A1 lies in the vendor-reserved range 0x00A0 to 0x00FF.</text>
+<text x="20" y="400" fill="currentColor" stroke="none" text-anchor="start" font-size="12" class="m">Origin: design, from the signing tool README (stream B); layout checked by the host tests.</text>
+</svg>
