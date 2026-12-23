@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 356" role="img" aria-labelledby="t d" fill="none" stroke="currentColor" stroke-width="1.5" font-family="system-ui, sans-serif" font-size="14">
+  <style>svg{color:#17181a;--a:#1d43b5;--w:#b3261e}@media (prefers-color-scheme:dark){svg{color:#eceae5;--a:#9cb3ff;--w:#ff8a80}}.a{fill:var(--a);stroke:none}.m{opacity:.75}</style>
+  <title id="t">BL2 flash and SRAM2 use per variant</title>
+  <desc id="d">Flash: the 96 KB BL2 area holds 47,420 bytes in the baseline, 55,956 in ML-DSA-65 only and 59,404 in hybrid. SRAM2: of 64,512 bytes, the baseline uses 25,704 with an 8 KB stack, ML-DSA-65 only 41,968 and hybrid 42,088 with a 24 KB stack.</desc>
+<text x="20" y="28" fill="currentColor" stroke="none" text-anchor="start" font-size="15" font-weight="600">BL2 flash area 0x10000 to 0x27FFF (96 KB)</text>
+<text x="20" y="64" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >baseline</text>
+<rect x="190" y="44" width="560.0" height="26" stroke-opacity=".6"/>
+<rect class="a" x="190" y="44" width="270.1" height="26" fill-opacity=".55"/>
+<text x="452.13346354166663" y="63" fill="currentColor" stroke="none" text-anchor="end" font-size="13" font-weight="600">47,420 B (48.2 %)</text>
+<text x="20" y="102" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >ML-DSA-65 only</text>
+<rect x="190" y="82" width="560.0" height="26" stroke-opacity=".6"/>
+<rect class="a" x="190" y="82" width="318.8" height="26" fill-opacity=".55"/>
+<text x="500.759765625" y="101" fill="currentColor" stroke="none" text-anchor="end" font-size="13" font-weight="600">55,956 B (56.9 %)</text>
+<text x="20" y="140" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >hybrid</text>
+<rect x="190" y="120" width="560.0" height="26" stroke-opacity=".6"/>
+<rect class="a" x="190" y="120" width="338.4" height="26" fill-opacity=".55"/>
+<text x="520.4016927083333" y="139" fill="currentColor" stroke="none" text-anchor="end" font-size="13" font-weight="600">59,404 B (60.4 %)</text>
+<text x="20" y="176" fill="currentColor" stroke="none" text-anchor="start" font-size="15" font-weight="600">BL2 SRAM2 region (63 KB = 64,512 B)</text>
+<text x="20" y="212" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >baseline</text>
+<rect x="190" y="192" width="560.0" height="26" stroke-opacity=".6"/>
+<rect class="a" x="190.0" y="192" width="1.4" height="26" fill-opacity="0.9"/>
+<line x1="191.4" y1="192" x2="191.4" y2="218" stroke-opacity=".5"/>
+<rect class="a" x="191.4" y="192" width="150.6" height="26" fill-opacity="0.25"/>
+<line x1="342.0" y1="192" x2="342.0" y2="218" stroke-opacity=".5"/>
+<rect class="a" x="342.0" y="192" width="71.1" height="26" fill-opacity="0.6"/>
+<line x1="413.1" y1="192" x2="413.1" y2="218" stroke-opacity=".5"/>
+<text x="266.00694444444446" y="211" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" >bss 17,348 B</text>
+<text x="377.56944444444446" y="211" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" >stack 8 KB</text>
+<text x="421.125" y="211" fill="currentColor" stroke="none" text-anchor="start" font-size="12" font-weight="600">25,704 B used</text>
+<text x="20" y="250" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >ML-DSA-65 only</text>
+<rect x="190" y="230" width="560.0" height="26" stroke-opacity=".6"/>
+<rect class="a" x="190.0" y="230" width="1.4" height="26" fill-opacity="0.9"/>
+<line x1="191.4" y1="230" x2="191.4" y2="256" stroke-opacity=".5"/>
+<rect class="a" x="191.4" y="230" width="149.6" height="26" fill-opacity="0.25"/>
+<line x1="341.0" y1="230" x2="341.0" y2="256" stroke-opacity=".5"/>
+<rect class="a" x="341.0" y="230" width="213.3" height="26" fill-opacity="0.6"/>
+<line x1="554.3" y1="230" x2="554.3" y2="256" stroke-opacity=".5"/>
+<text x="265.4861111111111" y="249" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" >bss 17,236 B</text>
+<text x="447.6388888888889" y="249" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" >stack 24 KB</text>
+<text x="562.3055555555555" y="249" fill="currentColor" stroke="none" text-anchor="start" font-size="12" font-weight="600">41,968 B used</text>
+<text x="20" y="288" fill="currentColor" stroke="none" text-anchor="start" font-size="14" >hybrid</text>
+<rect x="190" y="268" width="560.0" height="26" stroke-opacity=".6"/>
+<rect class="a" x="190.0" y="268" width="1.4" height="26" fill-opacity="0.9"/>
+<line x1="191.4" y1="268" x2="191.4" y2="294" stroke-opacity=".5"/>
+<rect class="a" x="191.4" y="268" width="150.6" height="26" fill-opacity="0.25"/>
+<line x1="342.0" y1="268" x2="342.0" y2="294" stroke-opacity=".5"/>
+<rect class="a" x="342.0" y="268" width="213.3" height="26" fill-opacity="0.6"/>
+<line x1="555.3" y1="268" x2="555.3" y2="294" stroke-opacity=".5"/>
+<text x="266.00694444444446" y="287" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" >bss 17,348 B</text>
+<text x="448.68055555555554" y="287" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" >stack 24 KB</text>
+<text x="563.3472222222223" y="287" fill="currentColor" stroke="none" text-anchor="start" font-size="12" font-weight="600">42,088 B used</text>
+<text x="20" y="322" fill="currentColor" stroke="none" text-anchor="start" font-size="12" >bss as in the build report includes the main stack and the heap; "bss" above is bss minus the stack size (derived). Data is 156 to 164 B (too thin to label).</text>
+<text x="20" y="342" fill="currentColor" stroke="none" text-anchor="start" font-size="12" class="m">Origin: static estimate from the builds (stream A status and fixes notes); not measured on the board.</text>
+</svg>
