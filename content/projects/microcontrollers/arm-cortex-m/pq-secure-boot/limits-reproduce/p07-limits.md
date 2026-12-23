@@ -1,0 +1,40 @@
++++
+title = "Limits and what is not claimed"
+date = '2026-12-23T08:00:00+01:00'
+draft = true
+description = "What the evidence does and does not show."
+weight = 70
+
+[params]
+  board = "STM32H573I-DK"
+  core = "Cortex-M33"
+  level = "Intermediate"
++++
+
+## Not claimed
+
+- **Not a secure-boot claim.** The board is in the Open product state with dummy provisioning and throwaway test keys. Debug access is open and keys are not protected.
+- **Not a quantum-safe device.** The vendor boot ROM and the first-stage chain stay classical. BL2 itself is not signature-checked by a post-quantum scheme. The result is about what one bootloader stage costs and does.
+- **Not a first.** No claim of novelty beyond the upstream state recorded on 23 Dec 2026.
+- **Not power-fail safe.** No power-cut test has been run (see [planned](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)).
+- **Not a comparison with vendor solutions.**
+
+## Limits of the numbers
+
+- One board, one clock setting, one build configuration. The baseline is slow because ECDSA P-256 runs in software here; with hardware acceleration the comparison would change.
+- The clock and the times in seconds are estimates derived from one wall-time check, not measured separately.
+- Cycles from reset to the jump include UART logging.
+- Stack figures are a high-water mark of the paths that ran, not a proof of the worst case.
+- Ten boots per variant show very small spread, but ten boots are not a distribution of conditions such as temperature or supply.
+
+## Limits of the design
+
+- No key rotation; keys are compiled into BL2.
+- The ML-DSA-65-only variant carries unused ECDSA configuration.
+- In hybrid, the ML-DSA result is a single branch check, like the stock ECDSA path.
+- The 24 KB stack is set for this board only.
+- ML-DSA-only mode with the measured-boot API probably does not compile.
+- No fault-injection or side-channel testing.
+- The counters are emulated in flash: functional demonstration, not a hardware anti-rollback claim.
+- The host matrix uses one root-key hash for both image indexes in hybrid.
+- Swap and revert with the larger signature area have not been tested on the board.
