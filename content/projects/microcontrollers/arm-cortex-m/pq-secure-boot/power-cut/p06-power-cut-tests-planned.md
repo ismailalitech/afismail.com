@@ -69,7 +69,7 @@ How to read it:
 
 - **Class B in 53 of 54 cuts**: the update resumed and completed. Every cut landed in the mid-swap-resumed state, which is the state the campaign aims at.
 - **0 class F and 0 class G in 54 cuts.** With 0 failures in n cuts the one-sided 95 % upper bound on the failure rate is about 3/n: about 6 % for all 54 cuts, and 43 to 60 % for a single phase. A bound of 43 % is not a safety claim.
-- **One class R cut** (phase op_0_s2): one NV counter word was read below its floor after the cut and the record carries an `nv_rollback` flag. This is an unexplained anomaly and is not counted as a pass. It has not been analysed yet; it may be a read problem or a real effect of the cut on the NV sector.
+- **One class R cut** (phase op_0_s2): the run flagged an NV counter word below its floor and stopped. Afterwards both twin sectors read equal and still rising (no lasting rollback). The most likely cause is a bug in the test tool: it judged a later full-flash read before an earlier post-cut read, so the earlier, lower value looked like a fall. The tool was fixed and the run resumed. The raw reads were not stored, so this explanation is inferred, not proven. The cut stays in the table as R and is not counted as a pass.
 
 ### Threats to validity
 
