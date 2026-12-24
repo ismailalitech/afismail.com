@@ -66,9 +66,6 @@ the run of 20 December. They stay on these pages, now with their scope: 39 attac
   rule the corrected code rejects 2 of the 31 genuine cases of set 1.
 - **Unusual encodings of a nested platform token.** Some are still accepted when the signature and the values of the
   token are correct. No false claim was found to pass this way.
-- **The cross-check tool on the command line.** The same search found defects in command-line modes of the corrected
-  copy of the owner's checker. That tool is a cross-check and not part of the gate 1 decision. The details are held
-  back until the defects are fixed.
 - **The report and the figure of gate 1** are those of the run of 20 December.
 
 Later changes to this list will be added here with their date.
