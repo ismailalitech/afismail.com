@@ -14,9 +14,10 @@ weight = 70
 ## Not claimed
 
 - **Not a secure-boot claim.** The board is in the Open product state with dummy provisioning and throwaway test keys. Debug access is open and keys are not protected.
-- **Not a quantum-safe device.** The vendor boot ROM and the first-stage chain stay classical. BL2 itself is not signature-checked by a post-quantum scheme. The result is about what one bootloader stage costs and does.
-- **Not a first.** No claim of novelty beyond the upstream state recorded on 23 Dec 2026.
-- **Not shown to be power-fail safe.** 81 hub-power cuts on the non-secure image gave 0 F or G in the 80 with a result (one-sided 95 % upper bound about 4 %) and one NV counter flag, but none is confirmed to have interrupted a swap. The revert path has 4 cuts and the secure image none (see [power-cut tests](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)).
+- **Not a device that resists a quantum attack as a whole.** The vendor boot ROM and the first-stage chain stay classical. BL2 itself is not signature-checked by a post-quantum scheme. The result is about what one bootloader stage costs and does.
+- **No novelty claim.** Nothing is claimed beyond the upstream state recorded on 23 Dec 2026.
+- **Power-loss behaviour is not shown to be sound.** 81 hub-power cuts on the non-secure image gave 0 F or G in the 80 with a result (one-sided 95 % upper bound about 4 %) and one NV counter flag, but none is confirmed to have interrupted a swap. Four more cuts in test-swap mode (revert path) are not mid-swap either, and the secure image has none. The only interrupted swaps seen are 16 probe resets (warm reset, not power loss) on the spare board with plain MCUboot, not this BL2 (see [power-cut tests](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)).
+- **The MCUboot simulator is a flash model, not hardware.** Its power cuts fall between flash operations on a host x86-64 build with test keys. They say nothing about a real STM32H5 flash, stack, timing or flash size.
 - **Not a comparison with vendor solutions.**
 
 ## Limits of the numbers
