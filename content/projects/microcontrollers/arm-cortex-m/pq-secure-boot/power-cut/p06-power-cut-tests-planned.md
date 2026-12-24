@@ -101,6 +101,8 @@ The campaign stops at the first F or G (after dumping the evidence), on any "Une
 
 An F is not a brick in the Open product state, because access under reset stays available. Only test-signed images are used and the write protection stays on. If a cut leaves the board without a valid image, the recovery rewrites only the sectors that differ from the known-good dump outside the BL2 area, with verify, and expects the firmware ready line. A final restore checklist returns the board to its pre-session image.
 
+Restore decision (24 December 2026): after the campaign the two NV counter words in the twin sectors had risen (one catches up the non-secure security counter, one rises by one per BL2 boot). The decision is to leave them as they are and not to write flash now. Writing them back would be a rollback, which is not wanted. The board stays on the marker build until the owner gives a go; the restore script gets a counter-aware check before any restore; a restore is never done in parts; a factory reset needs its own plan and the owner's go. source: PQBOOT handoff, entry of 24 December.
+
 ## Statistical limits
 
 - The cut time has jitter of tens of milliseconds from the PC side, so a flash erase of 1.3 to 2.9 ms cannot be aimed at. Short status writes cannot be aimed either; hits there are reported as chance.
