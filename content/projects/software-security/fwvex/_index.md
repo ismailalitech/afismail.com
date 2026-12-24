@@ -17,6 +17,19 @@ weight = 30
   toc = true
 +++
 
+## Code
+
+The code and the gate files are public: [github.com/ismailalitech/fwvex](https://github.com/ismailalitech/fwvex).
+
+## Result in two lines
+
+- Gate v1: NO-GO, 53 of 61 rows correct.
+- Gate v2 core: 60 of 64 rows correct, 0 false-safe verdicts on the 28 affected rows, but it failed the frozen floor (1 of 4), so the gate failed.
+
+Source: the fwvex write-up of 24 December 2026.
+
+Not related to Riskerx/fwvex, a CycloneDX/VEX tool for Zephyr, NCS and ESP-IDF builds created on 25 November 2026. This project works at function level and checks backport and fix presence.
+
 ## What it tries to do
 
 For a Zephyr or MCUboot image (ELF, linker map and a pinned source tree), the tool reports for each CVE one of `component_absent`, `fixed`, `not_present`, `affected` or `inconclusive` with a reason. Evidence: git ancestry and patch-id of the fix commit, a guarded text match of the fix hunk inside the function, the symbol table, the linker map (is the object linked, was its section discarded) and DWARF (inlined instances). Output is OpenVEX 0.2.0 and CycloneDX 1.5 VEX.

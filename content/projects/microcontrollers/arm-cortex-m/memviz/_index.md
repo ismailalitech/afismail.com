@@ -8,7 +8,7 @@ weight = 30
 [params]
   project = true
   platform = "Arm Cortex-M0, M4 and M33"
-  status = "Version 0.2.0 on GitHub: visualiser, board check and CI size gate"
+  status = "Version 0.3.0 on GitHub: visualiser, board check, CI size gate; presence and tz are experimental"
   problem = "Where a C declaration ends up (Flash, RAM, stack, a register, or nowhere) is usually explained with a hand-drawn picture. The picture is rarely checked against what a compiler did with the code in front of you."
   role = "Designed and built it: the ELF and DWARF reader, the placement model, the renderer, the compiler comparison and the check on a real board."
   result = "An animated memory map in which every placement comes from the binary. On an STM32H573I-DK the placements of two test programs were read back through the debug probe: 23 of 23 and 18 of 18 checks passed, and the flash that was programmed was restored byte for byte."
@@ -63,10 +63,48 @@ Both print text, Markdown, JSON or CSV. The Markdown is written for a pull reque
 
 The numbers are checked in the test suite against `arm-none-eabi-size` on builds made with arm-none-eabi-gcc, including a build with a deliberately grown array that the diff has to report with the right delta.
 
+## Version 0.3.0
+
+Version 0.3.0 renames the package and adds two experimental commands. Source: the changelog and README of the memviz repository.
+
+- **Name.** The distribution is `memviz-mcu`, because the plain name `memviz` on PyPI belongs to an unrelated C++ project. The Python import is `memviz_mcu`. The commands `memviz` and `memviz-mcu` are the same program. There is no `memviz` import compatibility module.
+- **Install.** There is no PyPI upload and no 0.3.0 release tag yet; 0.3.0 is on the default branch. Install from the GitHub repository (`pip install` from a clone, or pipx or uv pointed at it). Once the upload exists, `pipx install memviz-mcu` will work.
+- **Stable features.** `report`, `diff` and the budgets described above.
+- **`memviz presence` (experimental).** A static check whether a named function is linked into an image, from the symbol table, the GNU ld map and DWARF. It answers present, absent (with a reason: object not linked, section discarded, compiled out) or inconclusive. It makes no statement about reachability or about vulnerabilities.
+- **`memviz tz` (experimental).** A lint of the TrustZone-M boundary of a linked secure image: stray gateways, misplaced non-secure-callable regions, region overlaps and pointer parameters. It is a lint, not proof that a boundary is safe.
+
+### Why both are experimental
+
+Both commands went through two blind rounds. In each round the corpus and the acceptance numbers were written down before memviz ran on any input. Both rounds FAILED. Source: the written results of the two rounds.
+
+| Frozen acceptance number | Wanted | Round 1 | Round 2 |
+|---|---|---|---|
+| False `absent` answers | 0 | 10 rows, from 6 inputs | 11 answers from 8 images (of 1,164 questions about functions that are in a valid image) |
+| False ok or no_findings | 0 | 3 rows (one unsafe: a `-g1` image where a pointer parameter was not visible) | 0 of 88 valid images with a defect |
+| Tracebacks or hangs | 0 | 62 runs from 8 inputs, all in `presence` | 0 tracebacks, but 2 runs hit the 60 s limit (`tz` on one damaged file); the frozen rule counts a timeout as a miss |
+
+Round 1: all three numbers missed. Round 2: two of three missed, so the result is FAILED. By the rule set before the run, there is no third round.
+
+What the round 2 corpus still shows, for that corpus only (115 presence images, 97 tz images, 121 damaged inputs, small synthetic programs, one toolchain family):
+
+- `presence` answered `absent` for 225 of 773 questions about functions that are not in the image, and left 546 inconclusive. Two answers for such functions were a wrong `present`.
+- `tz` reported a failure or a review item for 70 of 88 seeded defects (80 %); the other 18 were marked as not checked. The 80 % is for seeded shapes and is not a detection rate for real firmware.
+
+The features remain experimental: use them as hints, not as proof of absence, and do not use `presence` or `tz` as a gate that decides a release.
+
+### Tested and not tested
+
+| Tested | Not tested |
+|---|---|
+| GNU ld maps, arm-none-eabi-gcc 13.2.1, some objects from clang 18.1.3 | armlink maps and images (parser checked on short excerpts only) |
+| `report` and `diff` numbers against `arm-none-eabi-size` | IAR maps and images (parser checked on short excerpts only) |
+| Hardware check on one board (STM32H573I-DK) | Full vendor builds from any vendor toolchain |
+| The rule behind `presence`, in the engine of the fwvex study, on Zephyr and MCUboot images (that gate failed) | LLVM linker (LLD) maps |
+
 ## Limits
 
 - Locals that live only in registers and `.noinit` values are reported as skipped, not as passed.
-- Link-time optimisation and C++ are not supported.
+- Link-time optimisation and C++ are not supported by `report`, `diff` and the visualiser. `presence` reports link-time optimisation as inconclusive.
 - The check on hardware was run on one board.
 - The matrix results are for gcc and clang.
 - The code is public under the MIT license: [github.com/ismailalitech/memviz](https://github.com/ismailalitech/memviz). It is not on PyPI yet, install it from the repository.

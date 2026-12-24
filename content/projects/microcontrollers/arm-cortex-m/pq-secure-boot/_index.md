@@ -65,6 +65,7 @@ This is functional and timing evidence on one board in the Open product state, w
 - Mid-swap evidence: none from the BL2 on this board. The only interrupted swaps seen come from a run of 16 probe resets (a warm reset, not power loss) on a spare board running plain MCUboot, not this BL2: all 16 recovered, but only 6 landed inside the swap (the next boot resumed it); the other 10 landed before it. See the power-cut page.
 - Simulator: ML-DSA-65 was also added to the MCUboot simulator on a PC. Every simulated power cut recovered, in five runs over four upgrade modes (counts on the power-cut page). This is a flash model, not hardware, and says nothing about timing or stack on a chip.
 - Not done: confirmed mid-swap and mid-revert cuts, any swap of the secure image, stack and timing under fault injection, the ML-DSA-only variant as the default boot path, and anything about the vendor boot ROM.
+- Restore: decided not to write flash now; the two NV counter words stay as they are (a write back would be a rollback) and the board stays on the marker build until the owner's go.
 - Factory state of the board is restored only at the very end of the work on this board family.
 
 <!--
