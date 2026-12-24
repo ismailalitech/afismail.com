@@ -103,15 +103,15 @@ The validation cycles, the ML-DSA-65 cycles and the stack mark were identical in
 | ECDSA P-256 verify (software, p256-m) | about 70.9 M cycles per verify, about 284 ms | same accounting, about 283.7 M cycles per boot |
 | Boot to the jump | about 1.40 s (baseline), about 0.33 s (ML-DSA-65 only), about 1.47 s (hybrid) | measured cycles at the estimated clock |
 
-## Finding: ML-DSA-65 only boots about 4 times faster than the stock build
+## Finding: the software ECDSA check dominates the boot
 
-Each boot validates every image twice, so the two images are verified four times. ML-DSA-65 verification costs about 3.94 million cycles per verify (about 15.8 ms at 250 MHz, derived); that is about 7.9 million cycles (31.5 ms) per image per boot. The stock software ECDSA P-256 check (p256-m) costs about 70.9 million cycles (about 284 ms) per verify, about 283.7 million per boot, and dominates the boot (77% of the hybrid build). So the ML-DSA-65-only BL2 reaches the jump in 83.1 M cycles against 351.1 M for the stock build, a factor of about 4.2, and the hybrid build, which does both, is slightly slower than the baseline (366.7 M).
+Each boot validates every image twice, so the two images are verified four times. ML-DSA-65 verification costs about 3.94 million cycles per verify (about 15.8 ms at 250 MHz, derived); that is about 7.9 million cycles (31.5 ms) per image per boot. The stock software ECDSA P-256 check (p256-m) costs about 70.9 million cycles (about 284 ms) per verify, about 283.7 million per boot, and dominates the boot (77% of the hybrid build). So the ML-DSA-65-only BL2 reaches the jump in 83.1 M cycles against 351.1 M for the stock build, about 4.2 times fewer, and the hybrid build, which does both, is slightly slower than the baseline (366.7 M).
 
 Caveats, all of which matter:
 
 - **Software crypto.** ECDSA P-256 runs in software here. With a hardware accelerator or a faster library the baseline would be much quicker and the comparison would change. The result says "ML-DSA-65 is cheap next to slow software ECDSA", not "ML-DSA-65 is faster than ECDSA".
 - **This build configuration only**, on one board at one clock setting.
-- **UART logging is inside the cycle count.** The lines printed before the report line cost cycles in all variants alike, at roughly 1 ms per line.
+- **UART logging is inside the cycle count.** The lines printed before the report line cost cycles in all variants alike, at a few ms per line (calculated for 115,200 baud; about 0.09 s in total).
 - **Test keys and dummy provisioning**, product state Open. No production key handling is measured.
 - The clock figure and all times in seconds are derived estimates from one wall-time check.
 

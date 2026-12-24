@@ -58,8 +58,10 @@ def main():
         rs = rows if p == 'all' else by[p]
         n = len(rs)
         f = sum(r['class'] in FAIL for r in rs)
+        nv = sum(r['class'] != 'X' for r in rs)      # class X has no result: not in the bound
+        bd = bound(f, nv) + (f' (n = {nv})' if nv != n and f == 0 else '')
         cells = [p, str(n)] + [str(sum(r['class'] == c for r in rs)) for c in classes] + \
-                [str(sum(r.get('recovery', 'none') == l for r in rs)) for l in landings] + [str(f), bound(f, n), str(sum(r['class'] in NV for r in rs))]
+                [str(sum(r.get('recovery', 'none') == l for r in rs)) for l in landings] + [str(f), bd, str(sum(r['class'] in NV for r in rs))]
         print('| ' + ' | '.join(cells) + ' |')
     if a.svg:
         w, h, left, top, bw = 760, 60 + 28 * len(phases), 110, 40, 520

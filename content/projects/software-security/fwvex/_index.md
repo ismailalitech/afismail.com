@@ -25,7 +25,7 @@ It does not scan binaries for components, does not prove reachability, does not 
 
 ## The test
 
-Two gates were fixed in writing before the engine run: a mechanical selection rule for CVEs (date window, single fix commit, published seed, ranked reserve), truth taken from an independent binutils-based oracle that was frozen before the engine ran, and a pass rule with floors. The v1 set was the development set.
+Two gates were fixed in writing before the engine run. Gate v1 took its truth from labels ("feature on means affected"), and its set then became the development set. Gate v2 added a mechanical selection rule for CVEs (date window, single fix commit, published seed, ranked reserve), truth from an independent binutils-based oracle that was frozen before the engine ran, and a pass rule with floors.
 
 ## Results
 
@@ -50,7 +50,7 @@ Bounds, one-sided 95 % Clopper-Pearson: 60/64 has a lower bound of 86.3 %; zero 
 - The hashes for the harness, oracle and build check were written after the builds and the first oracle run, not before. The oracle was not edited after that run, but that is attested only by me.
 - All timestamps are local and self-attested; nothing was anchored outside.
 - Two amendments were written after the shortfall was known (28 candidates, 20 selected, 8 dropped at the oracle stage). The core set size was decided after seeing the pool.
-- The set is biased toward projects that build cleanly in my harness; six candidates were dropped for build failures.
+- The set is biased toward projects that build cleanly in my harness; five candidates were dropped for link or configure failures and one for an invalid row.
 - MCUboot has one CVE in the set: no accuracy claim for it.
 - The two compiled-out cases were dropped, so that path was not tested on v2 data.
 - Edited backports: three in the core. That is anecdote.

@@ -16,7 +16,7 @@ weight = 70
 - **Not a secure-boot claim.** The board is in the Open product state with dummy provisioning and throwaway test keys. Debug access is open and keys are not protected.
 - **Not a quantum-safe device.** The vendor boot ROM and the first-stage chain stay classical. BL2 itself is not signature-checked by a post-quantum scheme. The result is about what one bootloader stage costs and does.
 - **Not a first.** No claim of novelty beyond the upstream state recorded on 23 Dec 2026.
-- **Not shown to be power-fail safe.** A first snapshot of 54 hub-power cuts on the non-secure image has 0 F or G, one unexplained NV counter anomaly, and a 95 % upper bound of about 6 % on the failure rate; the revert and secure-image paths are not run yet (see [power-cut tests](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)).
+- **Not shown to be power-fail safe.** 81 hub-power cuts on the non-secure image gave 0 F or G in the 80 with a result (one-sided 95 % upper bound about 4 %) and one NV counter flag, but none is confirmed to have interrupted a swap. The revert path has 4 cuts and the secure image none (see [power-cut tests](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)).
 - **Not a comparison with vendor solutions.**
 
 ## Limits of the numbers
@@ -37,4 +37,4 @@ weight = 70
 - No fault-injection or side-channel testing.
 - The counters are emulated in flash: functional demonstration, not a hardware anti-rollback claim.
 - The host matrix uses one root-key hash for both image indexes in hybrid.
-- Swap and revert with the larger signature area have not been tested on the board.
+- Swap and revert with the larger signature area ran on the board for the non-secure image only; the secure image has not been swapped.
