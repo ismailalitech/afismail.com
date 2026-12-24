@@ -45,7 +45,7 @@ def main():
     phases = [p for p in ORDER if any(r['phase'] == p for r in rows)] + \
              sorted({r['phase'] for r in rows} - set(ORDER))
     classes = sorted({r['class'] for r in rows})
-    landings = sorted({r['recovery'] for r in rows})
+    landings = sorted({r.get('recovery', 'none') for r in rows})
     by = collections.defaultdict(list)
     for r in rows:
         by[r['phase']].append(r)
@@ -59,14 +59,14 @@ def main():
         n = len(rs)
         f = sum(r['class'] in FAIL for r in rs)
         cells = [p, str(n)] + [str(sum(r['class'] == c for r in rs)) for c in classes] + \
-                [str(sum(r['recovery'] == l for r in rs)) for l in landings] + [str(f), bound(f, n), str(sum(r['class'] in NV for r in rs))]
+                [str(sum(r.get('recovery', 'none') == l for r in rs)) for l in landings] + [str(f), bound(f, n), str(sum(r['class'] in NV for r in rs))]
         print('| ' + ' | '.join(cells) + ' |')
     if a.svg:
         w, h, left, top, bw = 760, 60 + 28 * len(phases), 110, 40, 520
         mx = max(len(by[p]) for p in phases) or 1
         pal = ['#2b6cb0', '#c05621', '#2f855a', '#6b46c1', '#718096', '#b83280']
         s = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" role="img" aria-label="Cuts per phase by outcome class, {len(rows)} cuts" font-family="sans-serif" font-size="12">',
-             f'<text x="10" y="20" font-size="13">Cuts per phase by class (n = {len(rows)}; snapshot of a live run)</text>']
+             f'<text x="10" y="20" font-size="13">Cuts per phase by class (n = {len(rows)}; campaign log)</text>']
         for i, p in enumerate(phases):
             y, x = top + 28 * i, left
             s.append(f'<text x="{left - 8}" y="{y + 14}" text-anchor="end">{p}</text>')

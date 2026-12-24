@@ -2,7 +2,7 @@
 title = "Power-cut tests"
 date = '2026-12-23T08:00:00+01:00'
 draft = true
-description = "The design of the power-cut campaign during an image swap, the proof that the USB-port cut powers the board off, the outcome classes and the limits. First cuts on the non-secure image are in; the campaign is still running, so the counts are a snapshot."
+description = "The design of the power-cut campaign during an image swap, the proof that the USB-port cut powers the board off, the outcome classes and the limits. The main campaign of 81 cuts on the non-secure image is in."
 weight = 60
 
 [params]
@@ -11,7 +11,7 @@ weight = 60
   level = "Intermediate"
 +++
 
-**Status: the campaign is running. The numbers below are a snapshot of a live run (54 cuts so far, all on the non-secure image, permanent-swap mode). They are small, and the threats to validity are listed under the table.** The design section is the plan; its time and wear figures are estimates unless a line says measured.
+**Status: the main campaign on the non-secure image (permanent-swap mode) is finished: 81 cuts. The numbers are small, and the threats to validity are listed under the table.** The design section is the plan; its time and wear figures are estimates unless a line says measured.
 
 ## What the test is for
 
@@ -46,41 +46,42 @@ Both sources (console and flash read) are used for every cut.
 | F | no valid image: no jump or ready line within 15 s |
 | G | the running image's hash is not in the signed set, or the other image changed: it should have been rejected, a security failure |
 
-## Results so far (snapshot)
+## Results (main campaign, 81 cuts)
 
-Table and chart come from `tools/pqboot-cuts/make_cuts_table.py` run on a copy of the campaign log (`cuts.jsonl`); re-running it on a later copy gives the later numbers. "Landing" is the state the next boot decoded from the bootloader's own status (the `recovery` field of the record), not where the cut was aimed. Cuts are binned by the last marker seen. Counts per phase are 5 to 7.
+Table and chart come from `tools/pqboot-cuts/make_cuts_table.py` run on a copy of the campaign log (`cuts.jsonl`). Cuts are binned by the last marker seen, not by where the cut was aimed, with 9 cuts per phase. The `recovery` landing columns come from a classifier that was wrong for the first 66 cuts; it was fixed, so the landing counts are only reliable for the cuts after the fix. Class B is hash-based and is not affected by that bug. The "none" landing is the cut that has no record of the next boot (class X).
 
-| Phase | n | class B | class R | landing: mid_swap_resumed | F+G | 95 % upper bound on F+G rate | N+R |
-|---|---|---|---|---|---|---|---|
-| val_sec | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
-| swap_begin | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
-| op_0_s0 | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
-| op_0_s1 | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
-| op_0_s2 | 6 | 5 | 1 | 6 | 0 | 50 % | 1 |
-| op_1_s0 | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
-| op_1_s1 | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
-| op_1_s2 | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
-| finalize | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
-| all | 54 | 53 | 1 | 54 | 0 | 6 % | 1 |
+| Phase | n | class B | class R | class X | landing: after_swap | landing: mid_swap_resumed | landing: none | F+G | 95 % upper bound on F+G rate | N+R |
+|---|---|---|---|---|---|---|---|---|---|---|
+| val_sec | 9 | 9 | 0 | 0 | 1 | 8 | 0 | 0 | 33 % | 0 |
+| swap_begin | 9 | 9 | 0 | 0 | 1 | 8 | 0 | 0 | 33 % | 0 |
+| op_0_s0 | 9 | 9 | 0 | 0 | 1 | 8 | 0 | 0 | 33 % | 0 |
+| op_0_s1 | 9 | 9 | 0 | 0 | 1 | 8 | 0 | 0 | 33 % | 0 |
+| op_0_s2 | 9 | 8 | 1 | 0 | 1 | 8 | 0 | 0 | 33 % | 1 |
+| op_1_s0 | 9 | 9 | 0 | 0 | 2 | 7 | 0 | 0 | 33 % | 0 |
+| op_1_s1 | 9 | 8 | 0 | 1 | 2 | 6 | 1 | 0 | 33 % | 0 |
+| op_1_s2 | 9 | 9 | 0 | 0 | 3 | 6 | 0 | 0 | 33 % | 0 |
+| finalize | 9 | 9 | 0 | 0 | 3 | 6 | 0 | 0 | 33 % | 0 |
+| all | 81 | 79 | 1 | 1 | 15 | 65 | 1 | 0 | 4 % | 1 |
 
-![Cuts per phase by outcome class: 53 class B and 1 class R in 54 cuts.](/images/pqboot/cut-results.svg)
+![Cuts per phase by outcome class: 79 class B, 1 class R and 1 class X in 81 cuts.](/images/pqboot/cut-results.svg)
 
 How to read it:
 
-- **Class B in 53 of 54 cuts**: the update resumed and completed. Every cut landed in the mid-swap-resumed state, which is the state the campaign aims at.
-- **0 class F and 0 class G in 54 cuts.** With 0 failures in n cuts the one-sided 95 % upper bound on the failure rate is about 3/n: about 6 % for all 54 cuts, and 43 to 60 % for a single phase. A bound of 43 % is not a safety claim.
-- **One class R cut** (phase op_0_s2): the run flagged an NV counter word below its floor and stopped. Afterwards both twin sectors read equal and still rising (no lasting rollback). The most likely cause is a bug in the test tool: it judged a later full-flash read before an earlier post-cut read, so the earlier, lower value looked like a fall. The tool was fixed and the run resumed. The raw reads were not stored, so this explanation is inferred, not proven. The cut stays in the table as R and is not counted as a pass.
+- **Class B in 79 of 81 cuts**: the update resumed and completed.
+- **0 class F, 0 class G and 0 class N in 81 cuts.** With 0 failures in n cuts the one-sided 95 % upper bound on the failure rate is about 3/n: about 4 % for all 81 cuts, and 33 % for a single phase of 9. A bound of 33 % is not a safety claim.
+- **One class R cut** (phase op_0_s2, cut 5): the run flagged an NV counter word below its floor and stopped. Afterwards both twin sectors read equal and still rising (no lasting rollback). The most likely cause is a bug in the test tool (it judged a later full-flash read before an earlier post-cut read), so this is inferred, not proven: the raw reads were not stored. The tool was fixed. The cut stays in the table as R and is not counted as a pass.
+- **One class X cut** (phase op_1_s1, cut 6): the owner stopped the run on this cut (exception "Terminated"), so there is no result for it. It is counted as neither pass nor failure.
 
 ### Threats to validity
 
 - **Instrumented BL2.** The bootloader under test prints UART markers (about 1 ms each) and has a test-only 3 s delay at start. Timing is not that of the product build.
 - **Hub cut, not rail-measured.** Power is switched at a USB hub port from the PC. The PC-side latency is measured; the real rail decay at the board is not. The cut method is `hub_power` (true power loss of board and debug probe), but where inside a flash operation it lands is statistical.
 - **Test keys only**, product state Open, dummy provisioning.
-- **Small n per phase** (5 to 7), so only large failure rates could have shown up.
+- **Small n per phase** (9), so only large failure rates could have shown up.
 - **Class E (counter bump) is not exercised**: it needs a security-counter increase that makes the old image unbootable.
-- **The revert and secure-image (scratch) paths have not been run yet.** Only permanent swaps on the non-secure image are in this snapshot.
+- **The revert and secure-image (scratch) paths have not been run yet.** Only permanent swaps on the non-secure image are in this campaign.
 - **A probe reset is not power loss.** Results from `probe_reset` cuts, where used, test reset-time recovery only and are not mixed into this table.
-- **Hybrid verify time is dominated by ECDSA P-256, not by ML-DSA.** The stock software ECDSA check costs about 150 million cycles per image and ML-DSA-65 about 7.9 million, so the hybrid build is slightly slower than the baseline. Nothing here shows that post-quantum verification is faster; see [the results page](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p04-results-on-the-board/).
+- **Hybrid verify time is dominated by ECDSA P-256, not by ML-DSA.** The stock software ECDSA P-256 check (p256-m) costs about 70.9 million cycles (284 ms) per verify and ML-DSA-65 about 3.94 million (15.8 ms), so the hybrid build is slightly slower than the baseline. Nothing here shows that post-quantum verification is faster; see [the results page](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p04-results-on-the-board/).
 
 ## Flash wear and the cap
 
