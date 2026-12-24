@@ -8,7 +8,7 @@ weight = 40
 [params]
   project = true
   platform = "Arm Cortex-M33 with TrustZone-M (STM32H573)"
-  status = "Functional and timing results on a board; power-cut tests in preparation, no cut results yet"
+  status = "Functional and timing results on a board; power-cut campaign running, first 54 cuts on the non-secure image (snapshot)"
   problem = "The bootloader of a Cortex-M33 board checks firmware with a classical signature. No upstream TF-M or MCUboot release has a post-quantum signature in its boot path, so the cost of adding one on this class of chip is not published as measured numbers."
   role = "Designed and built the whole study: the ML-DSA-65 verify path in the second-stage bootloader (BL2), the image signing tool, the host test matrix, the on-target negative tests and the measurements."
   result = "Three BL2 variants (classical, ML-DSA-65 only, hybrid) built and run on one board. In the 10-boot campaign, ML-DSA-65 verification took about 7.9 million cycles per image and 16.2 to 16.3 KB of stack, and BL2 spent 83.1 million cycles to reach the jump against 351.1 million for the stock ECDSA P-256 build."
@@ -54,14 +54,14 @@ This is functional and timing evidence on one board in the Open product state, w
 3. [Build and tooling](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/build/p03-build-and-tooling/)
 4. [Results on the board](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p04-results-on-the-board/)
 5. [Tests and review](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p05-tests-and-review/)
-6. [Power-cut tests (in preparation)](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)
+6. [Power-cut tests (first results, campaign running)](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)
 7. [Limits and what is not claimed](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/limits-reproduce/p07-limits/)
 8. [Reproduce](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/limits-reproduce/p08-reproduce/)
 
 ## Status
 
 - Done: the three variants build; the hybrid variant rejects images without the new TLV (step 1) and boots the existing firmware once both images carry it (step 2); two on-target negative tests (wrong key, flipped bit) were rejected; a 10-boot measurement campaign per variant (measured on the board); a 78-case host matrix with 0 mismatches (host test); an independent review whose findings were fixed.
-- In preparation: power-cut tests. The design is written and the proof that the USB-port cut powers the board off is done; no cut has been run and there is no result.
+- Running: power-cut tests. First 54 hub-power cuts on the non-secure image gave 53 class B, 1 class R (unexplained NV counter anomaly) and 0 F or G; the campaign is not finished and the threats to validity are listed on the power-cut page.
 - Not done: swap and rollback tests with the larger signature area, stack and timing under fault injection, the ML-DSA-only variant as the default boot path, and anything about the vendor boot ROM.
 - Factory state of the board is restored only at the very end of the work on this board family.
 
