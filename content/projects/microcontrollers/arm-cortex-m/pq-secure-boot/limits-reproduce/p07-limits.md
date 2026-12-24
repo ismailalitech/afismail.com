@@ -16,7 +16,7 @@ weight = 70
 - **Not a secure-boot claim.** The board is in the Open product state with dummy provisioning and throwaway test keys. Debug access is open and keys are not protected.
 - **Not a quantum-safe device.** The vendor boot ROM and the first-stage chain stay classical. BL2 itself is not signature-checked by a post-quantum scheme. The result is about what one bootloader stage costs and does.
 - **Not a first.** No claim of novelty beyond the upstream state recorded on 23 Dec 2026.
-- **Not power-fail safe.** No power-cut test has been run (see [in preparation](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)).
+- **Not shown to be power-fail safe.** A first snapshot of 54 hub-power cuts on the non-secure image has 0 F or G, one unexplained NV counter anomaly, and a 95 % upper bound of about 6 % on the failure rate; the revert and secure-image paths are not run yet (see [power-cut tests](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)).
 - **Not a comparison with vendor solutions.**
 
 ## Limits of the numbers

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 312" role="img" aria-label="Cuts per phase by outcome class, 54 cuts" font-family="sans-serif" font-size="12">
+<text x="10" y="20" font-size="13">Cuts per phase by class (n = 54; snapshot of a live run)</text>
+<text x="102" y="54" text-anchor="end">val_sec</text>
+<rect x="110.0" y="40" width="520.0" height="20" fill="#2b6cb0"><title>val_sec class B: 7</title></rect>
+<text x="636.0" y="54">7</text>
+<text x="102" y="82" text-anchor="end">swap_begin</text>
+<rect x="110.0" y="68" width="520.0" height="20" fill="#2b6cb0"><title>swap_begin class B: 7</title></rect>
+<text x="636.0" y="82">7</text>
+<text x="102" y="110" text-anchor="end">op_0_s0</text>
+<rect x="110.0" y="96" width="520.0" height="20" fill="#2b6cb0"><title>op_0_s0 class B: 7</title></rect>
+<text x="636.0" y="110">7</text>
+<text x="102" y="138" text-anchor="end">op_0_s1</text>
+<rect x="110.0" y="124" width="520.0" height="20" fill="#2b6cb0"><title>op_0_s1 class B: 7</title></rect>
+<text x="636.0" y="138">7</text>
+<text x="102" y="166" text-anchor="end">op_0_s2</text>
+<rect x="110.0" y="152" width="371.4" height="20" fill="#2b6cb0"><title>op_0_s2 class B: 5</title></rect>
+<rect x="481.4" y="152" width="74.3" height="20" fill="#c05621"><title>op_0_s2 class R: 1</title></rect>
+<text x="561.7" y="166">6</text>
+<text x="102" y="194" text-anchor="end">op_1_s0</text>
+<rect x="110.0" y="180" width="371.4" height="20" fill="#2b6cb0"><title>op_1_s0 class B: 5</title></rect>
+<text x="487.4" y="194">5</text>
+<text x="102" y="222" text-anchor="end">op_1_s1</text>
+<rect x="110.0" y="208" width="371.4" height="20" fill="#2b6cb0"><title>op_1_s1 class B: 5</title></rect>
+<text x="487.4" y="222">5</text>
+<text x="102" y="250" text-anchor="end">op_1_s2</text>
+<rect x="110.0" y="236" width="371.4" height="20" fill="#2b6cb0"><title>op_1_s2 class B: 5</title></rect>
+<text x="487.4" y="250">5</text>
+<text x="102" y="278" text-anchor="end">finalize</text>
+<rect x="110.0" y="264" width="371.4" height="20" fill="#2b6cb0"><title>finalize class B: 5</title></rect>
+<text x="487.4" y="278">5</text>
+<rect x="110" y="296" width="10" height="10" fill="#2b6cb0"/><text x="124" y="305">class B</text>
+<rect x="250" y="296" width="10" height="10" fill="#c05621"/><text x="264" y="305">class R</text>
+</svg>

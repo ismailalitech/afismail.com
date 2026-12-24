@@ -1,8 +1,8 @@
 +++
-title = "Power-cut tests (planned)"
+title = "Power-cut tests"
 date = '2026-12-23T08:00:00+01:00'
 draft = true
-description = "The design of the power-cut campaign during an image swap, the proof that the USB-port cut powers the board off, the outcome classes and the limits. In preparation: no cut result exists yet."
+description = "The design of the power-cut campaign during an image swap, the proof that the USB-port cut powers the board off, the outcome classes and the limits. First cuts on the non-secure image are in; the campaign is still running, so the counts are a snapshot."
 weight = 60
 
 [params]
@@ -11,7 +11,7 @@ weight = 60
   level = "Intermediate"
 +++
 
-**Status: in preparation. No power-cut result exists, and nothing on this page except the power-off proof is a measurement.** The design below is the plan; the numbers in it are estimates until a calibration run.
+**Status: the campaign is running. The numbers below are a snapshot of a live run (54 cuts so far, all on the non-secure image, permanent-swap mode). They are small, and the threats to validity are listed under the table.** The design section is the plan; its time and wear figures are estimates unless a line says measured.
 
 ## What the test is for
 
@@ -40,9 +40,47 @@ Both sources (console and flash read) are used for every cut.
 | B | the update resumed and completed |
 | C | the update was reverted |
 | D | new image unconfirmed; reverts on the next reset |
+| N | the flash-emulated NV counter sectors differ from each other or have a changed byte outside the two counter words (torn) |
+| R | one of the two NV counter words is below its floor (rollback); the run flags it for a human |
 | E | counter and image mismatch: **not exercised**, because it would need a security-counter bump that makes the old image unbootable |
 | F | no valid image: no jump or ready line within 15 s |
 | G | the running image's hash is not in the signed set, or the other image changed: it should have been rejected, a security failure |
+
+## Results so far (snapshot)
+
+Table and chart come from `tools/pqboot-cuts/make_cuts_table.py` run on a copy of the campaign log (`cuts.jsonl`); re-running it on a later copy gives the later numbers. "Landing" is the state the next boot decoded from the bootloader's own status (the `recovery` field of the record), not where the cut was aimed. Cuts are binned by the last marker seen. Counts per phase are 5 to 7.
+
+| Phase | n | class B | class R | landing: mid_swap_resumed | F+G | 95 % upper bound on F+G rate | N+R |
+|---|---|---|---|---|---|---|---|
+| val_sec | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
+| swap_begin | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
+| op_0_s0 | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
+| op_0_s1 | 7 | 7 | 0 | 7 | 0 | 43 % | 0 |
+| op_0_s2 | 6 | 5 | 1 | 6 | 0 | 50 % | 1 |
+| op_1_s0 | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
+| op_1_s1 | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
+| op_1_s2 | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
+| finalize | 5 | 5 | 0 | 5 | 0 | 60 % | 0 |
+| all | 54 | 53 | 1 | 54 | 0 | 6 % | 1 |
+
+![Cuts per phase by outcome class: 53 class B and 1 class R in 54 cuts.](/images/pqboot/cut-results.svg)
+
+How to read it:
+
+- **Class B in 53 of 54 cuts**: the update resumed and completed. Every cut landed in the mid-swap-resumed state, which is the state the campaign aims at.
+- **0 class F and 0 class G in 54 cuts.** With 0 failures in n cuts the one-sided 95 % upper bound on the failure rate is about 3/n: about 6 % for all 54 cuts, and 43 to 60 % for a single phase. A bound of 43 % is not a safety claim.
+- **One class R cut** (phase op_0_s2): one NV counter word was read below its floor after the cut and the record carries an `nv_rollback` flag. This is an unexplained anomaly and is not counted as a pass. It has not been analysed yet; it may be a read problem or a real effect of the cut on the NV sector.
+
+### Threats to validity
+
+- **Instrumented BL2.** The bootloader under test prints UART markers (about 1 ms each) and has a test-only 3 s delay at start. Timing is not that of the product build.
+- **Hub cut, not rail-measured.** Power is switched at a USB hub port from the PC. The PC-side latency is measured; the real rail decay at the board is not. The cut method is `hub_power` (true power loss of board and debug probe), but where inside a flash operation it lands is statistical.
+- **Test keys only**, product state Open, dummy provisioning.
+- **Small n per phase** (5 to 7), so only large failure rates could have shown up.
+- **Class E (counter bump) is not exercised**: it needs a security-counter increase that makes the old image unbootable.
+- **The revert and secure-image (scratch) paths have not been run yet.** Only permanent swaps on the non-secure image are in this snapshot.
+- **A probe reset is not power loss.** Results from `probe_reset` cuts, where used, test reset-time recovery only and are not mixed into this table.
+- **Hybrid verify time is dominated by ECDSA P-256, not by ML-DSA.** The stock software ECDSA check costs about 150 million cycles per image and ML-DSA-65 about 7.9 million, so the hybrid build is slightly slower than the baseline. Nothing here shows that post-quantum verification is faster; see [the results page](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p04-results-on-the-board/).
 
 ## Flash wear and the cap
 
@@ -62,6 +100,6 @@ An F is not a brick in the Open product state, because access under reset stays 
 - The results will be stated in the form "N cuts, 0 observed F or G, Wilson 95 % upper bound x", never as "power-fail safe".
 - The planned size is up to 300 cuts per phase (design), limited by the wear cap above unless the owner agrees otherwise.
 
-## What exists today
+## What exists besides the cuts
 
-The harness was tested against a software simulator of a swap-with-scratch bootloader (host test): 500 cuts with the correct model gave 0 F and 0 G; a deliberately buggy model that boots an unverified mixed slot produced class G in 139 of 500 cuts. This shows that the harness logic can detect the failure it is meant to detect. It says nothing about the real bootloader. The adapter for the real board is not yet written.
+The harness was first tested against a software simulator of a swap-with-scratch bootloader (host test): 500 cuts with the correct model gave 0 F and 0 G; a deliberately buggy model that boots an unverified mixed slot produced class G in 139 of 500 cuts. This shows that the harness logic can detect the failure it is meant to detect. It says nothing about the real bootloader; the table above is the only real-board evidence.
