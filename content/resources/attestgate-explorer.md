@@ -10,7 +10,7 @@ weight = 78
 
 An interactive map of [AttestGate](/projects/software-security/post-quantum-readiness/attestgate/), a chain that
 combines post-quantum attestation from five live boards, a verifier built on a stock signature library, an attack
-gate, two timing checks and five CI gates, as documented on 21 December 2026. Select a box to see what it does and how far it has been checked.
+gate, two timing checks and five CI gates, as documented on 21 December 2026, with the verifier parts corrected on 24 December 2026. Select a box to see what it does and how far it has been checked.
 Select a line to see what it carries. Nine walks play one case at a time. It runs in the browser and sends nothing.
 
 **[Open the explorer](/attestgate/explorer/)**

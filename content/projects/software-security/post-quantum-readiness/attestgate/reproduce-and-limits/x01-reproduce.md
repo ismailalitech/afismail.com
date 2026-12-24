@@ -18,7 +18,11 @@ has moved since, the results are tied to b0d74ef, which is vendored in the bundl
     cd gates
     make gate            # builds, runs the 45 cases twice, writes gate-result.json and REPORT.md
 
-Exit status 0 means every case was decided as expected and no attack was accepted.
+Exit status 0 means every case was decided as expected and none of the 39 attacks in the matrix was accepted.
+
+The published numbers come from the run of 20 December 2026. The gate code was corrected on 24 December 2026 after a
+review inside this project, see [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
+The corrected code still decides the 45 cases as expected, but `make gate` now runs other code than the published run did.
 
 ## Soft core: firmware and live gate
 
@@ -85,6 +89,9 @@ The runs of the prover under QEMU and on x86, and of the Linux bridge over a reg
 
     make -C ci all                       # the five gates and the evidence bundle. Exit 0 means all passed
     make -C ci selftest                  # 55 tests: deleted inputs and planted bugs must turn gates red
+
+The published CI figures come from the run of 21 December 2026, with the gate 1 code of that day. See
+[the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction) for the state of the bundle.
 
 ## Figures
 

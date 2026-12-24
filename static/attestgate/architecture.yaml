@@ -1,13 +1,13 @@
 # AttestGate architecture: the single source for the explorer at /attestgate/explorer/.
 # Hugo reads this file when the site is built (layouts/attestgate-explorer.html). Every fact comes from the
-# project's own reports as of 21 December 2026. Each component, connection and step carries an evidence label
+# project's own reports as of 21 December 2026, with the verifier parts corrected on 24 December 2026. Each component, connection and step carries an evidence label
 # (status_kinds) and may name pages of this site ("learn", paths under
 # /projects/software-security/post-quantum-readiness/attestgate/. The build fails on a missing page).
 # The label keys reuse the colours of the shared explorer stylesheet: board = L, formal = V, sim = S, undecided = D.
 schema: 1
 baseline:
   date: "2026-12-21"
-  state: Five boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573, the fabric root and the PolarFire fabric signer emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed on the STM32H573, as a core-level check and as an in-partition check with the instruction cache invalidated before each measured window, and five CI gates re-run the acceptance, attack and soft-core timing results from stored evidence. The PolarFire signer ran live on one board, with repeat runs, and the first try of a timing test inside the STM32 secure partition gave an invalid gate that option B2 later replaced with a valid one
+  state: Five boards sign ML-DSA-65 evidence live and the gates pass. The STM32H573, the fabric root and the PolarFire fabric signer emit COSE evidence checked by a stock signature library plus our own claims logic. The RW612 and the Zynq UltraScale+ answer the older format. The timing method also passed on the STM32H573, as a core-level check and as an in-partition check with the instruction cache invalidated before each measured window, and five CI gates re-run the acceptance, attack and soft-core timing results from stored evidence. The PolarFire signer ran live on one board, with repeat runs, and the first try of a timing test inside the STM32 secure partition gave an invalid gate that option B2 later replaced with a valid one. Corrected on 24 December 2026 after a review inside this project on 24 December 2026 found the gate 1 claims logic incomplete. The gate 1 code was corrected, the CI figures are from the older code, and the claims checks of the live scripts were not part of the review
 
 status_kinds:
   board:
@@ -122,7 +122,7 @@ nodes:
     sub: signature + claims, own code
     kind: verify
     parent: host
-    summary: The script that asks a real board for quotes and checks them with an ML-DSA-65 implementation that is not the device's. It checks the challenge, replay, the measurement, the profile and the key. It is the same code for every board in the older format. For the COSE tokens of the STM32 and the fabric core the signature goes through stock go-cose and the claims through our logic.
+    summary: The script that asks a real board for quotes and checks them with an ML-DSA-65 implementation that is not the device's. It checks the challenge, replay, the measurement, the profile and the key. It is the same code for every board in the older format. For the COSE tokens of the STM32 and the fabric core the signature goes through stock go-cose and the claims through a separate check in each live script, not the gate 1 code.
     status: [board]
     status_note: The replay, stale and challenge checks are our verifier logic, not device behaviour.
     learn: [roots-of-trust/r01-the-live-roots]
@@ -132,7 +132,7 @@ nodes:
     sub: nonce, ueid, versions, exp
     kind: verify
     parent: host
-    summary: "Our own code checks what a signature cannot: the algorithm policy, token type, key identifier, profile, nonce, instance binding, expiry, measurements and versions against reference values, and a replay cache. Gate 1 shows 18 attacks that carry a valid signature and are caught only here. On the live COSE tokens of the STM32 and the fabric core, 4 of the 18 attacks on each board are rejected only by this logic."
+    summary: "Our own code checks things a signature cannot: the algorithm policy, token type, key identifier, profile, nonce, instance binding, expiry, measurements and versions against reference values, and a replay cache. The list was not complete. A review inside this project on 24 December 2026 found that the gate 1 code did not check the nested platform token, the platform profile or the form of the reference, and that it accepted unknown claims. The gate 1 code was corrected the same day. Gate 1 shows 18 attacks that carry a valid signature and are caught only here. On the live COSE tokens of the STM32 and the fabric core, 4 of the 18 attacks on each board are rejected only by the claims check of the live script, which is separate code and was not part of the review."
     status: [formal, board]
     learn: [gates/g01-attack-matrix, gates/g03-verifier-notes]
   - id: gocose
@@ -150,7 +150,7 @@ nodes:
     sub: not independent
     kind: verify
     parent: host
-    summary: The checker written for the earlier Aegis project, run unmodified as a second opinion. It is the author's own code, so it is a cross-check and not an independent verifier. It is stateless and accepts replays.
+    summary: The checker written for the earlier Aegis project, run as a second opinion, unmodified in the published run of 20 December. Since 24 December 2026 the gate runs a corrected copy that shares checks with the claims logic. It is the author's own code, so it is a cross-check and not an independent verifier. It is stateless and accepts replays.
     status: [formal]
     learn: [gates/g03-verifier-notes]
   - id: vec
@@ -174,11 +174,11 @@ nodes:
   - id: g1
     title: Gate 1, attack matrix
     label: Gate 1
-    sub: 45 cases, 0 accepted attacks
+    sub: 45 cases, 0 of 39 attacks accepted
     kind: gate
-    summary: "15 cases for each of three packs: controls, bit flips, truncation, algorithm downgrade, wrong key, stale and replayed tokens, re-signed claim changes, expiry and rollback. All 45 decided as expected. Run twice with the same verdicts."
+    summary: "15 cases for each of three packs: controls, bit flips, truncation, algorithm downgrade, wrong key, stale and replayed tokens, re-signed claim changes, expiry and rollback. All 45 decided as expected. Run twice with the same verdicts. The 39 attacks are a fixed list, not a measure of coverage. On 24 December 2026 a review inside this project ran the same gate code on three new sets of attacks, written to find gaps. It accepted 80 of 207, 163 of 298 and 186 of 341 of them. The gate code was corrected the same day."
     status: [formal]
-    facts: {cases: "45", accepted_attacks: "0", valid_signature_attacks_caught_by_claims_logic: "18"}
+    facts: {cases: "45", accepted_of_the_39_matrix_attacks: "0", valid_signature_attacks_caught_by_claims_logic: "18", accepted_by_the_same_code_outside_the_matrix: "80 of 207, 163 of 298 and 186 of 341, review of 24 December 2026"}
     learn: [gates/g01-attack-matrix]
   - id: g2
     title: Gate 2, timing
@@ -196,7 +196,7 @@ nodes:
     kind: gate
     summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 55 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
     status: [formal]
-    status_note: The gates read stored evidence and do not show that a board is secure today. A workflow and a Docker build pass the gates in a local container, but the workflow has not run on a hosted service. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
+    status_note: The results are from 21 December 2026, with the gate 1 code from before the correction of 24 December. The gates read stored evidence and do not show that a board is secure today. A workflow and a Docker build pass the gates in a local container, but the workflow has not run on a hosted service. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
     facts: {gates: "5 of 5 pass", attack_cases: "155 rejected, 16 controls accepted", weakened_verifier: "accepts 141 of 155", self_tests: "55 of 55"}
     learn: [gates/g05-ci-gates]
   - id: tvla
@@ -231,7 +231,7 @@ edges:
   - {id: vec-go, from: vec, to: gocose, kind: axi4, label: "evidence.cbor into the stock library", detail: "The unchanged token is decoded and its ML-DSA-65 signature verified. Wrong keys, truncated files, a downgraded algorithm and a removed algorithm fail here.", status: [formal], learn: [gates/g03-verifier-notes]}
   - {id: go-claims, from: gocose, to: claims, kind: internal, label: "decoded token and signature verdict", detail: "A token is accepted only if the library and the claims logic both accept.", status: [formal, board], learn: [gates/g01-attack-matrix]}
   - {id: claims-g1, from: claims, to: g1, kind: internal, label: "verdict and the layer that decided", detail: "Each case records which layer rejected it. 21 are rejected by the signature layer, 18 by our claims logic.", status: [formal], learn: [gates/g01-attack-matrix]}
-  - {id: owner-g1, from: owner, to: g1, kind: internal, label: "second opinion on every case", detail: "The owner's checker agrees with the expectation in all 45 cases. It accepts replays and re-signed claim changes by design, because it does not know reference values.", status: [formal], learn: [gates/g03-verifier-notes]}
+  - {id: owner-g1, from: owner, to: g1, kind: internal, label: "second opinion on every case", detail: "In the run of 20 December the owner's checker agreed with the expectation in all 45 cases. It accepts replays and re-signed claim changes, because the gate gives it no reference values. Since 24 December 2026 the gate runs a corrected copy that shares checks with the claims logic.", status: [formal], learn: [gates/g03-verifier-notes]}
   - {id: c-g2, from: varC, to: g2, kind: event, label: "cycle counts, one line per signature", detail: "Timing firmware is uploaded to RAM through the stock bootloader. A line carries the class, the attempt count and the cycle counts of the parts. Every 25th signature is verified on the board.", status: [board], learn: [gates/g02-timing-gate]}
   - {id: sb-g1, from: sb, to: g1, kind: internal, label: "attack cases re-run from stored tokens", detail: "155 attack cases rejected and 16 controls accepted. Each rejected attack runs again against a verifier with one check switched off and must then be accepted.", status: [formal], learn: [gates/g05-ci-gates]}
   - {id: sb-g2, from: sb, to: g2, kind: internal, label: "timing gate recomputed from raw cycle counts", detail: "The frozen thresholds are applied again. Leak data in the stock slot turns it red.", status: [formal], learn: [gates/g05-ci-gates]}
@@ -312,7 +312,7 @@ walks:
       - {edge: vec-go, status: [formal], learn: [gates/g01-attack-matrix], say: "A synthetic token, genuine or attacked, goes into the stock library. Bit flips, truncation, a wrong key and a changed algorithm are rejected here."}
       - {edge: go-claims, status: [formal], learn: [gates/g03-verifier-notes], say: "A token that re-signs a changed measurement, an older version, a stale nonce or an added expiry still has a valid signature. The library accepts it."}
       - {node: claims, status: [formal], learn: [gates/g01-attack-matrix], say: "Our claims logic rejects all 18 of these cases. The replay of an already used nonce is one of the six kinds. If this code were wrong, the stock library alone would accept them."}
-      - {edge: owner-g1, status: [formal], learn: [gates/g03-verifier-notes], say: "The owner's checker is run as a cross-check and agrees with the expectation in all 45 cases. The result: 45 of 45 as expected, no accepted attack."}
+      - {edge: owner-g1, status: [formal], learn: [gates/g03-verifier-notes], say: "The owner's checker is run as a cross-check and agrees with the expectation in all 45 cases. The result of the run of 20 December: 45 of 45 as expected, none of the 39 attacks in the matrix accepted. A review on 24 December 2026 found attacks outside the matrix that the same code accepted."}
   - id: timing
     title: The timing gate
     steps:
