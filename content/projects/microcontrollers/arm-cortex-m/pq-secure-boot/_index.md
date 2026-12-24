@@ -8,10 +8,10 @@ weight = 40
 [params]
   project = true
   platform = "Arm Cortex-M33 with TrustZone-M (STM32H573)"
-  status = "Functional and timing results on a board; power-cut campaign running, first 54 cuts on the non-secure image (snapshot)"
-  problem = "The bootloader of a Cortex-M33 board checks firmware with a classical signature. No upstream TF-M or MCUboot release has a post-quantum signature in its boot path, so the cost of adding one on this class of chip is not published as measured numbers."
+  status = "Functional and timing results on a board; 81 power cuts on the non-secure image done, none confirmed to have interrupted a swap"
+  problem = "The bootloader of a Cortex-M33 board checks firmware with a classical signature. An upstream check found no ML-DSA signature in the TF-M or MCUboot boot path, so the cost of adding one on this class of chip is not published as measured numbers."
   role = "Designed and built the whole study: the ML-DSA-65 verify path in the second-stage bootloader (BL2), the image signing tool, the host test matrix, the on-target negative tests and the measurements."
-  result = "Three BL2 variants (classical, ML-DSA-65 only, hybrid) built and run on one board. In the 10-boot campaign, ML-DSA-65 verification took about 3.94 million cycles (15.8 ms) per verify, against about 70.9 million (284 ms) for software ECDSA P-256, which dominates the boot, and 16.2 to 16.3 KB of stack, and BL2 spent 83.1 million cycles to reach the jump against 351.1 million for the stock ECDSA P-256 build."
+  result = "Three BL2 variants (classical, ML-DSA-65 only, hybrid) built and run on one board. Over 10 boots per variant, BL2 took 83.1 million cycles to reach the jump with ML-DSA-65 only, 351.1 million in the stock ECDSA P-256 build and 366.7 million in hybrid. The software ECDSA check dominates the boot: about 70.9 million cycles (284 ms) per verify, against about 3.94 million (15.8 ms) for ML-DSA-65 (both derived). The BL2 stack peak rises from 1.7 KB to 16.2 to 16.3 KB."
   hardware = "STM32H573I-DK (Cortex-M33), ST-LINK, product state Open, dummy provisioning, throwaway test keys"
   tools = "TF-M 2.3.x, MCUboot, mldsa-native v2.1.0, arm-none-eabi-gcc 14.3, STM32CubeProgrammer, Python, OpenSSL (host tests only)"
   parts_note = "Each part holds one or two pages."
@@ -54,20 +54,19 @@ This is functional and timing evidence on one board in the Open product state, w
 3. [Build and tooling](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/build/p03-build-and-tooling/)
 4. [Results on the board](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p04-results-on-the-board/)
 5. [Tests and review](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p05-tests-and-review/)
-6. [Power-cut tests (first results, campaign running)](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)
+6. [Power-cut tests](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)
 7. [Limits and what is not claimed](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/limits-reproduce/p07-limits/)
 8. [Reproduce](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/limits-reproduce/p08-reproduce/)
 
 ## Status
 
 - Done: the three variants build; the hybrid variant rejects images without the new TLV (step 1) and boots the existing firmware once both images carry it (step 2); two on-target negative tests (wrong key, flipped bit) were rejected; a 10-boot measurement campaign per variant (measured on the board); a 78-case host matrix with 0 mismatches (host test); an independent review whose findings were fixed.
-- Running: power-cut tests. First 54 hub-power cuts on the non-secure image gave 53 class B, 1 class R (unexplained NV counter anomaly) and 0 F or G; the campaign is not finished and the threats to validity are listed on the power-cut page.
-- Not done: swap and rollback tests with the larger signature area, stack and timing under fault injection, the ML-DSA-only variant as the default boot path, and anything about the vendor boot ROM.
+- Done, with weak evidence: power-cut tests. 81 hub-power cuts on the non-secure image gave 79 class B (new image boots), 1 class R (NV counter flag, probably a test-tool bug), 1 class X (run stopped, no result) and 0 F or G. Four cuts in test-swap mode were all class C (old image back). No cut is confirmed to have interrupted a swap; the reasons are on the power-cut page.
+- Not done: confirmed mid-swap and mid-revert cuts, any swap of the secure image, stack and timing under fault injection, the ML-DSA-only variant as the default boot path, and anything about the vendor boot ROM.
 - Factory state of the board is restored only at the very end of the work on this board family.
 
 <!--
 TODO figures (done: boot-cycles, stack-high-water, tlv-layout, bl2-memory as SVG in static/images/pqboot; console captures are code blocks):
 1. Section "Tests and review": host test matrix output (78 PASS), tool: terminal screenshot of `python3 -I run_matrix.py` in hosttest.
-2. Section "Power-cut tests": outcome chart by class A to G per phase, later, once the campaign has run.
-3. Final write-up of the whole study, after the power-cut results.
+2. Final write-up of the whole study, after the power-cut results.
 -->
