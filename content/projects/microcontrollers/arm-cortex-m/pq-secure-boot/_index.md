@@ -8,10 +8,10 @@ weight = 40
 [params]
   project = true
   platform = "Arm Cortex-M33 with TrustZone-M (STM32H573)"
-  status = "Functional and timing results on a board; 81 power cuts on the non-secure image done, none confirmed to have interrupted a swap"
+  status = "Functional and timing results on a board; 81 hub-power cuts plus 4 test-mode cuts on the non-secure image, none confirmed mid-swap; mid-swap evidence only from 16 probe resets (warm reset) on a spare board; MCUboot simulator runs are a flash model"
   problem = "The bootloader of a Cortex-M33 board checks firmware with a classical signature. An upstream check found no ML-DSA signature in the TF-M or MCUboot boot path, so the cost of adding one on this class of chip is not published as measured numbers."
   role = "Designed and built the whole study: the ML-DSA-65 verify path in the second-stage bootloader (BL2), the image signing tool, the host test matrix, the on-target negative tests and the measurements."
-  result = "Three BL2 variants (classical, ML-DSA-65 only, hybrid) built and run on one board. Over 10 boots per variant, BL2 took 83.1 million cycles to reach the jump with ML-DSA-65 only, 351.1 million in the stock ECDSA P-256 build and 366.7 million in hybrid. The software ECDSA check dominates the boot: about 70.9 million cycles (284 ms) per verify, against about 3.94 million (15.8 ms) for ML-DSA-65 (both derived). The BL2 stack peak rises from 1.7 KB to 16.2 to 16.3 KB."
+  result = "Three BL2 variants (classical, ML-DSA-65 only, hybrid) built and run on one board. Over 10 boots per variant, BL2 took 83.1 million cycles to reach the jump with ML-DSA-65 only, 351.1 million in the stock ECDSA P-256 build and 366.7 million in hybrid. The software ECDSA check dominates the boot: about 70.9 million cycles (284 ms) per verify, against about 3.94 million (15.8 ms) for ML-DSA-65 (both derived). Software ECDSA P-256 (p256-m) is the baseline and dominates the hybrid boot time. The BL2 stack peak rises from 1.7 KB to 16.2 to 16.3 KB."
   hardware = "STM32H573I-DK (Cortex-M33), ST-LINK, product state Open, dummy provisioning, throwaway test keys"
   tools = "TF-M 2.3.x, MCUboot, mldsa-native v2.1.0, arm-none-eabi-gcc 14.3, STM32CubeProgrammer, Python, OpenSSL (host tests only)"
   parts_note = "Each part holds one or two pages."
@@ -45,7 +45,7 @@ Every number on these pages carries its origin:
 
 ## What is and is not claimed
 
-This is functional and timing evidence on one board in the Open product state, with dummy provisioning and throwaway test keys. It is **not** a secure-boot claim and **not** a quantum-safe-device claim: the vendor boot ROM stays classical and the first stage is unchanged. The stock numbers are for this software-crypto build only. The details are in [Limits](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/limits-reproduce/p07-limits/).
+This is functional and timing evidence on one board in the Open product state, with dummy provisioning and throwaway test keys. It is **not** a secure-boot claim and **not** a claim that the device resists a quantum attack as a whole: the vendor boot ROM stays classical and the first stage is unchanged. The stock numbers are for this software-crypto build only. The details are in [Limits](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/limits-reproduce/p07-limits/).
 
 ## Pages
 
@@ -61,7 +61,9 @@ This is functional and timing evidence on one board in the Open product state, w
 ## Status
 
 - Done: the three variants build; the hybrid variant rejects images without the new TLV (step 1) and boots the existing firmware once both images carry it (step 2); two on-target negative tests (wrong key, flipped bit) were rejected; a 10-boot measurement campaign per variant (measured on the board); a 78-case host matrix with 0 mismatches (host test); an independent review whose findings were fixed.
-- Done, with weak evidence: power-cut tests. 81 hub-power cuts on the non-secure image gave 79 class B (new image boots), 1 class R (NV counter flag, probably a test-tool bug), 1 class X (run stopped, no result) and 0 F or G. Four cuts in test-swap mode were all class C (old image back). No cut is confirmed to have interrupted a swap; the reasons are on the power-cut page.
+- Done, with weak evidence: power-cut tests on the board. 81 hub-power cuts on the non-secure image gave 79 class B (new image boots), 1 class R (NV counter flag, probably a test-tool bug), 1 class X (run stopped, no result) and 0 F or G. Four cuts in test-swap mode were all class C (old image back). No cut is confirmed to have interrupted a swap; the reasons are on the power-cut page.
+- Mid-swap evidence: none from the BL2 on this board. The only interrupted swaps seen are in 16 probe resets (a warm reset, not power loss) on a spare board running plain MCUboot, not this BL2: 16 of 16 recovered, 6 of them landed inside the swap and resumed it. See the power-cut page.
+- Simulator: ML-DSA-65 was also added to the MCUboot simulator on a PC. Every simulated power cut recovered in five swap modes (counts on the power-cut page). This is a flash model, not hardware, and says nothing about timing or stack on a chip.
 - Not done: confirmed mid-swap and mid-revert cuts, any swap of the secure image, stack and timing under fault injection, the ML-DSA-only variant as the default boot path, and anything about the vendor boot ROM.
 - Factory state of the board is restored only at the very end of the work on this board family.
 
