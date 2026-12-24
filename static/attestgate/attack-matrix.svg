@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 486" width="700" height="486" role="img" aria-labelledby="t d">
 <title id="t">Gate 1 attack matrix: 45 cases, all decided as expected</title>
-<desc id="d">Table of 15 cases for each of three synthetic test packs. Controls are accepted. Every attack is rejected, either by the stock go-cose signature check or, for 18 cases with a valid signature, by our own claims logic.</desc>
+<desc id="d">Table of 15 cases for each of three synthetic test packs. Controls are accepted. Each of the 39 attacks in the matrix is rejected, either by the stock go-cose signature check or, for 18 cases with a valid signature, by our own claims logic. The 39 attacks are a fixed list, not a measure of coverage.</desc>
 <rect width="700" height="486" fill="#f6f4ef"/>
 <text x="20" y="26" font-size="15" text-anchor="start" fill="#1b1c1f" font-weight="bold" font-family="DejaVu Sans, Verdana, sans-serif">Gate 1: 45 cases, verdict and the layer that decided</text>
 <text x="20" y="46" font-size="11" text-anchor="start" fill="#5b5d63" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">Blue: rejected by the stock go-cose signature layer. Orange: valid signature, rejected by our claims logic.</text>
@@ -113,6 +113,7 @@
 <text x="455.0" y="410" font-size="10.5" text-anchor="middle" fill="#ffffff" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">rejected: claims</text>
 <rect x="532" y="396" width="146" height="18" fill="#b5651d"/>
 <text x="605.0" y="410" font-size="10.5" text-anchor="middle" fill="#ffffff" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">rejected: claims</text>
-<text x="20" y="440" font-size="12" text-anchor="start" fill="#1b1c1f" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">45 cases: 6 controls accepted, 21 rejected by signature, 18 rejected by our claims logic; accepted attacks: 0.</text>
+<text x="20" y="440" font-size="12" text-anchor="start" fill="#1b1c1f" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">45 cases: 6 controls accepted, 21 rejected by signature, 18 by our claims logic. Of 39 attacks, 0 accepted.</text>
 <text x="20" y="458" font-size="11" text-anchor="start" fill="#5b5d63" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">Packs are synthetic golden vectors; re-signing attacks use a public test seed, so this tests claims logic only.</text>
+<text x="20" y="474" font-size="11" text-anchor="start" fill="#5b5d63" font-weight="normal" font-family="DejaVu Sans, Verdana, sans-serif">Run of 20 December 2026. A fixed list, not coverage. A later review found other attacks this code accepted.</text>
 </svg>

@@ -10,6 +10,8 @@ Evidence level: **L** for the run on the board (step 6). **S** for the simulatio
 **V** for the prover under emulation and the bridge host test, which do not run the signer RTL, and for the Libero builds
 of steps 1 to 5, which ran on a PC. Steps 1 to 5 describe the design as it was built, before the board run.
 
+> **Correction, 24 December 2026.** A review inside this project on 24 December 2026 found the gate 1 claims logic of this project incomplete. The review did not look at the claims check behind the PolarFire results on this page, and the PolarFire tokens were not run through the corrected gate 1 code. The 18 attacks are a fixed list, not a measure of coverage. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
+
 ## Where it stands
 
 The PolarFire SoC Discovery Kit was the gateway of the earlier

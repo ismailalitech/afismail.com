@@ -34,7 +34,9 @@ author's boards, is what this project offers. No single element is new.
 
 - The first post-quantum attestation on a microcontroller or an FPGA, the first attack matrix, or a new timing method.
 - That Veraison appraises the evidence, or that the verifier is independent in every sense. The signature library is
-  stock. The claims logic that decides 18 of the 45 cases is ours.
+  stock. The claims logic that decides 18 of the 45 cases is ours. A review inside this project on 24 December 2026 found
+  that logic incomplete in gate 1, see [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
+- That the claims logic is complete, or that the attack lists measure coverage. They are fixed lists.
 - That ML-DSA signing is constant-time. It is not, by design. The test is of the secret-dependent part.
 - Side-channel security. A timing gate says nothing about power or electromagnetic leakage.
 - A protected key on the FPGA. See [the fabric root of trust](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/).

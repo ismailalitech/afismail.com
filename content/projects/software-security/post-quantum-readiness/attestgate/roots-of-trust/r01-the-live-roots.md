@@ -11,6 +11,8 @@ Prover SDK core from the earlier project. Only valid requests with fresh random 
 except one nonce sent twice on purpose to the RW612 and to the Zynq UltraScale+, at least one second apart. Nothing malformed or fuzzed was sent to any device: every attack below was run on the PC
 against saved real tokens.
 
+> **Correction, 24 December 2026.** The claims check behind the live COSE result of the STM32H573 on this page is a separate check in the live script, not the gate 1 code. A review inside this project on 24 December 2026 found the gate 1 claims logic incomplete. The check of the live script was not tested in that review and was not changed. The 18 attacks are a fixed list, not a measure of coverage. The results below are those of the stored run of 21 December. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
+
 | Board | Where the key lives | Evidence format | Live result |
 |---|---|---|---|
 | STM32H573I-DK | Derived in the chip, under TF-M | COSE_Sign1 EAT | 12 of 12 accepted, 18 of 18 attacks rejected |

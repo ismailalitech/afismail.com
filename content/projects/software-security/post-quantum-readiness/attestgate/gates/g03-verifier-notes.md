@@ -8,6 +8,8 @@ weight = 30
 
 Evidence level: **V**. Notes from 20 December 2026, host only, with the live results of 21 December added.
 
+> **Correction, 24 December 2026.** This page said that the claims logic adds "everything that a valid signature does not guarantee". That was not true. A review inside this project on 24 December 2026 found checks that the gate 1 code did not make. The section "What the claims logic adds" is rewritten. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
+
 ## The stock library covers signatures only
 
 - COSE identifiers from RFC 9964: ML-DSA-44 is -48, ML-DSA-65 is -49, ML-DSA-87 is -50. The key type for a public key
@@ -36,10 +38,16 @@ forge the nested token (see [the limits](/projects/software-security/post-quantu
 
 ## What the claims logic adds
 
-Everything that a valid signature does not guarantee: which algorithm is allowed, that the key id is the thumbprint of
+Checks that a valid signature does not give: which algorithm is allowed, that the key id is the thumbprint of
 the key, that the profile is the expected one, that the nonce is the challenge, the binding between instance id and
-key, expiry, measurements and versions against reference values, the nested token, and replay. Gate 1 shows 18 cases, and each live COSE board 4, where this is the
-only layer that rejects. It is our own code, so it is the part that most needs review.
+key, expiry, measurements and versions against reference values, and replay. Gate 1 shows 18 cases, and each live COSE
+board 4, where this is the only layer that rejects. It is our own code, so it is the part that most needs review.
+
+The list was not complete when these results were published. A review inside this project on 24 December 2026 found that
+the gate 1 code did not check the nested platform token (signature, nonce, lifecycle, profile, signer), the platform
+profile or the form of the reference, and that it accepted unknown claims. The gate 1 code was corrected the same day.
+The claims logic is also not one program. Gate 1 has one check and each live script has its own, and only the STM32 live
+script checked the nested token. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
 
 ## What is not done
 
@@ -48,7 +56,8 @@ only layer that rejects. It is our own code, so it is the part that most needs r
   or a custom profile would be needed. Appraisal by Veraison services is **P**: not done, and not claimed.
 - A stock library at the COSE layer is a weaker claim than "a stock verifier appraises the evidence". The honest
   statement is: the signature is checked by a library the author did not write. The claims logic is the author's.
-- The owner's earlier checker is a cross-check only, because the same author wrote it.
+- The owner's earlier checker is a cross-check only, because the same author wrote it. Since 24 December 2026 the gate
+  runs a corrected copy of it that shares checks with the claims logic, so its agreement on those checks is not a second opinion.
 - The pull request may change before it merges. The pin protects the results, not the future.
 ## Review of the pull request
 
