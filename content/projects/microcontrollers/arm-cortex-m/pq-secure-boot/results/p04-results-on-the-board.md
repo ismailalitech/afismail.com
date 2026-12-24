@@ -99,12 +99,13 @@ The validation cycles, the ML-DSA-65 cycles and the stack mark were identical in
 | Figure | Value | How it was obtained |
 |---|---|---|
 | BL2 clock | about 250 MHz | console wall time of 1.556 s for 366.7 M cycles, including about 0.09 s of UART logging |
-| ML-DSA-65 verify | about 7.9 M cycles per image, about 31 ms | 15.76 M cycles for two images, at the estimated clock |
+| ML-DSA-65 verify | about 3.94 M cycles per verify, about 15.8 ms (7.9 M cycles, 31.5 ms per image per boot) | 15.76 M cycles per boot, at the estimated clock; each boot validates every image twice (MCUBOOT_BOOTSTRAP and MCUBOOT_VALIDATE_PRIMARY_SLOT), so 2 images are 4 verifies. From source and console; calls were not counted on the target |
+| ECDSA P-256 verify (software, p256-m) | about 70.9 M cycles per verify, about 284 ms | same accounting, about 283.7 M cycles per boot |
 | Boot to the jump | about 1.40 s (baseline), about 0.33 s (ML-DSA-65 only), about 1.47 s (hybrid) | measured cycles at the estimated clock |
 
 ## Finding: ML-DSA-65 only boots about 4 times faster than the stock build
 
-ML-DSA-65 verification costs about 7.9 million cycles per image (about 31 ms at 250 MHz, derived). The stock software ECDSA P-256 check (PSA with mbedTLS) costs about 150 million cycles per image in this build and dominates the baseline. So the ML-DSA-65-only BL2 reaches the jump in 83.1 M cycles against 351.1 M for the stock build, a factor of about 4.2, and the hybrid build, which does both, is slightly slower than the baseline (366.7 M).
+Each boot validates every image twice, so the two images are verified four times. ML-DSA-65 verification costs about 3.94 million cycles per verify (about 15.8 ms at 250 MHz, derived); that is about 7.9 million cycles (31.5 ms) per image per boot. The stock software ECDSA P-256 check (p256-m) costs about 70.9 million cycles (about 284 ms) per verify, about 283.7 million per boot, and dominates the boot (77% of the hybrid build). So the ML-DSA-65-only BL2 reaches the jump in 83.1 M cycles against 351.1 M for the stock build, a factor of about 4.2, and the hybrid build, which does both, is slightly slower than the baseline (366.7 M).
 
 Caveats, all of which matter:
 
