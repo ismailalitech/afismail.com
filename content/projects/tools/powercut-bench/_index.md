@@ -9,7 +9,7 @@ weight = 20
   project = true
   platform = "Python (standard library only)"
   status = "Fake-flash backend working; probe-reset methods run on one STM32H5 board (two sessions, 9 and 16 cuts); hub method tested against stubs only"
-  problem = "A bootloader that swaps images has to survive a power loss in the middle of the swap. Most tests either never cut power or reset the chip through the debug probe, which leaves rails and peripherals up and tests something else."
+  problem = "A bootloader that swaps images has to survive a power loss in the middle of the swap. Most tests either never cut power or reset the chip through the debug probe, which resets the core and its on-chip peripherals but does not remove power, so it tests something else."
   role = "Designed and wrote the tool, its safety interlocks and the reports."
   result = "Every cut is classified as recovered, rolled_back, bricked or not_classified, and carries its cut method, so results from different methods are never mixed."
   hardware = "A development board with a debug probe on a USB hub that switches power per port (hub method)"
@@ -28,7 +28,7 @@ Each cut record names how the cut was made. The label decides what the result me
 | Label | What happens | What it shows |
 |---|---|---|
 | `hub_power` | The one hub port that carries the board's debug probe is switched off and on. | True power loss. The cut time is sampled in time windows and does not hit a chosen flash operation, so coverage is statistical. |
-| `probe_reset` | The debug probe resets the chip at a marker plus a delay. | A reset only. Rails and peripherals stay up, so it tests reset-time recovery and is not power loss. |
+| `probe_reset` | The debug probe resets the chip at a marker plus a delay. | A warm reset only. The probe resets the core and the on-chip peripherals, but the supply rails stay up, so it tests reset-time recovery and is not power loss. |
 | `probe_reset_fast` | A persistent probe session writes one reset request with no tool call in between. | Also a reset only, with finer timing than the first. |
 
 A `mosfet` method (a switch in the supply line) is not written.
@@ -60,6 +60,7 @@ A `mosfet` method (a switch in the supply line) is not written.
 - The register map for the flash operation-status and ECC flags was checked in documents, and no set flag has been seen on hardware yet. The flags are read after power is back and may already be cleared, so they are best effort.
 - Results from the fake-flash model say nothing about a real bootloader.
 - The rule that recognises a resumed swap comes from the MCUboot source; on hardware it has matched only the 6 cuts above.
+- Replay status: the importer for earlier logs works and reports ambiguity instead of guessing. The phase labeller is experimental. The blind replay run FAILED 0/60 (24 Dec 2026); a second round is pending.
 - Not in version 1: the supply-switch method, an editor extension, other emulators.
 
 The tool grew out of the [post-quantum boot study](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/), whose campaign used its own separate harness and has its own results.
