@@ -9,6 +9,8 @@ weight = 10
 The [architecture explorer](/attestgate/explorer/) draws this page and labels each component, connection and step.
 This page is the same content as text.
 
+> **Correction, 24 December 2026.** The rows "Claims logic" and "Owner's checker" and the paragraph on the two kinds of token were changed. The claims logic is not one program, and the gate 1 part of it did not check everything the old row listed. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
+
 ## Parts
 
 | Part | What it is | Label |
@@ -19,8 +21,8 @@ This page is the same content as text.
 | Nexys 4 soft root of trust | NEORV32 RISC-V core in the XC7A100T fabric running the same SDK core, variants A, B, C, variant A also emits COSE evidence | A and C: L, B: P |
 | Live verifier | Script that asks a board for quotes and checks them with OpenSSL ML-DSA-65 and its own claims checks | L |
 | Stock go-cose | Veraison COSE library, ML-DSA branch at commit b0d74ef, signature and structure only | V, L for the live STM32 and fabric tokens |
-| Claims logic | Our code: algorithm, type, key id, profile, nonce, binding, expiry, measurements, versions, nested token, replay cache | V, L on live tokens |
-| Owner's checker | Earlier Aegis evidence checker, run unmodified as a cross-check | V |
+| Claims logic | Our code, one check in gate 1 and a separate one in each live script: algorithm, type, key id, profile, nonce, binding, expiry, measurements, versions, replay cache. Only the STM32 live script checked the nested token. The gate 1 check was found incomplete on 24 December 2026 and corrected the same day | V, L on live tokens |
+| Owner's checker | Earlier Aegis evidence checker, run as a cross-check, unmodified in the run of 20 December. Since 24 December 2026 the gate uses a corrected copy that shares checks with the claims logic | V |
 | Synthetic vector packs | Three packs of COSE_Sign1 evidence with a public test seed | V |
 | Gate 1 | The 45-case attack matrix | V |
 | Gate 2 | The timing gate on the soft core | L |
@@ -34,7 +36,7 @@ This page is the same content as text.
 
 Three roots emit COSE evidence. The STM32H573, the variant A soft core and the PolarFire fabric signer answer `PQEAT <nonce>` with a COSE_Sign1 EAT
 (algorithm -49, ML-DSA-65, deterministic CBOR), made by the Aegis SDK's own encoder. The STM32 token is 4048 bytes and
-nests a PSA token from TF-M. The soft-core and PolarFire tokens are 3,612 bytes each. All go through the stock library and our claims logic
+nests a PSA token from TF-M. The soft-core and PolarFire tokens are 3,612 bytes each. All go through the stock library and the claims check of their live script
 (label L, see [the live roots](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r01-the-live-roots/)
 and [the fabric root](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r02-fabric-root-of-trust/)).
 

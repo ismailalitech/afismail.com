@@ -8,6 +8,8 @@ weight = 20
 
 Evidence level: **L** for variants A and C and for the live COSE evidence, **P** for variant B, **S** for the boot ROM in simulation.
 
+> **Correction, 24 December 2026.** The claims check behind the live COSE result on this page is a separate check in the live script, not the gate 1 code. A review inside this project on 24 December 2026 found the gate 1 claims logic incomplete. The gate 1 code of that time also rejected the 10 stored tokens of this root, because their version string has a suffix. The corrected gate 1 code accepts them. The check of the live script was not tested in that review and was not changed. The 18 attacks are a fixed list, not a measure of coverage. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
+
 ## What it is
 
 A NEORV32 v1.13.9 core (RV32IMC with bit-manipulation extensions, 128 KB instruction memory, 256 KB data memory, a
@@ -70,7 +72,7 @@ With the stock library alone and a trusted key, the split of the 18 attacks is:
 
 A token is accepted only if the stock library and our claims check both accept. The honest reading: the stock library is
 an independent check of the signature and structure. **The claims are validated by our own logic and by no independent
-party.** The owner's earlier checker was run as a cross-check. It is the same author's code and has no replay cache.
+party.** That claims check is the live script's own, not the gate 1 code. The owner's earlier checker was run as a cross-check. It is the same author's code and has no replay cache.
 
 Limits of this result: the root of trust is still the development constant, so a valid token proves the image that
 was measured and not a protected key. In variant A the key derives from the image measurement, so this image has a
@@ -117,7 +119,8 @@ memory and about 69 KB of the data memory, with 19.7 KB of stack used.
 
 ## Honest limits
 
-- Live COSE evidence is checked by our own claims logic. No independent party validates the claims.
+- Live COSE evidence is checked by our own claims logic. No independent party validates the claims. The check is the
+  live script's own and was not part of the review of 24 December 2026.
 - **The secret is a development constant.** It sits in the bitstream source and in the plaintext bitstream. Anyone with
   the bitstream file, a flash dump or JTAG can compute the key of any image offline. The label is `fabric-devkey`.
 - Variant A adds a measured-boot chain and key binding. It does not protect against reprogramming over JTAG, a

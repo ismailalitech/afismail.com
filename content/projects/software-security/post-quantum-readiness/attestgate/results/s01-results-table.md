@@ -6,7 +6,8 @@ description = "All results of AttestGate with the evidence level of each: S simu
 weight = 10
 +++
 
-State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V** vectors or offline check,
+State of 21 December 2026, with the rows on gate 1, the CI gates and the validation of the claims corrected on 24 December 2026
+(see [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction)). Labels: **S** simulation, **L** live on hardware, **V** vectors or offline check,
 **D** design intent, **P** pending.
 
 | Result | Number | Label |
@@ -31,9 +32,11 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | Soft core live COSE attacks | 18 of 18 rejected: 14 by the stock library alone, 4 only by our claims logic | L |
 | Soft core, ML-DSA-65 on the board (variant C, 100 MHz) | key generation 0.25 s. Signature average of 5: 0.84 s (0.33 to 2.0 s). The 1,593 signatures of gate 2 give a mean of about 1.5 s. Verification 0.24 s | L |
 | Prover on the PC and under RISC-V emulation | 18 of 18 cases each, same key on both | V |
-| Gate 1 attack matrix | 45 of 45 as expected. 0 accepted attacks | V |
+| Gate 1 attack matrix, run of 20 December | 45 of 45 as expected. None of the 39 attacks in the matrix accepted | V |
 | Of those, rejected only by our claims logic | 18 (valid signature, bad claims) | V |
 | Gate 1 expiry of the attestation result | 6 of 6 | V |
+| Gate 1 code of 20 December on three new attack sets (review inside the project, 24 December 2026) | accepted 80 of 207, 163 of 298 and 186 of 341 attacks, and rejected the 10 stored genuine tokens of the fabric root. The sets were written to find gaps, so this is not a rate | V |
+| Corrected gate 1 code of 24 December 2026 on the same sets | 0 of 207, 0 of 298 and 0 of 341 attacks accepted. 45 of 45 matrix cases as expected. 35 of 35 stored genuine live tokens accepted. 29 of 31 genuine cases of the first set accepted, the other 2 rejected by choice (a reference without a version). Checked inside the project only | V |
 | Gate 2 timing, stock build | secret part cycle-exact in 2800 of 2800 signatures | L |
 | Gate 2 planted leak | flagged 2 of 2 (max t 14.1 and 14.6) | L |
 | Gate 2 A/A controls | 4 of 4 pass (stock t = 0, leak build 2.0 and 0.6) | L |
@@ -45,6 +48,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | CI gates from stored evidence | 5 of 5 pass: integrity, acceptance, attacks, timing, leak. Stored tokens from five boards, the PolarFire ones 10 of 10 (one board, repeat runs) | V |
 | CI attack cases | 155 rejected, 16 controls accepted. 117 fall in nine named classes, 38 in none. 141 of 155 accepted by a deliberately weakened verifier | V |
 | CI self tests | 55 of 55 (a deleted input or a planted bug turns the right gate red) | V |
+| CI gates with the corrected gate 1 code | no figures published. The three rows above are from 21 December, with the gate 1 code from before the correction | P |
 | PolarFire full design, Libero SoC 2026.1 on the PC, before the board run | 52,345 of 93,516 4LUT (55.97 %), timing met in all corners, 54 min | V |
 | PolarFire security platform alone | 26,702 4LUT (28.55 %), timing met. The two bus clocks were treated as unrelated, so it is optimistic on the one crossing between them | V |
 | PolarFire signer boot ROM in GHDL on the real RTL, through the APB pipe | 26 of 26 checks | S |
@@ -61,7 +65,7 @@ State of 21 December 2026. Labels: **S** simulation, **L** live on hardware, **V
 | PolarFire signing time | about 3 s per signature at 50 MHz was the estimate from the Nexys 4 cycle counts. On the board 1 to 8 s per token through the 19200 baud pipe, no performance claim | L, D |
 | Veraison services appraisal | not done | P |
 | COSE evidence from the RW612 and the Zynq UltraScale+ | not done. They answer the older line protocol only | P |
-| Independent validation of the claims | none. Our own logic only | P |
+| Independent validation of the claims | none. Our own logic only. A review inside the project on 24 December 2026 found the gate 1 logic incomplete, see [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction) | P |
 | Review and tests for go-cose pull request 235 | posted as a public comment. Re-tested on the updated branch at 7923d55: the generic signer path works. The branch head has moved to a475a9d since, not re-tested. Results are tied to b0d74ef | V |
 | Conformance vectors for go-cose | sent as pull request 238: 3 verify-only and 3 negative vectors. Approved in review, not merged | V |
 | Error-path tests for go-cose | sent as pull request 239. Open, not merged | V |
