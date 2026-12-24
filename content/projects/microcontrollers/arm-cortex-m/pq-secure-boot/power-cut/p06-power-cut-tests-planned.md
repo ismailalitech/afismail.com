@@ -109,19 +109,21 @@ An F is not a brick in the Open product state, because access under reset stays 
 
 ## What exists besides the cuts
 
-The harness was first tested against a software simulator of a swap-with-scratch bootloader (host test): 500 cuts with the correct model gave 0 F and 0 G; a deliberately buggy model that boots an unverified mixed slot produced class G in 139 of 500 cuts. This shows that the harness logic can detect the failure it is meant to detect. It says nothing about the real bootloader; the hub cuts above are the only real-board evidence for this BL2. The two sections below add a spare-board run and a simulator run, each with its own limits.
+The harness was first tested against a software simulator of a swap-with-scratch bootloader (host test): 500 cuts with the correct model gave 0 F and 0 G; a deliberately buggy model that boots an unverified mixed slot produced class G in 139 of 500 cuts. This shows that the harness logic can detect the failure it is meant to detect. It says nothing about the real bootloader; the hub cuts above are the only power-cut evidence on a real board for this BL2. The two sections below add a spare-board run and a simulator run, each with its own limits.
 
-## Mid-swap evidence from a spare board: 16 probe resets
+## Mid-swap evidence from a spare board: 6 of 16 probe resets
 
-The only interrupted swaps seen so far come from a different board and a different method. A second STM32H573I-DK, held as a spare, runs plain MCUboot (swap with scratch, test image, not the TF-M BL2 of this project). The tool `powercut-bench` reset the chip 16 times through the debug probe (`probe_reset_fast`) at a marker plus a delay of 0 to 140 ms, during a swap that lasts about 260 ms (median of 3 calibration swaps).
+The only interrupted swaps seen so far come from a different board and a different method. A second STM32H573I-DK, held as a spare, runs plain MCUboot (swap with scratch, test image, not the TF-M BL2 of this project). The tool `powercut-bench` reset the chip 16 times through the debug probe (`probe_reset_fast`) at a delay of 0 to 140 ms after the console line that announces the pending swap. In 3 calibration swaps the swap itself took about 260 ms (median) and ended about 336 ms after that line, so it starts roughly 77 ms after it. These are console arrival times on the PC, not measurements on the chip.
 
-- **A probe reset is a warm reset, not power loss.** Rails and peripherals stay up, so this tests reset-time recovery only.
-- **Result: 16 of 16 recovered.** Delays of 0 to 80 ms (10 cuts) landed before the swap and the next boot did it cleanly; delays of 85 to 140 ms (6 cuts) landed inside the swap and the next boot resumed it. Reset latency was 0.3 to 0.8 ms. No brick, no rollback.
-- **Same limit as above.** 16 cuts on one board and one bootloader build do not bound the failure rate in a useful way, and the build is not the one in this project. The erase wear of that board reached its cap of 1,200 (1,187 used), so the run stops there.
+- **A probe reset is a warm reset, not power loss.** The supply stays on the whole time, so this tests reset-time recovery only.
+- **Result: 16 of 16 recovered.** Delays of 0 to 80 ms (10 cuts) landed before the swap and the next boot did it cleanly; delays of 85 to 140 ms (6 cuts) landed inside the swap and the next boot resumed it. No brick, no rollback. The before/inside label comes from the console of the next boot, by a rule taken from the MCUboot source; that run did not store the console lines, so the labels cannot be re-checked from its log.
+- **Reset latency.** The time to issue the reset command, seen from the PC, was 0.33 to 0.80 ms in the 16 cuts. In 5 calibration resets before them it was 0.27 to 0.29 ms (mean 0.27 ms). The moment the core really stops was not measured.
+- **Same limit as above.** 0 failures in the 6 cuts inside the swap still allows a failure rate of up to 39 % (exact one-sided 95 % bound), on one board and one bootloader build that is not the one in this project.
+- **Wear.** The wear ledger of that board stands at 1,187 of 1,200 sector erases, summed over all sectors (450 before this run, 737 charged for it). These are charged worst-case estimates, not counted erases. A further cut is charged 41, so no more fit under the cap.
 
 ## MCUboot simulator: a flash model, not hardware
 
-ML-DSA-65 was also added to the MCUboot simulator (upstream MCUboot, a separate local branch, 4 commits). The simulator interrupts a boot between flash operations and checks that the next boot recovers. Counts below are interrupted boots read from the log lines; all recovered. Core tests: 37 of 37 in every mode.
+ML-DSA-65 was also added to the MCUboot simulator (upstream MCUboot, a separate local branch, 4 commits). The simulator interrupts a boot between flash operations and checks that the next boot recovers. Counts below are interrupted boots read from the log lines; all recovered. The torn-write cuts are counted separately, not as part of the first column. Core tests: 37 of 37 in every run.
 
 | Mode (with ML-DSA-65) | Cuts | Torn-write cuts | Time |
 |---|---|---|---|
@@ -131,7 +133,7 @@ ML-DSA-65 was also added to the MCUboot simulator (upstream MCUboot, a separate 
 | swap-offset | 53,176 | not applicable | 273 s |
 | overwrite-only | 17,216 | not applicable | 393 s |
 
-- **A model of flash.** A torn write leaves all but the last byte of a write. This is not evidence about a real STM32H5 flash.
+- **A model of flash.** Cuts fall between flash operations. In a torn-write cut, all but the last byte of the interrupted write is programmed; that test exists only for swap-move and only on the revert path. This is not evidence about a real STM32H5 flash.
 - **Different from this project's BL2.** The simulator branch checks pure ML-DSA-65, the image carries the normal key-hash TLV and the key sits in the key table; it does not cover the per-image keys, the duplicate-TLV rejection or the hybrid mode of the BL2 on the board, and it is not the TF-M copy of MCUboot.
 - **Tests that do not apply to a mode return early and still count as passed.** The double-interruption tests did not run.
 - Host x86-64 build with a test key: nothing here says anything about stack, timing or flash size on a board.
