@@ -1,10 +1,21 @@
-{{- /* The Hardware Security Platform architecture explorer: one standalone page, drawn in the browser from
-     static/hsp/architecture.yaml, the same mechanism as the Aegis explorer. The same data is printed below as
-     text, so the page is complete without scripts. A "learn" entry that is not a page, or an edge that names
-     an unknown component, stops the build. */ -}}
-{{- $raw := os.ReadFile "static/hsp/architecture.yaml" -}}
-{{- $d := resources.FromString "hsp-explorer/architecture.yaml" $raw | transform.Unmarshal -}}
-{{- $base := "/projects/fpga-soc/microchip-polarfire-soc/hardware-security-platform/" -}}
+{{- /* The shared architecture explorer: one standalone page, drawn in the browser from a data file. The same data
+     is printed below as text, so the page is complete without scripts. A "learn" entry that is not a page, or an
+     edge that names an unknown component, stops the build. The content page sets, under [params]:
+       data     the data file: a path under static/, or under assets/ with data_asset = true (not published
+                unless the page is built, which is what a draft explorer needs)
+       base     the project page the "learn" paths are under
+       about    the reference page that describes this explorer
+       intro    the sentence under the title ({date} and {version} are filled from the data's baseline)
+       source   what the data file was written from, and any last remark, shown in the footer */ -}}
+{{- $name := .File.ContentBaseName -}}
+{{- $file := .Params.data -}}
+{{- $res := false -}}
+{{- if .Params.data_asset }}{{ $res = resources.Get $file }}{{ else }}{{ $res = resources.FromString (print $name "/architecture.yaml") (os.ReadFile (print "static/" $file)) }}{{ end -}}
+{{- if not $res }}{{ errorf "%s: no data file %q" $name $file }}{{ end -}}
+{{- $d := $res | transform.Unmarshal -}}
+{{- $href := "" -}}
+{{- if .Params.data_asset }}{{ $href = (resources.Copy $file $res).RelPermalink }}{{ else }}{{ $href = $file | relURL }}{{ end -}}
+{{- $base := .Params.base -}}
 {{- $project := site.GetPage $base -}}
 {{- $kinds := $d.status_kinds -}}
 {{- $keys := slice -}}
@@ -14,33 +25,33 @@
 {{- $pages := dict -}}
 {{- range uniq $keys -}}
   {{- $p := site.GetPage (print $base .) -}}
-  {{- if not $p }}{{ errorf "hsp explorer: %q is not a page under %s" . $base }}{{ end -}}
+  {{- if not $p }}{{ errorf "%s: %q is not a page under %s" $name . $base }}{{ end -}}
   {{- $pages = merge $pages (dict . (dict "title" $p.Title "url" $p.RelPermalink)) -}}
 {{- end -}}
 {{- $byId := dict -}}
 {{- range $d.nodes }}{{ $byId = merge $byId (dict .id .) }}{{ end -}}
 {{- $edgeIds := dict -}}
 {{- range $d.edges -}}
-  {{- if not (and (index $byId .from) (index $byId .to)) }}{{ errorf "hsp explorer: edge %q names an unknown node" .id }}{{ end -}}
-  {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "hsp explorer: an edge has an unknown status %q" . }}{{ end }}{{ end -}}
+  {{- if not (and (index $byId .from) (index $byId .to)) }}{{ errorf "%s: edge %q names an unknown node" $name .id }}{{ end -}}
+  {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "%s: an edge has an unknown status %q" $name . }}{{ end }}{{ end -}}
   {{- $edgeIds = merge $edgeIds (dict .id true) -}}
 {{- end -}}
 {{- range $d.nodes -}}
-  {{- if not .status }}{{ errorf "hsp explorer: component %q has no status label" .id }}{{ end -}}
-  {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "hsp explorer: unknown status %q" . }}{{ end }}{{ end -}}
+  {{- if not .status }}{{ errorf "%s: component %q has no status label" $name .id }}{{ end -}}
+  {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "%s: unknown status %q" $name . }}{{ end }}{{ end -}}
 {{- end -}}
 {{- range $d.walks -}}
   {{- $w := . -}}
   {{- range .steps -}}
-    {{- if not .status }}{{ errorf "hsp explorer: a step of walk %q has no status label" $w.id }}{{ end -}}
-    {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "hsp explorer: unknown status %q" . }}{{ end }}{{ end -}}
-    {{- if .edge }}{{ if not (index $edgeIds .edge) }}{{ errorf "hsp explorer: walk %q names an unknown edge %q" $w.id .edge }}{{ end }}
-    {{- else }}{{ if not (index $byId .node) }}{{ errorf "hsp explorer: walk %q names an unknown node %q" $w.id .node }}{{ end }}{{ end -}}
+    {{- if not .status }}{{ errorf "%s: a step of walk %q has no status label" $name $w.id }}{{ end -}}
+    {{- range .status }}{{ if not (index $kinds .) }}{{ errorf "%s: unknown status %q" $name . }}{{ end }}{{ end -}}
+    {{- if .edge }}{{ if not (index $edgeIds .edge) }}{{ errorf "%s: walk %q names an unknown edge %q" $name $w.id .edge }}{{ end }}
+    {{- else }}{{ if not (index $byId .node) }}{{ errorf "%s: walk %q names an unknown node %q" $name $w.id .node }}{{ end }}{{ end -}}
   {{- end -}}
 {{- end -}}
 {{- $data := dict "arch" $d "pages" $pages "project" $project.RelPermalink -}}
-{{- $css := resources.Get "hsp-explorer/explorer.css" -}}
-{{- $js := resources.Get "hsp-explorer/explorer.js" -}}
+{{- $css := resources.Get "explorer/explorer.css" -}}
+{{- $js := resources.Get "explorer/explorer.js" -}}
 <!doctype html>
 <html lang="en">
 <head>
@@ -60,13 +71,13 @@
   <a class="brand" href="{{ "/" | relURL }}">{{ site.Title }}</a>
   <div class="links">
     <a href="{{ $project.RelPermalink }}">Back to the project</a>
-    <a href="{{ "/resources/hsp-explorer/" | relURL }}">About this explorer</a>
+    <a href="{{ .Params.about | relURL }}">About this explorer</a>
     <button class="icon-button js-only" type="button" id="theme-toggle" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><circle cx="10" cy="10" r="7.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.75a7.25 7.25 0 0 0 0 14.5z" fill="currentColor"/></svg><span class="visually-hidden">Dark theme</span></button>
   </div>
 </div>
 <header>
   <h1>{{ .Title }}</h1>
-  <p class="sub">The experimental security subsystem in the fabric of a PolarFire SoC, design version {{ $d.baseline.design_version }}, as documented on {{ $d.baseline.date | time.Format "2 January 2006" }}. Select a component or a connection, or play a walk step by step. Every component, connection and step carries a label that says where the claim comes from: measured on the board, formal proof, simulation only, undecided, or not satisfied.</p>
+  <p class="sub">{{ replace (replace .Params.intro "{date}" ($d.baseline.date | time.Format "2 January 2006")) "{version}" (print $d.baseline.design_version) }}</p>
 </header>
 <noscript><p class="note">The interactive map needs JavaScript. Everything on it is listed below as text.</p></noscript>
 <div class="bar js-only" hidden>
@@ -98,11 +109,11 @@
   <h2>Components</h2>
   {{- range $d.nodes }}{{ if not .parent }}
   <h3 id="t-{{ .id }}">{{ .title }}</h3>
-  {{ partial "hsp-explorer-node.html" (dict "n" . "pages" $pages "kinds" $kinds) }}
+  {{ partial "explorer-node.html" (dict "n" . "pages" $pages "kinds" $kinds) }}
   {{- $kids := where $d.nodes "parent" .id }}
   {{- if $kids }}
   <ul class="kids">
-    {{- range $kids }}<li id="t-{{ .id }}"><strong>{{ .title }}</strong>. {{ partial "hsp-explorer-node.html" (dict "n" . "pages" $pages "kinds" $kinds) }}</li>{{ end }}
+    {{- range $kids }}<li id="t-{{ .id }}"><strong>{{ .title }}</strong>. {{ partial "explorer-node.html" (dict "n" . "pages" $pages "kinds" $kinds) }}</li>{{ end }}
   </ul>
   {{- end }}
   {{- end }}{{ end }}
@@ -119,7 +130,7 @@
   {{- end }}
   </div>
 </details>
-<footer>Every fact on this page comes from one data file, <a href="{{ "/hsp/architecture.yaml" | relURL }}">architecture.yaml</a>, written from the project's own documents. The project is experimental and not a production root of trust. Where the evidence stops, the label says so.</footer>
+<footer>Every fact on this page comes from one data file, <a href="{{ $href }}">architecture.yaml</a>, {{ .Params.source }}</footer>
 <script id="data" type="application/json">{{ $data | jsonify | safeJS }}</script>
 <script>{{ $js.Content | safeJS }}</script>
 </body>

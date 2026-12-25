@@ -72,6 +72,11 @@ svg.diagram{display:block;width:100%;min-width:680px;height:auto;font-family:var
 .n-fabric rect.box{fill:var(--n-fabric);stroke:var(--n-fabric-b)}
 .n-memory rect.box{fill:var(--n-memory);stroke:var(--n-memory-b)}
 .n-test rect.box{fill:var(--n-test);stroke:var(--n-test-b);stroke-dasharray:5 3}
+.n-prover rect.box{fill:var(--n-hart);stroke:var(--n-hart-b)}
+.n-verify rect.box{fill:var(--n-mss);stroke:var(--n-mss-b)}
+.n-rot rect.box{fill:var(--n-fabric);stroke:var(--n-fabric-b)}
+.n-gate rect.box{fill:var(--n-memory);stroke:var(--n-memory-b)}
+.n-planned rect.box{fill:var(--n-test);stroke:var(--n-test-b);stroke-dasharray:5 3}
 .n-group rect.box{fill:var(--n-group);stroke:var(--n-group-b);fill-opacity:.55}
 .n-group rect.shadow{fill:var(--n-group);stroke:var(--n-group-b);fill-opacity:.55;stroke-width:1.2}
 .n-group.lane rect.box{fill:none}

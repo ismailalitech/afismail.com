@@ -37,6 +37,8 @@ further.
 - The last full regression on the boards, 14 of 14, ran on 26 November 2026.
 - The request deadlines on the gateway and on the Zynq UltraScale+ bridge, and the fuzz harnesses for the protocol
   parsers, are merged ([pull request 61](https://github.com/ismailalitech/aegis/pull/61)).
+- After closure, on 24 December 2026, a change to the command-line evidence checker (`verify_evidence`: fail closed
+  on empty options, check expiry) was merged ([pull request 62](https://github.com/ismailalitech/aegis/pull/62)).
 - What was and was not done is recorded in the repository's
   [closure page](https://github.com/ismailalitech/aegis/blob/main/docs/project-closure.md) ([pull request 60](https://github.com/ismailalitech/aegis/pull/60)).
 

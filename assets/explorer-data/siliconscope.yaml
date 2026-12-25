@@ -1,0 +1,65 @@
+# Data for the architecture explorer. Every component, connection and step carries a status label.
+schema: 1
+baseline:
+  date: "2026-12-24"
+  state: "Simulation only. Accepted for one AXI-Lite register bank."
+  design_version: ""
+status_kinds:
+  sim:
+    letter: S
+    title: "Simulation"
+  formal:
+    letter: R
+    title: "Checked by the second review"
+  notsat:
+    letter: N
+    title: "Not run or not covered"
+node_kinds:
+  memory: "Source file"
+  fabric: "Design under test"
+  hart: "Simulator or model"
+  mss: "Harness part"
+  test: "Check"
+edge_kinds:
+  internal: "Inside the harness"
+  axi4: "Vectors and responses"
+  event: "Review"
+  bypass: "Not run"
+nodes:
+  - {"id": "tests", "title": "Test source", "kind": "memory", "status": ["sim"], "summary": "One seeded source of transactions. Directed tests also carry expected values written from the requirement text."}
+  - {"id": "model", "title": "Python reference model", "kind": "hart", "status": ["sim"], "summary": "Transaction-level model. It does not model cycles."}
+  - {"id": "icarus", "title": "Icarus Verilog", "kind": "hart", "status": ["sim"], "summary": "Runs the testbench and the RTL on the same vector file."}
+  - {"id": "verilator", "title": "Verilator", "kind": "hart", "status": ["sim"], "summary": "Runs the same testbench, RTL and vector file."}
+  - {"id": "rtl", "title": "AXI-Lite register bank", "kind": "fabric", "status": ["sim", "formal"], "summary": "The one design the acceptance covers. The testbench drives its five channels independently, watches the handshakes and resets it mid-run."}
+  - {"id": "score", "title": "Scoreboard", "kind": "mss", "status": ["sim"], "summary": "Compares returned values and the interrupt level at transaction boundaries. Cycle counts and internal state are not compared."}
+  - {"id": "records", "title": "Mismatch report and records", "kind": "mss", "status": ["sim", "formal"], "summary": "A report with a replay command for each failure, JUnit output and in-toto style records."}
+  - {"id": "mutants", "title": "Second review: mutants", "kind": "test", "status": ["formal"], "summary": "163 mutants of the register bank, hashed before the first run (the hash has no outside timestamp). 154 were killed on both simulators."}
+  - {"id": "uart", "title": "Board transport (stub)", "kind": "test", "status": ["notsat"], "summary": "A placeholder that reports not-run and is never counted as a pass. No FPGA or board was used."}
+edges:
+  - {"id": "t-m", "from": "tests", "to": "model", "kind": "internal", "label": "transactions", "status": ["sim"]}
+  - {"id": "t-i", "from": "tests", "to": "icarus", "kind": "axi4", "label": "vector file", "status": ["sim"]}
+  - {"id": "t-v", "from": "tests", "to": "verilator", "kind": "axi4", "label": "the same vector file", "status": ["sim"]}
+  - {"id": "i-r", "from": "icarus", "to": "rtl", "kind": "internal", "label": "simulates", "status": ["sim"]}
+  - {"id": "v-r", "from": "verilator", "to": "rtl", "kind": "internal", "label": "simulates", "status": ["sim"]}
+  - {"id": "m-s", "from": "model", "to": "score", "kind": "axi4", "label": "expected responses", "status": ["sim"]}
+  - {"id": "r-s", "from": "rtl", "to": "score", "kind": "axi4", "label": "responses from the RTL", "status": ["sim"]}
+  - {"id": "s-rec", "from": "score", "to": "records", "kind": "internal", "label": "mismatches and results", "status": ["sim"]}
+  - {"id": "mu-r", "from": "mutants", "to": "rtl", "kind": "event", "label": "seeded defects", "status": ["formal"]}
+  - {"id": "t-u", "from": "tests", "to": "uart", "kind": "bypass", "label": "not run", "status": ["notsat"]}
+views:
+  - {"id": "flow", "title": "One test source, three places it runs", "width": 1000, "height": 390, "nodes": {"tests": [20, 130, 150, 60], "model": [230, 30, 170, 60], "icarus": [230, 130, 170, 60], "verilator": [230, 230, 170, 60], "rtl": [450, 180, 170, 60], "score": [670, 80, 150, 60], "records": [840, 80, 140, 60], "mutants": [450, 300, 170, 60], "uart": [670, 230, 150, 60]}, "edges": {"t-u": {"via": [[95, 362], [745, 362]]}}}
+walks:
+  - id: one-test
+    title: "One transaction list, compared"
+    steps:
+      - {"edge": "t-m", "status": ["sim"], "say": "A seed produces one list of transactions. The reference model says what each should return."}
+      - {"edge": "t-i", "status": ["sim"], "say": "The same list goes to the RTL under Icarus Verilog."}
+      - {"edge": "t-v", "status": ["sim"], "say": "And under Verilator."}
+      - {"edge": "r-s", "status": ["sim"], "say": "The scoreboard compares the responses with the model."}
+      - {"edge": "s-rec", "status": ["sim"], "say": "A difference becomes a mismatch report with the command that replays it."}
+  - id: acceptance
+    title: "How it was accepted"
+    steps:
+      - {"edge": "mu-r", "status": ["formal"], "say": "The first review failed it: 88.0 and 83.7 per cent of mutants caught against a frozen 90. One rework round was allowed."}
+      - {"node": "mutants", "status": ["formal"], "say": "A second review with new mutants caught 154 of 163 on each simulator. The nine survivors: seven judged equivalent by reading and random runs, not formally proved, and two that only answer one cycle later, which no requirement forbids."}
+      - {"node": "uart", "status": ["notsat"], "say": "Nothing here was run on an FPGA. Timing, clock crossings and protocol compliance are not covered."}

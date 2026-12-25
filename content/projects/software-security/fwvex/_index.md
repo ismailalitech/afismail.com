@@ -2,18 +2,20 @@
 title = "fwvex: a negative result on firmware vulnerability presence checks"
 description = "fwvex tried to say, per vulnerability and per firmware image, whether the vulnerable function is linked in and whether the fix is present. It failed two pre-registered gates; the result is published as it is."
 date = '2026-12-24T09:00:00+01:00'
-draft = true
+draft = false
 weight = 30
 
 [params]
   project = true
   platform = "Python (standard library, readelf, git)"
-  status = "Stopped after a failed gate; the static presence checks ship as a feature of memviz"
+  status = "Parked: stopped after a failed gate; the static presence checks ship as a feature of memviz"
   problem = "A vulnerability advisory says a component is affected, but whether a given firmware image contains the vulnerable function, or the fix, depends on the build. A tool that answers per image could replace guessing."
   role = "Wrote the engine, the test protocol, the independent oracle and the gate write-ups."
   result = "Gate v1: 53 of 61 rows correct, NO-GO. Gate v2 (12 CVEs, 64 rows): 60 of 64 correct and 0 false-safe verdicts on the 28 affected rows, but one frozen floor failed (1 of 4), so the gate failed."
   hardware = "Builds for a Cortex-M3 emulation target (mps2/an385), gcc 14.3.1, no LTO, unstripped"
   tools = "Python, readelf, git, binutils (oracle)"
+  action = "/resources/fwvex-explorer/"
+  action_text = "Explore the architecture"
   toc = true
 +++
 
@@ -60,6 +62,7 @@ Bounds, one-sided 95 % Clopper-Pearson: 60/64 has a lower bound of 86.3 %; zero 
 
 ## Weaknesses of the protocol
 
+- No review of the write-up by another person is recorded.
 - The hashes for the harness, oracle and build check were written after the builds and the first oracle run, not before. The oracle was not edited after that run, but that is attested only by me.
 - All timestamps are local and self-attested; nothing was anchored outside.
 - Two amendments were written after the shortfall was known (28 candidates, 20 selected, 8 dropped at the oracle stage). The core set size was decided after seeing the pool.
@@ -75,4 +78,4 @@ Allowed: fwvex failed a pre-registered gate (v2 core, 60/64 rows, 12 CVEs, floor
 
 ## What ships
 
-The static presence checks (symbol, map and DWARF with reason codes) go into [memviz](/projects/microcontrollers/arm-cortex-m/memviz/) as a feature. A relaxed class for "not in this image by map and DWARF, inlining not excluded" would need a new pre-registered study with new CVEs, hashes written before the builds, an external timestamp, at least five MCUboot CVEs and more edited backports. It would not be a v3 of this gate. The CVE-to-fix-commit-to-function dataset and the oracle are reusable. Only public advisories and upstream code were used.
+The static presence checks (symbol, map and DWARF with reason codes) went into [memviz](/projects/microcontrollers/arm-cortex-m/memviz/) as the `presence` command, which is experimental there and failed two further blind tests. A relaxed class for "not in this image by map and DWARF, inlining not excluded" would need a new pre-registered study with new CVEs, hashes written before the builds, an external timestamp, at least five MCUboot CVEs and more edited backports. It would not be a v3 of this gate. The CVE-to-fix-commit-to-function dataset and the oracle are reusable. Only public advisories and upstream code were used.

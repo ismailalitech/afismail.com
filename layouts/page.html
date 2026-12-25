@@ -44,6 +44,7 @@
     {{ end }}
   </header>
 
+  {{ if .Params.project }}{{ partial "project-facts.html" . }}{{ end }}
   {{ if $isLab }}{{ partial "lab-spec.html" .Params }}{{ end }}
 
   {{/* A case study (a page in content/work): its three-line summary, hardware, picture and a button. */}}
@@ -68,6 +69,7 @@
   {{ end }}
 
   {{ if eq $view "glossary" }}{{ partial "glossary-tools.html" . }}{{ end }}
+  {{ if eq $view "explorers" }}{{ partial "explorer-list.html" . }}{{ end }}
 
   {{ if eq $view "freelance" }}
   {{ partial "freelance.html" . }}
