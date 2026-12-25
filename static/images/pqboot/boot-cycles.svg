@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 304" role="img" aria-labelledby="t d" fill="none" stroke="currentColor" stroke-width="1.5" font-family="system-ui, sans-serif" font-size="14">
   <style>svg{color:#17181a;--a:#1d43b5;--w:#b3261e}@media (prefers-color-scheme:dark){svg{color:#eceae5;--a:#9cb3ff;--w:#ff8a80}}.a{fill:var(--a);stroke:none}.m{opacity:.75}</style>
-  <title id="t">Mean boot cycles per BL2 variant, 10 boots each</title>
-  <desc id="d">Horizontal bars. Baseline ECDSA P-256 351.1 million cycles, ML-DSA-65 only 83.1 million, hybrid 366.7 million, from reset to the jump. Minimum and maximum of the 10 boots differ from the mean by less than 0.012 percent.</desc>
+  <title id="t">Mean BL2 cycles per variant, 10 boots each</title>
+  <desc id="d">Horizontal bars. Baseline ECDSA P-256 351.1 million cycles, ML-DSA-65 only 83.1 million, hybrid 366.7 million, from the start of BL2 main() to the jump. Minimum and maximum of the 10 boots differ from the mean by less than 0.012 percent.</desc>
 <line x1="190.0" y1="40" x2="190.0" y2="200" stroke-opacity=".2"/>
 <text x="190.0" y="220" fill="currentColor" stroke="none" text-anchor="middle" font-size="12" class="m">0 M</text>
 <line x1="322.5" y1="40" x2="322.5" y2="200" stroke-opacity=".2"/>
@@ -24,7 +24,7 @@
 <rect class="a" x="190" y="159" width="485.9" height="30" fill-opacity="0.55"/>
 <line x1="675.9" y1="155" x2="675.9" y2="193" stroke-width="2"/><line x1="675.9" y1="155" x2="675.9" y2="193" stroke-width="2"/>
 <text x="685.9" y="180" fill="currentColor" stroke="none" text-anchor="start" font-size="14" font-weight="600">366.7 M</text>
-<text x="190" y="248" fill="currentColor" stroke="none" text-anchor="start" font-size="12" >Cycles from reset to the jump into the first image, mean of 10 boots per variant</text>
+<text x="190" y="248" fill="currentColor" stroke="none" text-anchor="start" font-size="12" >Cycles from the start of BL2 main() to the jump, mean of 10 boots per variant</text>
 <text x="190" y="266" fill="currentColor" stroke="none" text-anchor="start" font-size="12" class="m">Whiskers mark minimum and maximum (spread under 0.012 %, narrower than the bar edge).</text>
 <text x="20" y="292" fill="currentColor" stroke="none" text-anchor="start" font-size="12" class="m">Origin: measured on the board (STM32H573I-DK), results files baseline, mldsa65 and hybrid, 10 boots each.</text>
 </svg>
