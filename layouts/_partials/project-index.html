@@ -4,5 +4,15 @@
   <h1>{{ .Title }}</h1>
   {{ with .Description }}<p class="lead">{{ . }}</p>{{ end }}
 </header>
+{{/* Filter by status. Hidden without scripts: every project is then listed. */}}
+<div class="project-filter" role="group" aria-label="Show projects by status" hidden>
+  <button type="button" class="btn btn-small" data-filter="" aria-pressed="true">All</button>
+  <button type="button" class="btn btn-small" data-filter="in-progress" aria-pressed="false">In progress</button>
+  <button type="button" class="btn btn-small" data-filter="released" aria-pressed="false">Released</button>
+  <button type="button" class="btn btn-small" data-filter="closed" aria-pressed="false">Closed</button>
+  <button type="button" class="btn btn-small" data-filter="simulation" aria-pressed="false">Simulation only</button>
+  <button type="button" class="btn btn-small" data-filter="parked" aria-pressed="false">Parked</button>
+</div>
 {{ partial "project-tree.html" (dict "node" . "depth" 0) }}
+{{ with resources.Get "js/project-filter.js" | minify | fingerprint }}<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}" defer></script>{{ end }}
 {{ with .Content }}<div class="prose">{{ . }}</div>{{ end }}

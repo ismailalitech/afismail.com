@@ -2,10 +2,12 @@
      Receives the project (its hub page, or a single page with project = true). */}}
 {{ $count := "" }}
 {{ if .IsSection }}{{ $count = partial "counts.html" . }}{{ end }}
-<li class="project-card" data-rb="SpotlightCard">
+{{ $facts := index hugo.Data.projects .Path }}
+<li class="project-card" data-rb="SpotlightCard"{{ with $facts }}{{ with .state }} data-state="{{ . }}"{{ end }}{{ end }}>
   <p class="kind">{{ partial "icon.html" "article" }}<span>Project{{ with .Params.platform }} · {{ . }}{{ end }}</span></p>
   <h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
   {{ with .Params.status }}<p><span class="pill">{{ . }}</span></p>{{ end }}
+  {{ with $facts }}{{ with .explorer }}{{ with site.GetPage . }}<p class="explorer-mark"><a href="{{ .RelPermalink }}">Has an architecture explorer</a></p>{{ end }}{{ end }}{{ end }}
   {{ with .Description }}<p class="work-lead">{{ . }}</p>{{ end }}
   {{ partial "case-summary.html" . }}
   {{ if .IsSection }}

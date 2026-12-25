@@ -1,0 +1,67 @@
+# Data for the architecture explorer. Every component, connection and step carries a status label.
+schema: 1
+baseline:
+  date: "2026-12-24"
+  state: "memviz 0.3.0 on the default branch of its repository. presence and tz are experimental."
+  design_version: ""
+status_kinds:
+  board:
+    letter: B
+    title: "Checked on a board"
+  formal:
+    letter: H
+    title: "Tested on the host"
+  sim:
+    letter: I
+    title: "Inferred, marked as such"
+  notsat:
+    letter: F
+    title: "Failed a blind test"
+node_kinds:
+  memory: "Input file"
+  fabric: "Part of memviz"
+  mss: "Output"
+  test: "Check"
+edge_kinds:
+  internal: "Data inside the tool"
+  axi4: "Build output read by the tool"
+  event: "Check on hardware"
+  rpmsg: "Result for a pipeline"
+  bypass: "Experimental command"
+nodes:
+  - {"id": "src", "title": "C source", "kind": "memory", "status": ["formal"], "summary": "The file to be explained. In compile mode memviz builds it with debug information; string literals and malloc calls are found from the source text and marked as inferred."}
+  - {"id": "elf", "title": "ELF with DWARF", "kind": "memory", "status": ["formal"], "summary": "The object file or the linked image. It is the source of every placement: symbol table, sections and debug information."}
+  - {"id": "map", "title": "Linker map or script", "kind": "memory", "status": ["formal"], "summary": "Region origins and sizes, and the per-file sizes. Without a map or a script the report gives bytes only."}
+  - {"id": "reader", "title": "ELF and DWARF reader", "kind": "fabric", "status": ["formal"], "summary": "Reads symbols, sections and variable locations with pyelftools. A variable with no location is shown as optimised away, never guessed."}
+  - {"id": "model", "title": "Placement model", "kind": "fabric", "status": ["formal", "sim"], "summary": "One record per declaration: section, region, size and location. Can be written as JSON. The host matrix checks placements against objdump for gcc and clang."}
+  - {"id": "view", "title": "Animated memory map", "kind": "mss", "status": ["formal"], "summary": "A self-contained HTML page, optionally a GIF or MP4."}
+  - {"id": "verify", "title": "Board check", "kind": "test", "status": ["board"], "summary": "memviz verify builds a small firmware, backs up the flash it will program, reads memory through the debug probe and restores the flash. Run on one board, an STM32H573I-DK."}
+  - {"id": "budget", "title": "Report, diff and CI budgets", "kind": "mss", "status": ["formal"], "summary": "Flash and RAM per region and per file, the difference between two builds, and a non-zero exit code when a budget is exceeded. Numbers are compared with arm-none-eabi-size in the tests."}
+  - {"id": "exp", "title": "presence and tz", "kind": "test", "status": ["notsat"], "summary": "Two experimental commands: whether a function is linked into an image, and a lint of the TrustZone-M boundary. Both failed two blind tests. Use an answer as a hint, never as proof of absence."}
+edges:
+  - {"id": "src-elf", "from": "src", "to": "elf", "kind": "axi4", "label": "compile with -g", "status": ["formal"]}
+  - {"id": "elf-reader", "from": "elf", "to": "reader", "kind": "axi4", "label": "symbols, sections, DWARF", "status": ["formal"]}
+  - {"id": "reader-model", "from": "reader", "to": "model", "kind": "internal", "label": "one record per declaration", "status": ["formal"]}
+  - {"id": "model-view", "from": "model", "to": "view", "kind": "internal", "label": "draw each declaration where it was placed", "status": ["formal"]}
+  - {"id": "model-verify", "from": "model", "to": "verify", "kind": "event", "label": "expected addresses and values", "status": ["board"], "detail": "On 11 December 2026, built with clang: 23 of 23 and 18 of 18 checks passed on the STM32H573I-DK."}
+  - {"id": "map-budget", "from": "map", "to": "budget", "kind": "axi4", "label": "region sizes and per-file bytes", "status": ["formal"]}
+  - {"id": "elf-budget", "from": "elf", "to": "budget", "kind": "axi4", "label": "sections and symbols", "status": ["formal"]}
+  - {"id": "elf-exp", "from": "elf", "to": "exp", "kind": "bypass", "label": "secure image or image under question", "status": ["notsat"]}
+  - {"id": "map-exp", "from": "map", "to": "exp", "kind": "bypass", "label": "discarded and linked sections", "status": ["notsat"]}
+views:
+  - {"id": "flow", "title": "From a build to a memory map and a budget", "width": 1000, "height": 390, "nodes": {"src": [20, 40, 170, 60], "elf": [230, 40, 170, 60], "map": [230, 190, 170, 60], "reader": [440, 40, 170, 60], "model": [650, 40, 160, 60], "view": [840, 40, 140, 60], "verify": [650, 130, 160, 60], "budget": [650, 210, 160, 60], "exp": [440, 300, 170, 60]}, "edges": {}}
+walks:
+  - id: placement
+    title: "From source to the picture"
+    steps:
+      - {"edge": "src-elf", "status": ["formal"], "say": "The compiler builds the file with debug information. What it did, not what the source suggests, is what gets drawn."}
+      - {"edge": "elf-reader", "status": ["formal"], "say": "Globals and statics come from DWARF entries and symbols. A local is on the stack, in a register or optimised away, according to its DWARF location."}
+      - {"edge": "reader-model", "status": ["formal", "sim"], "say": "Each declaration gets a section and a size. String literals and malloc blocks have no such entry and are marked as inferred."}
+      - {"edge": "model-view", "status": ["formal"], "say": "The page animates each declaration into its block."}
+      - {"edge": "model-verify", "status": ["board"], "say": "On one board the placements of two test programs were read back through the debug probe and matched."}
+  - id: ci
+    title: "A memory budget in a pipeline"
+    steps:
+      - {"edge": "elf-budget", "status": ["formal"], "say": "report reads the linked image and counts Flash and RAM the way arm-none-eabi-size does."}
+      - {"edge": "map-budget", "status": ["formal"], "say": "The linker map gives the region sizes and the bytes each file contributes."}
+      - {"node": "budget", "status": ["formal"], "say": "A budget or a growth limit that is exceeded ends the command with exit code 2, so the job fails. Only GNU ld maps from real builds were tested; armlink and IAR parsers were checked on short excerpts."}

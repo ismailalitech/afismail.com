@@ -4,9 +4,9 @@
   {{ range . }}
   {{ $count := partial "counts.html" . }}
   <li class="row">
-    {{ if or .Sections .RegularPages }}<h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>{{ else }}<h3>{{ .Title }}</h3>{{ end }}
+    {{ if or .Sections .RegularPages .Params.project }}<h3><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>{{ else }}<h3>{{ .Title }}</h3>{{ end }}
     <p>{{ .Description }}</p>
-    {{ if $count }}<p class="row-state has-content">{{ $count }}</p>{{ else }}<p class="row-state">In preparation</p>{{ end }}
+    {{ if $count }}<p class="row-state has-content">{{ $count }}</p>{{ else if and .Params.project .Params.status }}<p class="row-state has-content">{{ .Params.status }}</p>{{ else }}<p class="row-state">In preparation</p>{{ end }}
   </li>
   {{ end }}
 </ul>

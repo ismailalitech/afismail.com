@@ -1,0 +1,14 @@
+{{/* Every architecture explorer: the reference pages whose file name ends in "-explorer". Receives a page. */}}
+<ul class="entry-list">
+  {{ range where site.RegularPages "Section" "resources" }}
+    {{ if strings.HasSuffix .File.ContentBaseName "-explorer" }}
+    <li class="entry">
+      {{ partial "kind.html" . }}
+      <div class="entry-body">
+        <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+        {{ with .Description }}<p>{{ . }}</p>{{ end }}
+      </div>
+    </li>
+    {{ end }}
+  {{ end }}
+</ul>

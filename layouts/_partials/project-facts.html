@@ -1,0 +1,10 @@
+{{/* The same block at the top of every project page: date of the statement, repository, evidence and known limits,
+     from data/projects.yaml. The status word itself is the pill under the title. Receives the project. */}}
+{{ with index hugo.Data.projects .Path }}
+<dl class="spec project-facts">
+  {{ with .checked }}<div><dt>As documented on</dt><dd><time datetime="{{ . }}">{{ time.Format "2 January 2006" . }}</time></dd></div>{{ end }}
+  {{ with .repo }}<div><dt>Repository</dt><dd><a href="{{ . }}">{{ strings.TrimPrefix "https://github.com/" . }}</a></dd></div>{{ end }}
+  {{ with .evidence }}<div><dt>Evidence</dt><dd><a href="{{ . }}">Records in the repository</a></dd></div>{{ end }}
+  {{ with .limits }}<div><dt>Known limits</dt><dd>{{ . }}</dd></div>{{ end }}
+</dl>
+{{ end }}

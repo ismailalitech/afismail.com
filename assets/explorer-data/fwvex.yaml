@@ -1,0 +1,51 @@
+# Data for the architecture explorer. Every component, connection and step carries a status label.
+schema: 1
+baseline:
+  date: "2026-12-24"
+  state: "Stopped: both pre-registered gates failed."
+  design_version: ""
+status_kinds:
+  sim:
+    letter: T
+    title: "Tested on emulation-target builds"
+  notsat:
+    letter: N
+    title: "Failed or not built"
+node_kinds:
+  memory: "Input"
+  fabric: "Evidence step"
+  mss: "Output"
+  test: "Check"
+edge_kinds:
+  internal: "Evidence"
+  axi4: "Input read"
+  event: "Gate"
+  bypass: "Not implemented"
+nodes:
+  - {"id": "adv", "title": "Advisory and fix commit", "kind": "memory", "status": ["sim"], "summary": "The CVE, the upstream fix commit and the function named in the fix hunk. That is not a proven root cause."}
+  - {"id": "tree", "title": "Pinned source tree", "kind": "memory", "status": ["sim"], "summary": "The git repository at the commit the image was built from."}
+  - {"id": "img", "title": "ELF and linker map", "kind": "memory", "status": ["sim"], "summary": "One built image. A not_present verdict holds for this image only."}
+  - {"id": "src", "title": "Source evidence", "kind": "fabric", "status": ["sim"], "summary": "Git ancestry, patch-id and a guarded text match of the fix. An edited backport can be missed; it then stays affected."}
+  - {"id": "link", "title": "Image evidence", "kind": "fabric", "status": ["sim"], "summary": "Symbol table, discarded sections and inlined instances from DWARF. When inlining cannot be excluded the answer is inconclusive."}
+  - {"id": "verdict", "title": "Verdict and VEX", "kind": "mss", "status": ["sim"], "summary": "component_absent, fixed, not_present, affected or inconclusive with a reason, as OpenVEX and CycloneDX VEX. Reachability is never claimed."}
+  - {"id": "gate", "title": "Pre-registered gates", "kind": "test", "status": ["notsat"], "summary": "v1: 53 of 61 rows, NO-GO. v2: 60 of 64 rows and no false-safe answer on 28 affected rows, but one frozen floor failed (1 of 4)."}
+  - {"id": "binsig", "title": "Binary signatures", "kind": "test", "status": ["notsat"], "summary": "Not implemented."}
+edges:
+  - {"id": "a-s", "from": "adv", "to": "src", "kind": "axi4", "label": "fix commit", "status": ["sim"]}
+  - {"id": "t-s", "from": "tree", "to": "src", "kind": "axi4", "label": "history and text", "status": ["sim"]}
+  - {"id": "i-l", "from": "img", "to": "link", "kind": "axi4", "label": "symbols, map, DWARF", "status": ["sim"]}
+  - {"id": "s-v", "from": "src", "to": "verdict", "kind": "internal", "label": "is the fix in?", "status": ["sim"]}
+  - {"id": "l-v", "from": "link", "to": "verdict", "kind": "internal", "label": "is the function in?", "status": ["sim"]}
+  - {"id": "v-g", "from": "verdict", "to": "gate", "kind": "event", "label": "compared with an independent oracle", "status": ["notsat"]}
+  - {"id": "i-b", "from": "img", "to": "binsig", "kind": "bypass", "label": "not implemented", "status": ["notsat"]}
+views:
+  - {"id": "flow", "title": "Two kinds of evidence, one verdict per image", "width": 1000, "height": 400, "nodes": {"adv": [20, 30, 180, 60], "tree": [20, 130, 180, 60], "img": [20, 230, 180, 60], "src": [320, 80, 180, 60], "link": [320, 230, 180, 60], "verdict": [620, 150, 160, 60], "gate": [820, 150, 160, 60], "binsig": [320, 330, 180, 50]}, "edges": {}}
+walks:
+  - id: answer
+    title: "One advisory, one image"
+    steps:
+      - {"edge": "a-s", "status": ["sim"], "say": "The fix commit of an advisory names what to look for."}
+      - {"edge": "t-s", "status": ["sim"], "say": "The pinned tree is checked for the fix, also as a backport."}
+      - {"edge": "i-l", "status": ["sim"], "say": "The image is checked for the function."}
+      - {"edge": "s-v", "status": ["sim"], "say": "Both answers meet in one verdict; anything unproven is inconclusive."}
+      - {"edge": "v-g", "status": ["notsat"], "say": "The frozen pass rule was not met, so the study was stopped. No accuracy claim is made."}

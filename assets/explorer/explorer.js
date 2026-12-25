@@ -1,5 +1,5 @@
-/* HSP architecture explorer. Same mechanism as the Aegis explorer: draws the views from the data that Hugo
-   embedded from static/hsp/architecture.yaml and runs selection and walks, with a status label on every
+/* Shared architecture explorer. Same mechanism as the Aegis explorer: draws the views from the data that Hugo
+   embedded from the data file and runs selection and walks, with a status label on every
    component, connection and step. No library. */
 (function () {
   'use strict';
@@ -373,7 +373,8 @@
     sel = null; selKind = null;
     walk = w; stepI = 0;
     showStep();
-    setHash(id);
+    // a walk may share its name with a component or a connection: its address then carries a prefix
+    setHash(NODES[id] || EDGES[id] ? 'walk-' + id : id);
   }
   function stepTarget(s) { return s.edge ? viewFor(s.edge, true) : viewFor(s.node, false); }
   function showStep() {
@@ -451,10 +452,22 @@
     showView(v);
     if (!walk && !sel) setHash('');
   }));
+  /* The wide click areas of lines that run side by side overlap: take the line closest to the pointer. */
+  function nearestEdge(ev, hit) {
+    let best = hit, bestD = Infinity;
+    new Set(document.elementsFromPoint(ev.clientX, ev.clientY).map(e => e.closest('.edge')).filter(Boolean)).forEach(g => {
+      const path = $('.line', g), m = path.getScreenCTM(), len = path.getTotalLength();
+      for (let s = 0; s <= len; s += 2) {
+        const p = path.getPointAtLength(s).matrixTransform(m), d = Math.hypot(p.x - ev.clientX, p.y - ev.clientY);
+        if (d < bestD) { bestD = d; best = g; }
+      }
+    });
+    return best;
+  }
   diagrams.addEventListener('click', ev => {
     const t = ev.target.closest('.node,.edge');
     if (!t) { if (ev.target.closest('svg.diagram')) clearSel(); return; }
-    if (t.classList.contains('node')) selectNode(t.dataset.id, false); else selectEdge(t.dataset.id);
+    if (t.classList.contains('node')) selectNode(t.dataset.id, false); else selectEdge(nearestEdge(ev, t).dataset.id);
   });
   diagrams.addEventListener('keydown', ev => {
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
@@ -477,6 +490,7 @@
     if (h && NODES[h]) selectNode(h, true);
     else if (h && EDGES[h]) selectEdge(h);
     else if (h && WALKS[h]) startWalk(h);
+    else if (h.startsWith('walk-') && WALKS[h.slice(5)]) startWalk(h.slice(5));
     else { showView(view); renderHome(); }
   }
 
