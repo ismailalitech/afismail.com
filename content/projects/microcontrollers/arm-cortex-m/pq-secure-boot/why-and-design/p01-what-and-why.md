@@ -28,7 +28,7 @@ The board is an STM32H573I-DK with TrustZone enabled, an OEM-iRoT boot configura
 | Fact | Origin |
 |---|---|
 | MCUboot pull request for LMS still open on 23 Dec 2026; issue for an ML-DSA key type open with no pull request | upstream check, read on GitHub |
-| TF-M has no ML-DSA in its boot code; TF-M v2.3.1 is the latest release | upstream check |
+| TF-M has no ML-DSA in its boot code; TF-M v2.3.1 was the latest release on 23 Dec 2026 | upstream check, read on 23 Dec 2026 |
 | Stock BL2 here uses ECDSA P-256 (`MCUBOOT_SIGN_EC256`), image number 2 | build inspection |
 | Stock BL2 swap mode is swap using scratch with revert | build inspection |
 | The "OTP" of this build is emulated in ordinary flash, so key hash and counters are rewritable | build inspection |

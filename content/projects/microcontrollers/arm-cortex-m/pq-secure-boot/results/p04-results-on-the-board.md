@@ -52,7 +52,7 @@ Measured on the board by rewriting one sector of the secure image, resetting and
 
 | Test | Result |
 |---|---|
-| Secure image signed with the non-secure test key | rejected: image not valid, no bootable image (key separation holds on the board) |
+| Secure image signed with the non-secure test key | rejected: image not valid, no bootable image (this one case was rejected on the board; the reverse, the non-secure image signed with the secure key, was not run there) |
 | Secure image with one flipped signature bit | rejected, same message |
 | Secure image restored to the good hybrid image | chain-loads and the firmware starts |
 
@@ -76,7 +76,7 @@ One flipped signature bit (the same two closing lines):
 
 ## Boot cost, 10 boots per variant
 
-The report line is printed by BL2 just before the jump. Cycles are counted from reset to the jump with the Cortex-M33 cycle counter (DWT). The same hybrid-signed images were used for all three variants. Times in the last column are a **derived estimate** (cycles divided by about 250 MHz, see below), not a separate measurement.
+The report line is printed by BL2 just before the jump. Cycles are counted from the start of BL2 main() to the jump with the Cortex-M33 cycle counter (DWT); the boot ROM and the startup code before main() are not counted. The timed builds are the three variants plus the measurement code, so the timed baseline is not the byte-identical stock binary. The same hybrid-signed images were used for all three variants. Times in the last column are a **derived estimate** (cycles divided by about 250 MHz, see below), not a separate measurement.
 
 | Variant | Min cycles | Mean cycles | Max cycles | Time at about 250 MHz (derived estimate) | Cycles in signature validation | ML-DSA-65 cycles (both images) | Stack high-water |
 |---|---|---|---|---|---|---|---|
@@ -84,9 +84,9 @@ The report line is printed by BL2 just before the jump. Cycles are counted from 
 | ML-DSA-65 only | 83,055,079 | 83,059,568 | 83,064,013 | about 0.33 s | 68,074,859 | 15,763,134 | 16,168 B |
 | hybrid | 366,699,679 | 366,707,847 | 366,713,200 | about 1.47 s | 351,739,193 | 15,772,408 | 16,296 B |
 
-The validation cycles, the ML-DSA-65 cycles and the stack mark were identical in all 10 boots of each variant; only the whole-boot count varied, by at most 0.011 %.
+The validation cycles, the ML-DSA-65 cycles and the stack mark were identical in all 10 boots of each variant; only the count from main() to the jump varied, by at most 0.011 %.
 
-![Mean cycles from reset to the jump for the three BL2 variants: baseline 351.1 million, ML-DSA-65 only 83.1 million, hybrid 366.7 million, with minimum and maximum of 10 boots each.](/images/pqboot/boot-cycles.svg)
+![Mean cycles from the start of BL2 main() to the jump for the three BL2 variants: baseline 351.1 million, ML-DSA-65 only 83.1 million, hybrid 366.7 million, with minimum and maximum of 10 boots each.](/images/pqboot/boot-cycles.svg)
 
 *Figure: measured on the board, 10 boots per variant.*
 
@@ -101,11 +101,11 @@ The validation cycles, the ML-DSA-65 cycles and the stack mark were identical in
 | BL2 clock | about 250 MHz | console wall time of 1.556 s for 366.7 M cycles, including about 0.09 s of UART logging |
 | ML-DSA-65 verify | about 3.94 M cycles per verify, about 15.8 ms (7.9 M cycles, 31.5 ms per image per boot) | 15.76 M cycles per boot, at the estimated clock; each boot validates every image twice (MCUBOOT_BOOTSTRAP and MCUBOOT_VALIDATE_PRIMARY_SLOT), so 2 images are 4 verifies. From source and console; calls were not counted on the target |
 | ECDSA P-256 verify (software, p256-m) | about 70.9 M cycles per verify, about 284 ms | same accounting, about 283.7 M cycles per boot |
-| Boot to the jump | about 1.40 s (baseline), about 0.33 s (ML-DSA-65 only), about 1.47 s (hybrid) | measured cycles at the estimated clock |
+| Start of BL2 main() to the jump | about 1.40 s (baseline), about 0.33 s (ML-DSA-65 only), about 1.47 s (hybrid) | measured cycles at the estimated clock |
 
-## Finding: the software ECDSA check dominates the boot
+## Finding: the software ECDSA check dominates the counted BL2 time
 
-Each boot validates every image twice, so the two images are verified four times. ML-DSA-65 verification costs about 3.94 million cycles per verify (about 15.8 ms at 250 MHz, derived); that is about 7.9 million cycles (31.5 ms) per image per boot. The stock software ECDSA P-256 check (p256-m) costs about 70.9 million cycles (about 284 ms) per verify, about 283.7 million per boot, and dominates the boot (77% of the hybrid build). So the ML-DSA-65-only BL2 reaches the jump in 83.1 M cycles against 351.1 M for the stock build, about 4.2 times fewer, and the hybrid build, which does both, is slightly slower than the baseline (366.7 M).
+Each boot validates every image twice, so the two images are verified four times. ML-DSA-65 verification costs about 3.94 million cycles per verify (about 15.8 ms at 250 MHz, derived); that is about 7.9 million cycles (31.5 ms) per image per boot. The stock software ECDSA P-256 check (p256-m) costs about 70.9 million cycles (about 284 ms) per verify, about 283.7 million per boot, and dominates the counted BL2 time (77 % of the cycles from main() to the jump in the hybrid build). So the ML-DSA-65-only BL2 reaches the jump in 83.1 M cycles against 351.1 M for the baseline, about 4.2 times fewer, and the hybrid build, which does both, is slightly slower than the baseline (366.7 M).
 
 Caveats, all of which matter:
 

@@ -27,7 +27,7 @@ The signed message is the 32-byte SHA-256 image hash that MCUboot already comput
 
 ## Keys: embedded, one per image
 
-The full 1,952-byte public key is embedded in BL2, so no key TLV is used for ML-DSA. After the independent review (see [Tests and review](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p05-tests-and-review/)) there is one key per image slot, selected by the image index: index 0 is the secure image and index 1 the non-secure image. No key rotation is provided; that is a stated limit.
+The full 1,952-byte public key is embedded in BL2, so no key TLV is used for ML-DSA. After a separate AI-assisted review (see [Tests and review](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/results/p05-tests-and-review/)) there is one key per image slot, selected by the image index: index 0 is the secure image and index 1 the non-secure image. No key rotation is provided; that is a stated limit.
 
 ## Stack: a bigger BL2 stack, not a stack switch
 
@@ -43,6 +43,6 @@ The built BL2 uses swap with scratch and revert, and the counters live in emulat
 
 ## Rules for the bench
 
-- Reversible changes only; one write step at a time, with a backup first and a rollback written down before the write.
+- Reversible changes only, except flash wear (see the [power-cut page](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)); one write step at a time, with a backup first and a rollback written down before the write.
 - Product state stays Open; no debug-authentication change.
 - Backups of this board are read under reset, because a read while TF-M runs returns zeros for addresses that the secure attribution unit marks secure.

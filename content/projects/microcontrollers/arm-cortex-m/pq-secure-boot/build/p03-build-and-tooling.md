@@ -29,9 +29,9 @@ The ML-DSA-65-only build still carries the stock ECDSA crypto configuration, so 
 
 - **MCUboot:** a new TLV type `IMAGE_TLV_MLDSA65` = 0x00A1; a widened TLV buffer (3,309 bytes only in hybrid, unchanged for every stock mode); a new source file for the pure ML-DSA-65 check; the ML-DSA-65-only mode with an embedded key; the hybrid mode, in which both signatures must verify and a missing 0x00A1 TLV is a rejection.
 - **TF-M BL2 build:** the signature type accepts `MLDSA65` and `HYBRID`; the mldsa-native unit and its low-RAM configuration; placeholder provisioning slots; the stack size of 24 KB for the post-quantum variants of this board only.
-- **After review (fixes H1, M2, D1):**
+- **After the review (fixes H1 and M2, plus D1, the project's own hardening):**
   - **Per-image ML-DSA keys (H1).** BL2 embeds one test public key per image, index 0 for the secure image and index 1 for the non-secure image, and the check takes the image index as the key index. An index beyond the key count is rejected. Before this fix a single embedded key served every image.
-  - **Duplicate TLVs are rejected.** A second 0x00A1 TLV is a rejection in the ML-DSA-65-only and hybrid builds, and so is a second ECDSA (0x22) TLV in hybrid, even if it comes before the key TLV. Stock modes keep their original behaviour (the new code is compiled out).
+  - **Duplicate TLVs are rejected (D1).** A second 0x00A1 TLV is a rejection in the ML-DSA-65-only and hybrid builds, and so is a second ECDSA (0x22) TLV in hybrid, even if it comes before the key TLV. Stock modes keep their original behaviour (the new code is compiled out).
   - **Unknown signature type is a build error.** The CMake configure step stops with FATAL_ERROR for any type other than empty (stock, no signature), RSA-2048, RSA-3072, EC-P256, EC-P384, MLDSA65 or HYBRID, whether or not dummy provisioning is on, and the C code has an `#error` if no signature macro is set. The stock build had the same hole (a mistyped type silently built a BL2 with no signature check).
 
 ## The signature TLV
@@ -61,7 +61,7 @@ An image is the header, the body, the protected TLV area and the unprotected TLV
 
 The measurement builds add a small amount of code that the stock build does not have:
 
-- **Cycle counter.** The Cortex-M33 cycle counter (DWT CYCCNT) is read just before the jump, and around the signature checks, so the report gives cycles from reset to the jump, cycles in validation and cycles in the ML-DSA-65 check.
+- **Cycle counter.** The Cortex-M33 cycle counter (DWT CYCCNT) is set to 0 at the start of BL2 main() and read just before the jump, and around the signature checks. The report gives cycles from the start of BL2 main() to the jump (the boot ROM and the startup code before main() are not counted), cycles in validation and cycles in the ML-DSA-65 check.
 - **Stack high-water mark.** The stack is filled with a known pattern at the start and scanned for the deepest word that was touched before the jump. It is a high-water mark of the paths that ran, not a proof of the worst case.
 - **Report line.** One line is printed before the jump, for example `PQBOOT cyc=... stackhw=... var=HYBRID val=... mldsa=...`. The raw 10-boot lines are the only data used for the results page.
 - **Marker build** (for the power-cut work, see [Power-cut tests](/projects/microcontrollers/arm-cortex-m/pq-secure-boot/power-cut/p06-power-cut-tests-planned/)). It adds a state line per image, phase markers and a **test-only 3 s delay at BL2 start**, because the serial console of the board comes up 1 to 2 s after power-on. The delay and the extra UART lines (about 1 to 2 ms for a phase marker, more for a state line; calculated for 115,200 baud) change the timing and are not part of any cost figure. A normal boot of the marker build (values replaced by `<n>` where they differ per boot):
