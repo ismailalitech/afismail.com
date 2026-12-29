@@ -70,6 +70,12 @@ the run of 20 December. They stay on these pages, now with their scope: 39 attac
 
 Later changes to this list will be added here with their date.
 
+**Added on 29 December 2026: the published command-line checker.** A change to `verify_evidence`, the evidence checker
+in the public Aegis repository, was merged on 24 December 2026: its command-line checks now fail closed when an option is
+given empty, and result and endorsement verification check expiry by default
+([pull request 62](https://github.com/ismailalitech/aegis/pull/62)). The gate runs its own corrected copy of that
+checker, as a cross-check that is not part of the gate 1 decision. This note is about the public tool, not that copy.
+
 ## Limits
 
 - **Not independent in every sense.** The signature check is a stock library on an unmerged branch. The claims logic is
@@ -90,13 +96,13 @@ Later changes to this list will be added here with their date.
 - **The Zynq UltraScale+ key binding is not checked.** Its key is stable and its six boot measurements match the boot
   image, but how the key is bound to the chip was not tested in this project. It measures no programmable logic,
   kernel or root file system.
-- **The PolarFire fabric signer ran on one board.** The Linux gateway of the earlier project on the same board
-  still signs with its own software key. The fabric signer passed the live gate on 21 December 2026: 10 of 10 tokens
+- **The PolarFire fabric signer ran on one board.** The gateway program of the earlier project
+  still signs with a software key. Only a separate test script has used the fabric signer for a gateway quote. The fabric signer passed the live gate on 21 December 2026: 10 of 10 tokens
   and 18 of 18 attacks as expected. A repeat after a warm reboot (5 of 5 tokens) and a run from a modified boot image (3 of 3 tokens) gave the same measurement and key. The key is derived from the image measurement, so a changed image is a different
   identity by design. Its secret is a constant in the bitstream, with JTAG and the programming file outside the
   boundary. There is no side-channel or timing evaluation of it. The register page is now persistent, but only
-  through an edited vendor boot image that is not signed and that disables three overlapping vendor nodes. The boot log of that image shows CCACHE DataError and DataFail lines that have not been compared with the original image, so this is an open point. The BYPASS reset step was not run, because the pipe script has no supported command for it. Signing takes
-  seconds because of the 19200 baud pipe, and no performance claim is made.
+  through an edited vendor boot image that is not signed and that disables three overlapping vendor nodes. The boot log of that image shows CCACHE DataError and DataFail lines. The unmodified image shows such lines too, and the cause is not known, so this is an open point. The BYPASS reset step was not run, because the pipe script has no supported command for it. A token takes
+  seconds, mostly because of the signing itself, and no performance claim is made.
 - **Synthetic vectors.** The re-signing attacks use a public test seed. They test claims logic, not a device.
 - **The firmware reports its own measurement.** On the STM32 it is the bootloader's record, not proof of the running
   code.
@@ -110,15 +116,36 @@ Later changes to this list will be added here with their date.
 - **No power or electromagnetic test.** A timing gate says nothing about them.
 - **One STM32 board of three.** Only one of the three STM32H573 boards on the bench could be used.
 - **The STM32 timing results have narrow scope.** The first ran from SRAM with TF-M halted. A second run (option B) put the
-  timing campaign inside the deployed secure image. Its planted leaks were detected, but its clean runs were
-  underpowered, so that gate was invalid. A third run (option B2, pre-registered) invalidated the instruction cache before each measured window and gave a valid gate with a stock pass. It says nothing about cache-state timing channels across calls, because each window starts from an invalidated cache. It covers the ML-DSA signing secret-dependent windows on one board, one build and fixed seeds. It is not a full side-channel evaluation. In the SRAM run a planted table lookup was not
+  timing campaign inside the secure partition, in a purpose-built timing image. Its planted branch was flagged, but so were four of its five
+  stock test runs, and the fifth and the A/A runs were underpowered, so that gate was invalid. A later analysis put the stock flags down to cache state left by the harness. A third run (option B2, pre-registered) invalidated the instruction cache before each measured window and gave a valid gate with a stock pass. It says nothing about cache-state timing channels across calls, because each window starts from an invalidated cache. It covers the ML-DSA signing secret-dependent windows on one board, one build and fixed seeds. It is not a full side-channel evaluation. In the SRAM run a planted table lookup was not
   detected, as expected from SRAM, which the instruction cache (on during the runs) does not cover, and the A/A runs on the branch build were underpowered.
 - **The CI gates read stored evidence.** They re-run the acceptance of the stored live tokens, the attack cases and the
-  soft-core timing result. They do not re-run the STM32 timing check, the 17 RW612 and 20 Zynq UltraScale+ offline
-  cases (the acceptance gate uses 4 of 4 stored quotes of each), the PolarFire simulation and build or anything live. A GitHub Actions workflow and a Docker build exist and the five gates pass in a clean container with no network, but the workflow has not run on a hosted service. They run by hand
-  on one PC in practice, and they do not show that a board is secure today. The evidence bundle is not published.
+  soft-core timing result. They do not re-run the STM32 core-level timing check, the 17 RW612 and 20 Zynq UltraScale+ offline
+  cases (the acceptance gate uses 4 of 4 stored quotes of each), the PolarFire simulation and build or anything live. A GitHub Actions workflow and a Docker build exist and the five gates pass in a clean container with no network, and since 21 December 2026 the workflow also runs on GitHub in a private repository. That hosted version also recomputes the STM32 option B2 result.
+  The one-command run on the PC and the evidence bundle do not. The gates do not show that a board is secure today. The evidence bundle is not published.
 - **Statements about other people's work** come from abstracts, papers or READMEs read on 20 December 2026 and may
   change.
+
+## Corrections of 29 December 2026
+
+The pages were compared again with the stored evidence. No gate verdict changes. These statements were corrected:
+
+- **STM32 option B, stock runs (wrong).** The pages said that the clean stock runs were underpowered. In fact four of the
+  five stock test runs were flagged as a leak, and only the hedged run and the four A/A runs were underpowered. The
+  statistics were recomputed from the raw records and give the same report as on 21 December. The gate was and is invalid.
+- **STM32 option B, planted leaks (wrong).** The pages said that mask-dependent leaks were planted and detected. Only a
+  branch was planted.
+- **STM32 option B and B2, the image (overstated).** Some pages said that the tests ran in the deployed secure image.
+  They ran in timing builds of it. The deployed image was put back afterwards.
+- **PolarFire pipe speed (wrong).** Tokens were sent at 115200 baud and not at 19200. The slower rate is only used by the boot
+  ROM to take the image. The pipe is not the main reason that a token takes seconds. The signing is.
+- **CI on a hosted service (out of date).** The workflow has run on GitHub since 21 December, in a private repository, with
+  the actions pinned by commit hash. The hosted timing gate also recomputes the STM32 option B2 result.
+- **Gateway and fabric signer (out of date).** Late on 21 December a separate test script had the fabric signer sign a
+  gateway quote, 5 of 5 accepted by our own check. The gateway program itself is unchanged.
+- **PolarFire boot log (out of date).** The CCACHE lines were also in the log of the unmodified image. The cause is not known.
+- **go-cose pull requests (out of date).** Pull request 235 is no longer a draft and has taken in the tests of 238 and 239, which
+  are closed. It is not merged.
 
 ## Not claimed
 

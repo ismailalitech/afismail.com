@@ -8,7 +8,7 @@ weight = 30
 [params]
   project = true
   platform = "Python (standard library, readelf, git)"
-  status = "Parked: stopped after a failed gate; the static presence checks ship as a feature of memviz"
+  status = "Closed: stopped after a failed gate; the static presence checks ship as a feature of memviz"
   problem = "A vulnerability advisory says a component is affected, but whether a given firmware image contains the vulnerable function, or the fix, depends on the build. A tool that answers per image could replace guessing."
   role = "Wrote the engine, the test protocol, the independent oracle and the gate write-ups."
   result = "Gate v1: 53 of 61 rows correct, NO-GO. Gate v2 (12 CVEs, 64 rows): 60 of 64 correct and 0 false-safe verdicts on the 28 affected rows, but one frozen floor failed (1 of 4), so the gate failed."

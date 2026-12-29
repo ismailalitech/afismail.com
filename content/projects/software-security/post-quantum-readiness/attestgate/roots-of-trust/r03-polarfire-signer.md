@@ -12,6 +12,8 @@ of steps 1 to 5, which ran on a PC. Steps 1 to 5 describe the design as it was b
 
 > **Correction, 24 December 2026.** A review inside this project on 24 December 2026 found the gate 1 claims logic of this project incomplete. The review did not look at the claims check behind the PolarFire results on this page, and the PolarFire tokens were not run through the corrected gate 1 code. The 18 attacks are a fixed list, not a measure of coverage. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
 
+> **Correction, 29 December 2026.** This page said that tokens travel over a pipe at 19200 baud and that signing takes seconds because of it. That was wrong. 19200 baud is only the rate at which the boot ROM takes the image. The signer then switches to 115200 baud, and most of the time per token is the signing. The notes on the boot log lines and on the Linux gateway are brought up to date too. See [the list of corrections](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#corrections-of-29-december-2026).
+
 ## Where it stands
 
 The PolarFire SoC Discovery Kit was the gateway of the earlier
@@ -19,7 +21,7 @@ The PolarFire SoC Discovery Kit was the gateway of the earlier
 the gateway is not a hardware root of trust. The goal of this work is a signer inside the fabric, so that the
 ML-DSA-65 key is derived and used only in the fabric and the Linux side only sees signed claims. The signer exists
 as RTL, passes its simulation, builds into the full design with timing met, and **now runs on the board**: on
-21 December 2026 it was programmed into the fabric of the kit and passed the live gate (step 6). It is one board, with a repeat run after a warm reboot and a run from a modified boot image (see below). The Linux gateway on the same board still uses its own software key for the Aegis project.
+21 December 2026 it was programmed into the fabric of the kit and passed the live gate (step 6). It is one board, with a repeat run after a warm reboot and a run from a modified boot image (see below). The gateway program of the Aegis project still signs with a software key. A separate test script has used the fabric signer for a gateway quote (see [Not done](#not-done)).
 
 [![The top-level SmartDesign canvas in Libero SoC: CLOCKS_AND_RESETS_0, FIC_3_PERIPHERALS_0, FIC_0_PERIPHERALS_0, the large MSS_WRAPPER_0, the security platform block hsp_0 and the new signer_0 block](/attestgate/libero/libero-p2-smartdesign-top.png)](/attestgate/libero/libero-p2-smartdesign-top.png)
 
@@ -183,35 +185,39 @@ checksum ADEB, fabric digest 55fdc386...
 
 **Gate.** The same live gate as for the other roots, 13 requests. 10 of 10 genuine tokens, 3,612 bytes each, were
 accepted by the stock go-cose verifier (pinned commit b0d74ef) and by our claims logic. 18 attack cases were
-rejected. Signing took about 1 to 8 s per token (1.3 to 7.9 s observed), over an APB pipe at 19200 baud.
+rejected. Signing took about 1 to 8 s per token (1.3 to 7.9 s observed), over an APB pipe at 115200 baud.
+The boot ROM took the image at 19200 baud before that.
 
 **Tamper case.** A signer image with one byte changed gave a different measurement (89e3960a...) and a different key
 (331cbd4f...). Genuine tokens checked against the original reference were rejected.
 
 **Repeat after a warm reboot.** After a warm Linux reboot the signer booted again with the same measurement (edf44e88...)
-and the same key (234e5bb1...). 5 of 5 tokens were accepted and 18 attacks were rejected, in 8 requests. The lab notes of the rerun hold the evidence.
+and the same key (234e5bb1...). 5 of 5 tokens were accepted and 18 attacks were rejected, in 8 requests. The notes of this rerun are not published, and the evidence bundle does not hold its tokens.
 
 **Persistent register page.** The device tree of the vendor SD boot image was modified. A UIO node was added for the
 signer's 4 KB register page at 0x4000_0000, and three vendor reference-design nodes (PWM, I2C and serial) that overlap
 the same page were disabled. The boot image is not signed (hash nodes only) and the original file is kept for rollback.
 After that the board boots with the register page visible and no runtime overlay. The firewall is enforcing and the counters are 0.
 The signer booted with the same measurement and key, 3 of 3 tokens were accepted and 18 attacks were rejected.
-The boot log shows CCACHE DataError and DataFail lines. They have not been compared with the log of the original image, so
-they are an open point.
+The boot log shows one CCACHE DataError and one DataFail line. The unmodified image had already shown the same two kinds of line in a
+boot earlier that day, so the edited device tree is not what introduced them. The DataFail address was the same and the DataError address
+was 16 bytes lower. The fabric held an earlier design in that boot, so this is not a controlled comparison. The cause is
+not known and stays an open point.
 
 **Limits of these runs.**
 
 - One board. Two runs on the original image path and one from the modified boot image.
-- The CCACHE DataError and DataFail lines in the boot log of the modified image are not yet compared with the original image.
+- The cause of the CCACHE DataError and DataFail lines in the boot log is not known. The unmodified image shows such lines too.
 - The key is derived from the image measurement, so a changed image is a different identity by design.
 - It is not a side-channel or timing evaluation of the fabric signer.
 - The register page is now persistent only through an edited, unsigned boot image. The three vendor nodes it overlaps are disabled.
 - The BYPASS reset step was not run. The pipe script has no supported command for it.
-- Signing takes seconds because of the 19200 baud pipe. No performance claim is made.
+- A token takes seconds, mostly because of the signing itself. No performance claim is made.
 
 ## Signing time
 
-On the board the signer took about 1 to 8 s per token, seen through a 19200 baud pipe (1.3 to 7.9 s observed). That is
+On the board the signer took about 1 to 8 s per token, seen through a 115200 baud pipe (1.3 to 7.9 s observed). By
+calculation about 0.6 s of that is the transfer of the token, which is sent as hexadecimal text. That is
 not a performance figure. The earlier estimate of about 0.7 s for a one-attempt signature and about 3 s on average at
 50 MHz came from the cycle counts of the same core and firmware on the Nexys 4. It was not checked at the signer
 itself.
@@ -237,4 +243,7 @@ These limits hold for the design, including on the board:
 - More than one board, and a side-channel or timing evaluation of the fabric signer.
 - The BYPASS reset step on the board.
 - Running the full prover on the RTL in simulation.
-- A way for the Linux gateway of the earlier project to use this signer. It still uses its own software key.
+- The gateway program of the earlier project using this signer. The program is unchanged, signs with a software key and is
+  not installed on the current boot image. Added on 29 December 2026: late on 21 December a separate test script on the board
+  built the gateway's quote and let the fabric signer sign it. 5 of 5 quotes were accepted by our own check on the PC. The
+  files of that test are not published.

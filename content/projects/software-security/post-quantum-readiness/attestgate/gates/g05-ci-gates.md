@@ -11,6 +11,8 @@ stored tokens were produced earlier on the five boards (STM32H573, the Nexys 4 s
 
 > **Correction, 24 December 2026.** The results on this page are from 21 December 2026, with the gate 1 code of that day. A review inside this project on 24 December 2026 found that code incomplete: it accepted attacks that are not in the CI list. The figures on this page have not been replaced. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction) for the state of the bundle.
 
+> **Update, 29 December 2026.** This page said that the workflow had not run on GitHub, that its actions were not pinned by hash and that the STM32 timing check was not in the timing gate. That is out of date. The workflow has run on GitHub since 21 December, in a private repository. The latest run looked at, on 28 December, passed 5 of 5 gates and 61 of 61 self tests, and its timing gate also recomputes the STM32 option B2 result. The figures below are those of the local run of 21 December. Both used the gate 1 code from before the correction of 24 December. See [the list of corrections](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#corrections-of-29-december-2026).
+
 ## What it is
 
 One command runs five gates over the stored evidence and prints a table. The exit code is not zero if any gate
@@ -19,7 +21,7 @@ the leak gate scans that bundle before it may be shared. The bundle itself is no
 
 What is re-run from stored evidence: the acceptance of the stored live tokens, the attack cases built from them and
 from the synthetic packs, and the pre-registered timing result of the soft core. What is not re-run: the STM32 timing
-check, the 17 RW612 and 20 Zynq UltraScale+ offline cases of the live runs (the acceptance gate uses 4 of 4 stored
+checks (the hosted version does re-run option B2), the 17 RW612 and 20 Zynq UltraScale+ offline cases of the live runs (the acceptance gate uses 4 of 4 stored
 quotes of each), the PolarFire simulation and build and anything live on a board.
 
 ## The five gates
@@ -29,7 +31,7 @@ quotes of each), the PolarFire simulation and build and anything live on a board
 | integrity | PASS, 215 files | Every evidence, tool and test file has the SHA-256 in the manifest, and the manifest matches its pinned root. The bundle is internally consistent with its manifest | That the bytes came from the boards. That they are the bytes the gates looked at, unless the manifest root or the bundle checksum is compared with a copy from another channel. Neither is published yet |
 | acceptance | PASS | Stock go-cose at commit b0d74ef and our claims logic accept the stored COSE tokens: STM32H573 12 of 12, soft core 10 of 10, PolarFire fabric signer 10 of 10 (one board). The older RW612 and Zynq UltraScale+ quotes, 4 of 4 each, pass the ML-DSA-65 signature check and our claims logic | That the claims logic is complete. A review inside this project on 24 December 2026 found the gate 1 logic incomplete. No outside party has reviewed it |
 | attacks | PASS | 155 attack cases rejected and 16 positive controls accepted. Among them: replay 16, stale 8, forgery 8, downgrade 6, rollback 3, truncation 16, modified claims 37, flipped signature bits 18, wrong domain label 5. The other 38 (wrong key, algorithm none, trailing bytes, expiry and similar) are in no listed class | That the list of attacks is complete. The 155 are a fixed list, and the gate 1 code of this run accepted attacks outside it in the review of 24 December 2026. Attacks that need a valid signature are signed with test keys. Rollback is only meaningful on the synthetic vectors, because the live tokens carry no version floor |
-| timing | PASS | The pre-registered gate 2 result is recomputed from the raw cycle counts of the soft core with the frozen thresholds. The planted leak must be flagged and the stock build must stay clean | Anything beyond one in-order core without caches. The STM32 timing check is not in this gate yet |
+| timing | PASS | The pre-registered gate 2 result is recomputed from the raw cycle counts of the soft core with the frozen thresholds. The planted leak must be flagged and the stock build must stay clean | Anything beyond one in-order core without caches. The STM32 option B2 result is in the hosted version of this gate, not in the local one. The STM32 core-level check is in neither |
 | leak | PASS, 223 files, 0 hits | The bundle holds no private keys, serial numbers, network addresses, home paths or other private identifiers from a list of 19 patterns plus a local deny-list. It also scans its own two source files, except the block that defines its patterns | Anything it has no pattern for. The local deny-list is not shipped in the bundle, because it would list what it hides |
 
 ## Each gate is shown to fail
@@ -73,4 +75,4 @@ directory and gave the same table. A container file is included but was not buil
 - The claims logic is our own code. A gate that passes on our logic is only as good as that logic, and a review inside
   this project on 24 December 2026 found gaps in the gate 1 logic. The figures on this page were produced with the logic
   from before that review.
-- It runs by hand on one PC with one command. A GitHub Actions workflow and a Docker build now exist, and the five gates pass in a clean container with no network (self tests 55 of 55, 155 attacks rejected, 16 controls accepted, 223 files leak scanned with 0 hits). The workflow has not run on GitHub yet, the actions are not pinned by hash and the hosted leak scan uses only the generic patterns, not the private deny-list.
+- The local run is started by hand on one PC with one command. A GitHub Actions workflow and a Docker build now exist, and the five gates pass in a clean container with no network (self tests 55 of 55, 155 attacks rejected, 16 controls accepted, 223 files leak scanned with 0 hits). The workflow runs on GitHub in a private repository, on every push and once a week, with the actions pinned by commit hash. The hosted leak scan uses only the generic patterns, not the private deny-list.

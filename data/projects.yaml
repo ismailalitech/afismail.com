@@ -41,11 +41,11 @@
   checked: "2026-12-06"
   limits: A release candidate on one host, not proven in production. The repository is private.
 /projects/software-security/fwvex:
-  state: parked
-  checked: "2026-12-24"
+  state: closed
+  checked: "2026-12-29"
   repo: https://github.com/ismailalitech/fwvex
   evidence: https://github.com/ismailalitech/fwvex/blob/main/WRITEUP.md
-  limits: Both pre-registered gates failed; no accuracy claim is made. The study is stopped.
+  limits: Both pre-registered gates failed; no accuracy claim is made. The study is closed.
   explorer: /resources/fwvex-explorer
 /projects/fpga-soc/simulation/siliconscope:
   state: simulation

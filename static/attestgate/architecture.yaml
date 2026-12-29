@@ -1,6 +1,7 @@
 # AttestGate architecture: the single source for the explorer at /attestgate/explorer/.
 # Hugo reads this file when the site is built (layouts/attestgate-explorer.html). Every fact comes from the
-# project's own reports as of 21 December 2026, with the verifier parts corrected on 24 December 2026. Each component, connection and step carries an evidence label
+# project's own reports as of 21 December 2026, with the verifier parts corrected on 24 December 2026 and the timing,
+# PolarFire, CI and go-cose statements corrected on 29 December 2026. Each component, connection and step carries an evidence label
 # (status_kinds) and may name pages of this site ("learn", paths under
 # /projects/software-security/post-quantum-readiness/attestgate/. The build fails on a missing page).
 # The label keys reuse the colours of the shared explorer stylesheet: board = L, formal = V, sim = S, undecided = D.
@@ -141,7 +142,7 @@ nodes:
     sub: commit b0d74ef, Go 1.27
     kind: verify
     parent: host
-    summary: The Veraison COSE library on the open pull-request branch that adds ML-DSA, pinned to commit b0d74ef. The branch has moved since and the results are tied to that commit. It checks the COSE_Sign1 structure, takes the algorithm from the protected header and verifies the signature. It checks nothing about claims. The pull request is a draft and not merged. It accepted 12 of 12 live COSE tokens from the STM32 and 10 of 10 from the fabric root and, alone, rejects 14 of the 18 live attacks on each.
+    summary: The Veraison COSE library on the open pull-request branch that adds ML-DSA, pinned to commit b0d74ef. The branch has moved since and the results are tied to that commit. It checks the COSE_Sign1 structure, takes the algorithm from the protected header and verifies the signature. It checks nothing about claims. The pull request is not merged (state of 29 December 2026). It accepted 12 of 12 live COSE tokens from the STM32 and 10 of 10 from the fabric root and, alone, rejects 14 of the 18 live attacks on each.
     status: [formal, board]
     learn: [gates/g03-verifier-notes]
   - id: owner
@@ -196,7 +197,7 @@ nodes:
     kind: gate
     summary: "One command re-runs five gates from stored evidence on a PC: integrity, acceptance, attacks, timing and leak. All five pass. 55 self tests delete an input or plant a bug and check that the right gate turns red. The run is packed into a dated evidence bundle with a tested recipe. The leak gate first found the FPGA's device identifier in the soft-core tokens, which were then made again without it."
     status: [formal]
-    status_note: The results are from 21 December 2026, with the gate 1 code from before the correction of 24 December. The gates read stored evidence and do not show that a board is secure today. A workflow and a Docker build pass the gates in a local container, but the workflow has not run on a hosted service. The bundle is not published. The STM32 timing check is not in the timing gate yet, and the 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
+    status_note: The results are from 21 December 2026, with the gate 1 code from before the correction of 24 December. The gates read stored evidence and do not show that a board is secure today. A workflow and a Docker build pass the gates in a local container, and the workflow has run on GitHub in a private repository since 21 December (corrected on 29 December 2026). The bundle is not published. The hosted timing gate also recomputes the STM32 option B2 result, the local one does not. The 17 RW612 and 20 Zynq UltraScale+ offline cases are not re-run (the acceptance gate uses 4 of 4 stored quotes of each).
     facts: {gates: "5 of 5 pass", attack_cases: "155 rejected, 16 controls accepted", weakened_verifier: "accepts 141 of 155", self_tests: "55 of 55"}
     learn: [gates/g05-ci-gates]
   - id: tvla
@@ -206,7 +207,7 @@ nodes:
     kind: gate
     summary: The gate 2 method on the Cortex-M33 of the STM32H573. The endpoint's ML-DSA-65 signing code runs from secure SRAM with TF-M halted, 13 pre-registered runs of 1000 signatures. The gate is valid, the stock build passes and a planted branch is flagged in both runs.
     status: [board]
-    status_note: The SRAM run is core-level only. The option B2 in-partition check ran in the deployed secure image, but each measured window starts from an invalidated instruction cache, so cache-state channels across calls are not covered. One board, one build, fixed seeds, no power or EM measurement. A planted table lookup was not detected, as expected from SRAM, which the instruction cache does not cover. The two A/A runs on the branch build were underpowered.
+    status_note: The SRAM run is core-level only. The option B2 in-partition check ran in a timing build of the secure image, not in the deployed file (corrected on 29 December 2026), and each measured window starts from an invalidated instruction cache, so cache-state channels across calls are not covered. One board, one build, fixed seeds, no power or EM measurement. A planted table lookup was not detected, as expected from SRAM, which the instruction cache does not cover. The two A/A runs on the branch build were underpowered.
     facts: {stock_max_t: "1.34", planted_branch: "t 22.2 and 24.0", stock_fin_s: "3,395,267 to 3,395,269 cycles"}
     learn: [gates/g04-stm32-timing-check]
   - id: pf
@@ -214,9 +215,9 @@ nodes:
     label: PolarFire signer
     sub: live on one board, repeat runs
     kind: prover
-    summary: A NEORV32 signer with the Nexys 4 boot ROM and prover, next to the security platform in the PolarFire fabric and reached only by an APB byte pipe. The boot ROM passes 26 of 26 checks in GHDL on the real RTL. It builds alone at 11,108 4LUT and next to the platform at 68.00 % of the 4LUT, timing met. No net of its CPU, memories or secret register block leaves the block. On 21 December 2026 it was programmed into the fabric of the Discovery Kit (fabric only) and passed the live gate. 10 of 10 tokens of 3,612 bytes were accepted by stock go-cose and our claims check, 18 attack cases rejected. The Linux gateway on the same board still uses its own software key.
+    summary: A NEORV32 signer with the Nexys 4 boot ROM and prover, next to the security platform in the PolarFire fabric and reached only by an APB byte pipe. The boot ROM passes 26 of 26 checks in GHDL on the real RTL. It builds alone at 11,108 4LUT and next to the platform at 68.00 % of the 4LUT, timing met. No net of its CPU, memories or secret register block leaves the block. On 21 December 2026 it was programmed into the fabric of the Discovery Kit (fabric only) and passed the live gate. 10 of 10 tokens of 3,612 bytes were accepted by stock go-cose and our claims check, 18 attack cases rejected. The gateway program of the earlier project still signs with a software key.
     status: [board, sim, formal]
-    status_note: One board. Repeat after a warm reboot and a run from a modified boot image gave the same measurement and key. The key is derived from the image measurement, so a changed image is another identity by design. The secret is a constant in the bitstream, and JTAG, SmartDebug and the programming file are outside the boundary. No side-channel or timing evaluation. The persistent register page needs an edited, unsigned boot image, and its CCACHE boot log lines are not compared with the original. The BYPASS reset step was not run. Signing takes seconds over a 19200 baud pipe, no performance claim. The hold margin at 125 MHz is thin (+0.001 ns, a platform path).
+    status_note: One board. Repeat after a warm reboot and a run from a modified boot image gave the same measurement and key. The key is derived from the image measurement, so a changed image is another identity by design. The secret is a constant in the bitstream, and JTAG, SmartDebug and the programming file are outside the boundary. No side-channel or timing evaluation. The persistent register page needs an edited, unsigned boot image, and the cause of its CCACHE boot log lines is not known (the unmodified image shows such lines too). The BYPASS reset step was not run. A token takes seconds, mostly for the signing. The pipe runs at 115200 baud, not at 19200 as stated here before 29 December 2026. No performance claim. The hold margin at 125 MHz is thin (+0.001 ns, a platform path).
     facts: {signer_alone: "11,108 4LUT, 102 LSRAM", integrated: "63,590 of 93,516 4LUT, 131 LSRAM", rom_sim: "26 of 26 checks", qemu_cose_gate: "4 of 4 tokens, 18 of 18 attacks", live_gate: "10 of 10 tokens, 18 attacks rejected"}
     learn: [roots-of-trust/r03-polarfire-signer, reproduce-and-limits/x03-roadmap]
 
@@ -237,7 +238,7 @@ edges:
   - {id: sb-g2, from: sb, to: g2, kind: internal, label: "timing gate recomputed from raw cycle counts", detail: "The frozen thresholds are applied again. Leak data in the stock slot turns it red.", status: [formal], learn: [gates/g05-ci-gates]}
   - {id: stm-tvla, from: stm32, to: tvla, kind: event, label: "cycle counts from secure SRAM", detail: "A harness loaded over the debug port into secure SRAM, TF-M halted, flash not written, reset at the end. Test-seed keys only.", status: [board], learn: [gates/g04-stm32-timing-check]}
   - {id: go-ver, from: gocose, to: ver, kind: rpmsg, label: "planned appraisal", detail: "Needs the ML-DSA pull request merged and a custom scheme or profile. Not done.", status: [pending], learn: [gates/g03-verifier-notes]}
-  - {id: pf-live, from: pf, to: live, kind: apb, label: "live COSE_Sign1 EAT over the APB pipe", detail: "10 of 10 genuine tokens of 3,612 bytes accepted by stock go-cose plus our claims check, 18 attack cases rejected, 13 requests, about 1 to 8 s per token at 19200 baud. A one-byte image change gave another measurement and key. One board, one run.", status: [board], learn: [roots-of-trust/r03-polarfire-signer]}
+  - {id: pf-live, from: pf, to: live, kind: apb, label: "live COSE_Sign1 EAT over the APB pipe", detail: "10 of 10 genuine tokens of 3,612 bytes accepted by stock go-cose plus our claims check, 18 attack cases rejected, 13 requests, about 1 to 8 s per token at 115200 baud (corrected on 29 December 2026). A one-byte image change gave another measurement and key. One board, one run.", status: [board], learn: [roots-of-trust/r03-polarfire-signer]}
 
 views:
   - id: system
@@ -337,7 +338,7 @@ walks:
   - id: planned
     title: What is not on silicon or not done
     steps:
-      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "The PolarFire fabric signer ran on one board and booted again with the same key. It has had no side-channel or timing evaluation, its persistent register page needs an edited unsigned boot image, and the BYPASS reset step was not run. The Linux gateway on the same board still uses its own software key."}
-      - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "Option B inside the STM32 secure partition was invalid, its clean runs were underpowered. Option B2 was pre-registered and invalidated the instruction cache before each measured window. Stock: 13,944 records with identical secret-dependent window values (pre_s 36665, fin_s 2939272 cycles, standard deviation 0), planted 24-cycle branch detected in two runs (abs t 31.0 and 30.8). Gate valid, stock pass. It says nothing about cache-state channels across calls, covers one board and build, and is not a full side-channel evaluation."}
+      - {node: pf, status: [undecided], learn: [reproduce-and-limits/x03-roadmap], say: "The PolarFire fabric signer ran on one board and booted again with the same key. It has had no side-channel or timing evaluation, its persistent register page needs an edited unsigned boot image, and the BYPASS reset step was not run. The gateway program of the earlier project still signs with a software key."}
+      - {node: tvla, status: [board], learn: [gates/g04-stm32-timing-check], say: "Option B inside the STM32 secure partition was invalid. Four of its five stock test runs were flagged, put down later to cache state left by the harness, and the fifth and the A/A runs were underpowered (corrected on 29 December 2026). Option B2 was pre-registered and invalidated the instruction cache before each measured window. Stock: 13,944 records with identical secret-dependent window values (pre_s 36665, fin_s 2939272 cycles, standard deviation 0), planted 24-cycle branch detected in two runs (abs t 31.0 and 30.8). Gate valid, stock pass. It says nothing about cache-state channels across calls, covers one board and build, and is not a full side-channel evaluation."}
       - {node: ver, status: [pending], learn: [gates/g03-verifier-notes], say: "Appraisal by Veraison needs the ML-DSA pull request merged and a custom scheme. Until then the stock part is a signature library."}
-      - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The CI gates run by hand on one PC. A workflow exists and passes in a local container, but it has not run on a hosted service, and the STM32 timing check is not in the timing gate yet."}
+      - {node: sb, status: [pending], learn: [reproduce-and-limits/x03-roadmap], say: "The CI gates run by hand on one PC and, since 21 December, on GitHub in a private repository. Only the hosted timing gate includes the STM32 option B2 result. Still open: the STM32 core-level check and the corrected gate 1 code (updated on 29 December 2026)."}
