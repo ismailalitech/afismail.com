@@ -22,6 +22,8 @@ weight = 30
 
 > **Correction, 24 December 2026.** Some pages of this project said more about the verifier than had been checked. A review inside this project on 24 December 2026 ran the gate 1 code behind the published 45 of 45 result on three new sets of attacks. It accepted 80 of 207, 163 of 298 and 186 of 341 of them, and it rejected the 10 stored genuine tokens of the fabric root. The sets were written to find gaps, so these counts are not a rate. The gate 1 code was corrected the same day, and the corrected code rejects all three sets. The CI figures on these pages come from the older code, and the claims checks of the live scripts were not part of the review. The pages now say what was checked and what was not. See [the correction](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#correction).
 
+> **Correction, 29 December 2026.** Statements on the first STM32 timing test inside the secure partition (option B), on the speed of the PolarFire pipe, on the hosted CI run and on the go-cose pull requests were wrong or out of date and are corrected. No gate verdict changes. See [the list of corrections](/projects/software-security/post-quantum-readiness/attestgate/reproduce-and-limits/x02-limits/#corrections-of-29-december-2026).
+
 ## Overview
 
 AttestGate is a chain of parts that together answer one question: when a device sends signed post-quantum evidence,
@@ -34,7 +36,7 @@ RW612 keep the key in the chip. The Zynq UltraScale+ signs in a trusted applicat
 Nexys 4 binds its key to the measured image, but its secret is a development constant. A signer inside the
 PolarFire SoC fabric derives its key from the measured image as well and passed the live gate on 21 December 2026, on
 one board, with repeat runs ([the signer](/projects/software-security/post-quantum-readiness/attestgate/roots-of-trust/r03-polarfire-signer/)).
-The Linux gateway of the PolarFire SoC, from the earlier project, still uses its own software key.
+The Linux gateway program of the PolarFire SoC, from the earlier project, still signs with a software key.
 
 **The claim is the combination.** No single piece is new, and the pages say so by name: the timing method follows
 *Phantom Timing Leaks on Cortex-M4* (ePrint 2026/2744), the signing and encoding libraries and the attack-matrix idea
@@ -62,9 +64,9 @@ same labels on every component and connection.
 | Gate 2, timing on the soft core | Valid gate, stock build passes | L |
 | Timing check on the STM32H573 core, from SRAM with TF-M halted | Valid gate, stock build passes, planted branch flagged | L |
 | CI gates and evidence bundle | 5 of 5 gates pass from stored evidence of five boards, 55 of 55 self tests. Run of 21 December, with the gate code from before the correction | V |
-| Review and tests for the go-cose ML-DSA pull request | Review comment posted, branch re-tested, conformance vectors in pull request 238 (approved, not merged), error-path tests in pull request 239 (open) | V |
+| Review and tests for the go-cose ML-DSA pull request | Review comment posted, branch re-tested. The conformance vectors (238) and error-path tests (239) were taken into pull request 235, which is open and not merged (29 December) | V |
 | Appraisal by Veraison services | Not used | P |
-| Timing test inside the STM32 secure partition, option B (first try) | Planted leaks detected, clean runs underpowered, gate invalid. History, the reason for option B2 | L, invalid gate |
+| Timing test inside the STM32 secure partition, option B (first try) | Planted branch flagged, but four of five stock test runs flagged too, and the other stock run and the A/A runs underpowered. Gate invalid. History, the reason for option B2 | L, invalid gate |
 | In-partition timing check on the STM32H573, option B2 | Valid gate, stock build passes, planted 24-cycle branch detected. Instruction cache invalidated before each measured window, one board, no power or EM | L |
 | PolarFire full design build with Libero SoC 2026.1 | 55.97 % of the 4LUT, timing met. Host build, no board | V |
 | PolarFire signer in the fabric, live COSE evidence | 10 of 10 tokens accepted, 18 of 18 attacks rejected. Key derived from the measured image. One board, one run. Not a side-channel or timing evaluation | L |

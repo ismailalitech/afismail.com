@@ -18,8 +18,8 @@ Evidence level: **V**. Host only, no board. The numbers on this page are from th
 | 2 | Claims logic | Ours | Algorithm policy (-49 only), type, key id equals the key thumbprint, profile, nonce equals the expected challenge, instance binding, expiry, measurements and versions against reference values, replay cache. This is what the code of 20 December looked at, not the whole evidence profile. It did not check the nested platform token, the platform profile, the form of the reference or unknown claims |
 | 3 | The earlier Aegis evidence checker, unmodified in the run of 20 December. Since 24 December 2026 the gate uses a corrected copy that shares checks with layer 2 | The author | Cross-check only, not part of the decision |
 
-A token is accepted only if layers 1 and 2 both accept. The branch has moved since: on 21 December its head was
-a475a9d. The results are tied to b0d74ef, which is vendored in the evidence bundle.
+A token is accepted only if layers 1 and 2 both accept. The branch has moved since: on 29 December 2026 its head was
+eedb3de. The results are tied to b0d74ef, which is vendored in the evidence bundle.
 
 ## Result
 

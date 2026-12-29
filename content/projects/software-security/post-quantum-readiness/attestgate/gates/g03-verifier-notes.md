@@ -14,8 +14,8 @@ Evidence level: **V**. Notes from 20 December 2026, host only, with the live res
 
 - COSE identifiers from RFC 9964: ML-DSA-44 is -48, ML-DSA-65 is -49, ML-DSA-87 is -50. The key type for a public key
   is AKP (7).
-- go-cose pull request 235 ("add support for RFC 9964") is a draft, stacked on a pull request that moves to Go 1.27,
-  and uses the Go 1.27 standard library ML-DSA. It is not merged, so the results are pinned to commit b0d74ef. The branch has
+- go-cose pull request 235 ("add support for RFC 9964") was a draft when these notes were written. It is stacked on a pull request that moves to Go 1.27,
+  and uses the Go 1.27 standard library ML-DSA. On 29 December 2026 it is no longer a draft, but it is not merged, so the results are pinned to commit b0d74ef. The branch has
   moved since, and the results are tied to b0d74ef. Verification
   is pure ML-DSA with an empty context, which matches the Aegis tokens.
 - With that branch an unchanged Aegis evidence token (tagged COSE_Sign1, algorithm -49, key id, type header) decoded and
@@ -68,18 +68,20 @@ open point: the signer still accepts only the standard library's ML-DSA private 
 `crypto.Signer`, as used by hardware keys. The tests and a suggested fix are on a public fork branch,
 [mldsa-review-tests](https://github.com/ismailalitech/go-cose/tree/mldsa-review-tests).
 
-What happened next, all public on the same day:
+What happened next, all public (updated on 29 December 2026):
 
 - The author of pull request 235 updated the branch and said the review points were incorporated. The re-run at commit
   7923d55 showed that the generic `crypto.Signer` path now works and that the Aegis vectors and the negative cases
   (wrong key, changed signature, changed payload and header, swapped algorithm) pass. The FIPS point was deferred by
-  the author. The branch head later moved to a475a9d, which this project has not re-tested.
+  the author. The branch moved on after that. On 22 December the full test suite of the library
+  passed on the head eedb3de. The live and gate results of this project were not repeated on it.
 - The author asked for the vectors in the library's own conformance format. They were sent as
   [go-cose pull request 238](https://github.com/veraison/go-cose/pull/238): three verify-only ML-DSA-65 vectors with
   public keys only and three negative vectors (wrong key, a flipped signature bit, a flipped payload bit), with no
-  library code change. It was approved in review and is not merged. Its sign-off check passes. The author of 235 wrote that they would likely
-  cherry-pick it into his pull request.
+  library code change. It was approved in review. The author of 235 then took the vectors into
+  that pull request and closed 238 on 21 December.
 - Tests for the error paths of the signer, the verifier and the AKP keys were sent as
-  [go-cose pull request 239](https://github.com/veraison/go-cose/pull/239). It is open.
+  [go-cose pull request 239](https://github.com/veraison/go-cose/pull/239). They were taken into 235 as well, and 239 was closed
+  on the same day.
 
-None of the three pull requests is merged. Whether the tests end up in the library is up to the maintainers.
+Pull request 235 is open and not merged, with changes requested in review. Whether the tests end up in the library is up to the maintainers.
